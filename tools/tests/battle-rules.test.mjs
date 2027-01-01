@@ -184,6 +184,10 @@ function layRuns(S, gemsByColour) {
   for (const [colour, cells] of gemsByColour) for (const [row, col] of cells) S.board[cellAt(row, col)] = colour;
 }
 
+// During a fever each new gem first rolls for a team colour. The highest roll the dice can queue is above that
+// chance, and leaves the gem the colour queued after it.
+const rollsForGem = (S, colour) => (S.fever.movesLeft > 0 ? [ELEMENTS.length - 1, colour] : [colour]);
+
 // Queues the colours of the gems that fall in once the laid runs are cleared, so that no three line up: the
 // new gem at (row, col) is given a colour that differs from its neighbours along the row and down the column.
 function queueQuietRefill(S) {
@@ -191,7 +195,7 @@ function queueQuietRefill(S) {
   for (let col = 0; col < COLS; col++) {
     const gemCount = cleared.filter((cell) => colOf(cell) === col).length;
     // A column fills from its lowest empty cell upwards.
-    for (let row = gemCount - 1; row >= 0; row--) dice.thenRoll([(row + 2 * col) % ELEMENTS.length]);
+    for (let row = gemCount - 1; row >= 0; row--) dice.thenRoll(rollsForGem(S, (row + 2 * col) % ELEMENTS.length));
   }
 }
 
@@ -254,4 +258,50 @@ test('every light gem cleared heals the team by its share of full health', async
 
     assert.equal(S.hp, 1 + Math.round(S.maxHp * TUNING.lightGemHealFraction * runCount * RUN_LENGTH), `${runCount} runs`);
   }
+});
+
+const shockwaveDamage = (S, multiplier = 1) => Math.round(S.atk.reduce((sum, attack) => sum + attack, 0) * TUNING.shockwaveDamageFraction * multiplier);
+
+// Specials, gems and shockwaves are worth `multiplier` times their damage for the next `moveCount` moves, and no
+// more after.
+async function assertDamageMultipliedFor(S, moveCount, multiplier) {
+  // Every match sets off a shockwave, so that one move shows both kinds of damage a match does.
+  TIER.shock = 1;
+  for (let move = 1; move <= moveCount + 1; move++) {
+    const expected = move <= moveCount ? multiplier : 1;
+    assert.equal(await healthTakenBy(S, 'strike'), specialDamage(S, 'strike', expected), `special before move ${move}`);
+    const matchDamage = gemDamage(S, DARK, RUN_LENGTH, expected) + shockwaveDamage(S, expected);
+    assert.equal(await clearRuns(S, darkRuns(1)), matchDamage, `gems and shockwave of move ${move}`);
+  }
+}
+
+test('a warcry multiplies what specials, gems and shockwaves do for its moves, then stops', async () => {
+  const S = await fightDummy({ team: teamWithRecruit('rally') });
+
+  await cast(S, 'rally');
+
+  await assertDamageMultipliedFor(S, TUNING.rallyMoves, powerOf('rally'));
+});
+
+test('the fever starts on the move that fills its meter, not before', async () => {
+  const S = await fightDummy();
+  // A combo of two adds one step to the meter: two steps short, the first leaves it short and the second fills it.
+  S.fever.meterPct = 100 - 2 * TUNING.feverPctPerCombo;
+
+  await clearRuns(S, darkRuns(2));
+  assert.equal(lastTold('feverChanged').hasStarted, false);
+  assert.equal(S.fever.movesLeft, 0);
+
+  await clearRuns(S, darkRuns(2));
+  assert.equal(lastTold('feverChanged').hasStarted, true);
+  assert.equal(S.fever.movesLeft, TUNING.feverMoves);
+});
+
+test('a fever multiplies what specials, gems and shockwaves do for its moves, the move that started it not being one of them', async () => {
+  const S = await fightDummy();
+  S.fever.meterPct = 100 - TUNING.feverPctPerCombo;
+
+  await clearRuns(S, darkRuns(2));
+
+  await assertDamageMultipliedFor(S, TUNING.feverMoves, TUNING.feverDamageMultiplier);
 });
