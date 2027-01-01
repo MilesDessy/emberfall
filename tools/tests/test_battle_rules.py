@@ -251,6 +251,7 @@ TOP_ROW_SWIPE = ((1, 2), (0, 2))
 IDLE_SWIPE = ((3, 5), (3, 6))
 LIT_GEM_SWIPE = ((5, 0), (4, 0))
 LIT_GEMS = "document.querySelectorAll('#board .gem.matched').length"
+INFO_LINE = "document.getElementById('info').textContent"
 CENTRE_OF_CELL = """([row, col]) => {
     const board = document.getElementById('board').getBoundingClientRect();
     const first = document.querySelector('#board .gem').getBoundingClientRect();
@@ -319,9 +320,12 @@ def test_a_lit_gem_cannot_be_swiped_away_and_the_run_goes_on(new_game):
 def test_a_swipe_that_matches_nothing_ends_the_turn_and_costs_nothing_else(new_game):
     game = _fight_on_the_run_board(new_game)
     _swipe(game, BOTTOM_ROW_SWIPE)
+    line_during_the_run = game.js(INFO_LINE)
 
     _swipe(game, IDLE_SWIPE)
     game.wait_player_turn()
+
+    assert game.js(INFO_LINE) not in ("", line_during_the_run)
 
     assert _foe_hp(game) < game.js("G.S.foes[0].max")
     assert game.js("G.S.hp") == game.js("G.S.maxHp")

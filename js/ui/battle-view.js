@@ -468,6 +468,13 @@ function showMatched(cells, colour) {
   });
 }
 const REWARD_NAMES = { surge: 'Surge', shockwave: 'Shockwave', bonusMove: 'Bonus move' };
+/* How a run ended, said while it plays out. A run the bot or a test ends says nothing. */
+const RUN_ENDINGS = {
+  timeIsOut: "Time's up!",
+  swapMatchedNothing: 'No match: your turn is over.',
+  powerPair: 'Two power gems collide!',
+  asked: '',
+};
 const REFUSALS = {
   matched: 'Matched gems stay where they are until your turn ends.',
   rooted: "Rooted gems can't move. Make a match next to them to break the roots.",
@@ -523,9 +530,10 @@ const battleView = {
     showTiersToCome(powerGems);
     say(emphasised(`Combo ×${combo}.`, ` ${RUN_INFO}`), STICKY);
   },
-  runEnds() {
+  runEnds({ reason }) {
     clearSel();
     emptyTimer();
+    say(RUN_ENDINGS[reason], STICKY);
   },
   async powerGemsSpent({ spent, pair }) {
     playMotion($('app'), 'quake');
