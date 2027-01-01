@@ -2,7 +2,7 @@ import {CHAPTERS,COL,COLS,EVO_GOLD,EVO_SHARDS,FEV_PER,FOES,HEROES,MOVE,NAME,NH,R
 import {$,SPEED,rnd,setSpeed,sleep} from './util.js';
 import {adv,avgAdv,avgHurt,beatBy,cfgFoes,chUnlocked,findMatches,goalFoes,hasMove,heroAtk,heroHp,maxLv,msGold,msShards,newBoard,own,planAll,planOne,reward,role,rollChest,spDesc,stageCfg,stageGold,stageShards,suggest,towerCfg,towerOpen,unlocked,upCost} from './rules.js';
 import {loadLocal,persist,save,setSave} from './save.js';
-import {CHEST_SVG,COIN,GEMURL,LOCK,SHARD,TOWERART,gemSVG,heroSVG,sprURL,stageLook,star,warm} from './art.js';
+import {CHEST_SVG,COIN,LOCK,SHARD,TOWERART,foeURL,gemImg,gemURL,heroPortrait,stageLook,star,warm} from './art.js';
 const boardEl=$('board'),wrapEl=$('wrap'),foesEl=$('foes'),teamEl=$('team'),infoEl=$('info'),mainEl=$('main');
 let S=null,gemEl=[],cell=50,sel=-1,st=null,tStart=0,screen='',wasReady=[0,0,0,0,0];
 $('embers').innerHTML=Array.from({length:12},(_,k)=>`<span class="ember" style="left:${(k*8.3+3)%100}%;animation-delay:${(k*.53)%6}s;animation-duration:${5+k%4}s"></span>`).join('');
@@ -34,7 +34,7 @@ function renderMap(keep){
   mainEl.innerHTML=`<div class="chtabs">${CHAPTERS.map((c,k)=>{const ok=chUnlocked(save,k);return `<button data-ch="${k}" aria-pressed="${k===save.ch}"${ok?'':' disabled'}><small>Chapter ${k+1}</small><b>${c.n}</b>${ok?'':`<small>Beat ${k?CHAPTERS[k-1].n:''} first</small>`}</button>`;}).join('')}</div>
 <div class="chap"><div><h2${fr?' style="color:#bfe8ff"':jg?' style="color:#c8f58a"':''}>${C.n}</h2><p>${done?'Chapter cleared. Replay stages for gold and shards.':`Chapter ${save.ch+1} · ${C.goal}`}</p></div><button class="btn alt" id="help">How to play</button></div>
 <div id="mapwrap" class="panel${fr?' frost':jg?' jungle':''}" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${fr?'#2a3a5a':jg?'#2a4a2a':'#4a2636'}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${lastDone>=0?`<polyline points="${pts.slice(0,lastDone+2).join(' ')}" fill="none" stroke="${fr?'#9fdcff':jg?'#8ad13a':'#e6ae42'}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:''}</svg>
-${idx.map((i,k)=>{const s=STAGES[i],sv=save.stages[i],lk=!unlocked(save,i),last=s.w[s.w.length-1],ico=s.boss||s.mini?last[last.length-1]:s.w[0][0];const icon=lk?LOCK:`<img src="${sprURL(ico)}" alt=""${FOES[ico].is?` style="width:${FOES[ico].is*100}%;height:${FOES[ico].is*100}%"`:''}>`;
+${idx.map((i,k)=>{const s=STAGES[i],sv=save.stages[i],lk=!unlocked(save,i),last=s.w[s.w.length-1],ico=s.boss||s.mini?last[last.length-1]:s.w[0][0];const icon=lk?LOCK:`<img src="${foeURL(ico)}" alt=""${FOES[ico].is?` style="width:${FOES[ico].is*100}%;height:${FOES[ico].is*100}%"`:''}>`;
 return `<button class="node${s.boss||s.mini?' boss':''}${lk?' lock':''}${sv.c?' done':''}${i===next?' next':''}" data-i="${i}" style="left:${s.x}%;top:${y(k)}px" aria-label="Stage ${k+1}, ${s.n}${lk?', locked':`, ${sv.s} stars`}"${lk?' aria-disabled="true"':''}>${i===next?'<span class="halo"></span>':''}<span class="disc">${icon}</span><span class="lbl">${k+1}. ${s.n}</span><span class="stars">${[0,1,2].map(q=>star(q<sv.s)).join('')}</span></button>`;}).join('')}</div>`;
   if(keep){mainEl.scrollTop=prevTop;return;}
   const tgt=mainEl.querySelector('.node.next')||mainEl.querySelector('.node');
@@ -43,7 +43,7 @@ return `<button class="node${s.boss||s.mini?' boss':''}${lk?' lock':''}${sv.c?' 
 
 /* ---------- roles, team summary, recruit advice ---------- */
 function elemChart(){
-  const g=(e,x,y)=>`<image href="${GEMURL[e]}" x="${x-27}" y="${y-27}" width="54" height="54"/><text class="nmx" x="${x}" y="${y+38}" text-anchor="middle">${NAME[e]}</text>`;
+  const g=(e,x,y)=>`<image href="${gemURL(e)}" x="${x-27}" y="${y-27}" width="54" height="54"/><text class="nmx" x="${x}" y="${y+38}" text-anchor="middle">${NAME[e]}</text>`;
   const ar=(x1,y1,x2,y2,lx,ly)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffcf6b" stroke-width="2.5" marker-end="url(#ah)"/><text x="${lx}" y="${ly}" text-anchor="middle">×1.5</text>`;
   return `<svg class="ech" viewBox="0 0 300 308" role="img" aria-label="Fire beats Nature, Nature beats Water, Water beats Fire. Light and Dark beat each other.">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#ffcf6b"/></marker></defs>
@@ -85,7 +85,7 @@ function advise(){
 let pickT=[],pickCfg=null;
 function pickHTML(){
   const ids=HEROES.map((_,i)=>i).filter(i=>own(save,i));
-  return `<div class="pick"><div class="pickh"><b>Choose 5 heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${ids.map(i=>`<button class="ph" data-h="${i}" type="button" aria-pressed="false" aria-label="${HEROES[i].n}, ${NAME[HEROES[i].e]}, ${role(i)}">${heroSVG(i,save.heroes[i].ev)}<i style="background:${COL[HEROES[i].e]}"></i><span class="no"></span>${HEROES[i].n}</button>`).join('')}</div><div class="tsum" id="tsum"></div>${ids.length<NH?'<p class="note" style="margin-top:6px">Recruit more heroes with shards on the Heroes screen.</p>':''}</div>`;
+  return `<div class="pick"><div class="pickh"><b>Choose 5 heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${ids.map(i=>`<button class="ph" data-h="${i}" type="button" aria-pressed="false" aria-label="${HEROES[i].n}, ${NAME[HEROES[i].e]}, ${role(i)}">${heroPortrait(i,save.heroes[i].ev)}<i style="background:${COL[HEROES[i].e]}"></i><span class="no"></span>${HEROES[i].n}</button>`).join('')}</div><div class="tsum" id="tsum"></div>${ids.length<NH?'<p class="note" style="margin-top:6px">Recruit more heroes with shards on the Heroes screen.</p>':''}</div>`;
 }
 function updPick(){
   document.querySelectorAll('.ph').forEach(b=>{const i=+b.dataset.h,k=pickT.indexOf(i);b.classList.toggle('on',k>=0);b.setAttribute('aria-pressed',String(k>=0));b.querySelector('.no').textContent=k>=0?k+1:'';});
@@ -102,14 +102,14 @@ function preCard(cfg){
   if(cfg.mode==='stage'){
     const i=cfg.stage,s=STAGES[i],C=CHAPTERS[s.ch|0],sv=save.stages[i],first=sv.c===0;
     head=`<h2>${s.n}</h2><p>${C.n} · Stage ${i-C.a+1} · ${s.w.length} waves</p>
-<div class="preview">${foes.map(k=>`<img src="${sprURL(k)}" alt="${FOES[k].n}">`).join('')}</div>
+<div class="preview">${foes.map(k=>`<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>
 <p>${foes.map(foeTxt).join(', ')}</p>
 <div class="rw"><span>${COIN}${stageGold(i)*(first?2:1)}</span>${first?`<span>${SHARD}${stageShards(i)}</span>`:''}</div>
 <p class="note">${first?'First clear pays double gold and shards.':'Replays pay gold and sometimes a shard.'} Finish with 60% health for 3 stars.</p>
 <div class="stars" style="gap:4px">${[0,1,2].map(k=>star(k<sv.s)).join('')}</div>`;
   }else{
     head=`<h2>Endless Tower</h2><p>Starting at floor ${cfg.floor}. Your team stays the same for the whole climb.</p>
-<div class="preview">${foes.map(k=>`<img src="${sprURL(k)}" alt="${FOES[k].n}">`).join('')}</div>
+<div class="preview">${foes.map(k=>`<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>
 <p>Floor ${cfg.floor}: ${foes.map(foeTxt).join(', ')}</p>`;
   }
   card(head+pickHTML()+`<button class="btn" id="fight">${cfg.mode==='tower'?'Enter the tower':'Fight'}</button><button class="btn alt" id="close">Back</button>`);
@@ -137,20 +137,20 @@ function allBtn(){
 function renderHeroes(){
   const n=HEROES.filter((_,i)=>own(save,i)).length,ad=advise();
   let adv1='';
-  if(ad){const H=HEROES[ad.i],ok=save.shards>=H.cost;adv1=`<div class="advp panel">${heroSVG(ad.i,0)}<div><h3>RECRUIT ADVICE</h3><p>${ad.why}</p><div class="need">${ok?`You have enough shards: recruit ${H.n} below for ${H.cost}.`:`${H.cost-save.shards} more shards to go. Shards come from first clears, 3-star clears and tower milestones.`}</div></div></div>`;}
+  if(ad){const H=HEROES[ad.i],ok=save.shards>=H.cost;adv1=`<div class="advp panel">${heroPortrait(ad.i,0)}<div><h3>RECRUIT ADVICE</h3><p>${ad.why}</p><div class="need">${ok?`You have enough shards: recruit ${H.n} below for ${H.cost}.`:`${H.cost-save.shards} more shards to go. Shards come from first clears, 3-star clears and tower milestones.`}</div></div></div>`;}
   mainEl.innerHTML=`<div class="hhead"><h2>Heroes · ${n} of ${NH}</h2>Level up with gold. At level 10, evolve a hero with ${EVO_SHARDS} shards and ${EVO_GOLD} gold into their Ultimate form: stronger stats, a stronger special and 10 more levels. Recruit new heroes with shards won in battle.</div>${adv1}${allBtn()}`+
   HEROES.map((h,i)=>{
     const sv=save.heroes[i],mx=maxLv(save,i);
     if(!sv.own){
       const ok=save.shards>=h.cost;
       const rec=ad&&ad.i===i;
-      return `<div class="hc panel lockd${rec?' rec':''}">${heroSVG(i,0)}<div><h3>${h.n}${rec?'<span class="recb">RECOMMENDED</span>':'<span class="lk">NOT RECRUITED</span>'}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)}</div><div class="stats"><span>Attack ${h.atk}</span><span>Health ${h.hp}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i,0)}</div><button class="btn" data-rec="${i}"${ok?'':' disabled'}>Recruit · ${SHARD}${h.cost}</button>${ok?'':`<div class="need">Need ${h.cost-save.shards} more shards</div>`}</div></div>`;
+      return `<div class="hc panel lockd${rec?' rec':''}">${heroPortrait(i,0)}<div><h3>${h.n}${rec?'<span class="recb">RECOMMENDED</span>':'<span class="lk">NOT RECRUITED</span>'}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)}</div><div class="stats"><span>Attack ${h.atk}</span><span>Health ${h.hp}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i,0)}</div><button class="btn" data-rec="${i}"${ok?'':' disabled'}>Recruit · ${SHARD}${h.cost}</button>${ok?'':`<div class="need">Need ${h.cost-save.shards} more shards</div>`}</div></div>`;
     }
     let act='';
     if(sv.lv<mx){const c=upCost(sv.lv),pm=planOne(save,i);act=`<button class="btn" data-up="${i}"${save.gold<c?' disabled':''}>Level up · ${COIN}${c}</button>${pm.n>=2?`<button class="btn alt mx" data-max="${i}">Max · +${pm.n} levels · ${COIN}${pm.c}</button>`:''}${save.gold<c?`<div class="need">Need ${c-save.gold} more gold</div>`:''}`;}
     else if(!sv.ev){const ok=save.gold>=EVO_GOLD&&save.shards>=EVO_SHARDS;act=`<button class="btn" data-evo="${i}"${ok?'':' disabled'}>Evolve · ${SHARD}${EVO_SHARDS} + ${COIN}${EVO_GOLD}</button>${ok?'':`<div class="need">Need ${[save.shards<EVO_SHARDS?`${EVO_SHARDS-save.shards} more shards`:'',save.gold<EVO_GOLD?`${EVO_GOLD-save.gold} more gold`:''].filter(Boolean).join(' and ')}</div>`}`;}
     else act='<button class="btn" disabled>Max level</button>';
-    return `<div class="hc panel${sv.ev?' ev':''}">${heroSVG(i,sv.ev)}<div><h3>${h.n}${sv.ev?'<span class="badge">ULTIMATE</span>':''}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)} · Level ${sv.lv} of ${mx}${save.team.includes(i)?' · In team':''}</div><div class="stats"><span>Attack ${heroAtk(save,i)}</span><span>Health ${heroHp(save,i)}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i,sv.ev)}${!sv.ev?` (Ultimate: ${spDesc(i,1).replace(/^./,c=>c.toLowerCase())})`:''}</div>${act}</div></div>`;
+    return `<div class="hc panel${sv.ev?' ev':''}">${heroPortrait(i,sv.ev)}<div><h3>${h.n}${sv.ev?'<span class="badge">ULTIMATE</span>':''}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)} · Level ${sv.lv} of ${mx}${save.team.includes(i)?' · In team':''}</div><div class="stats"><span>Attack ${heroAtk(save,i)}</span><span>Health ${heroHp(save,i)}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i,sv.ev)}${!sv.ev?` (Ultimate: ${spDesc(i,1).replace(/^./,c=>c.toLowerCase())})`:''}</div>${act}</div></div>`;
   }).join('');
 }
 
@@ -183,7 +183,7 @@ mainEl.addEventListener('click',e=>{
   if(e.target.closest('#upall')){
     const p=planAll(save);if(!p.n)return;
     save.gold-=p.spent;p.lv.forEach((l,i)=>save.heroes[i].lv=l);persist();show('heroes');
-    card(`<h2>Team upgraded</h2><div class="roster">${HEROES.map((h,i)=>p.gains[i]?`<div>${heroSVG(i,save.heroes[i].ev)}<span><b>${h.n}</b> +${p.gains[i]} level${p.gains[i]>1?'s':''} · now level ${save.heroes[i].lv}</span></div>`:'').join('')}</div><p>Spent ${p.spent} gold. ${save.gold} gold left.</p><button class="btn" id="ok">Nice</button>`);$('ok').onclick=hideOv;
+    card(`<h2>Team upgraded</h2><div class="roster">${HEROES.map((h,i)=>p.gains[i]?`<div>${heroPortrait(i,save.heroes[i].ev)}<span><b>${h.n}</b> +${p.gains[i]} level${p.gains[i]>1?'s':''} · now level ${save.heroes[i].lv}</span></div>`:'').join('')}</div><p>Spent ${p.spent} gold. ${save.gold} gold left.</p><button class="btn" id="ok">Nice</button>`);$('ok').onclick=hideOv;
     return;
   }
   const rc=e.target.closest('[data-rec]');
@@ -191,7 +191,7 @@ mainEl.addEventListener('click',e=>{
     const i=+rc.dataset.rec,h=HEROES[i];
     if(!own(save,i)&&save.shards>=h.cost){
       save.shards-=h.cost;save.heroes[i].own=1;persist();show('heroes');
-      card(`<h2>${h.n} joins you</h2><div class="preview"><div style="width:130px;height:130px">${heroSVG(i,0)}</div></div><p>${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span></p><p>${h.sp}: ${spDesc(i,0)}.</p><p class="note">Pick ${h.n} in your team before your next battle.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;
+      card(`<h2>${h.n} joins you</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i,0)}</div></div><p>${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span></p><p>${h.sp}: ${spDesc(i,0)}.</p><p class="note">Pick ${h.n} in your team before your next battle.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;
     }
     return;
   }
@@ -200,7 +200,7 @@ mainEl.addEventListener('click',e=>{
   const up=e.target.closest('[data-up]');
   if(up&&!up.disabled){const i=+up.dataset.up,sv=save.heroes[i],c=upCost(sv.lv);if(save.gold>=c&&sv.lv<maxLv(save,i)){save.gold-=c;sv.lv++;persist();show('heroes');}return;}
   const ev=e.target.closest('[data-evo]');
-  if(ev&&!ev.disabled){const i=+ev.dataset.evo,sv=save.heroes[i];if(sv.lv>=10&&!sv.ev&&save.gold>=EVO_GOLD&&save.shards>=EVO_SHARDS){save.gold-=EVO_GOLD;save.shards-=EVO_SHARDS;sv.ev=1;persist();show('heroes');card(`<h2>${HEROES[i].n}</h2><div class="preview"><div style="width:130px;height:130px">${heroSVG(i,1)}</div></div><p>Ultimate form unlocked. ${HEROES[i].sp} now: ${spDesc(i,1)}.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;}}
+  if(ev&&!ev.disabled){const i=+ev.dataset.evo,sv=save.heroes[i];if(sv.lv>=10&&!sv.ev&&save.gold>=EVO_GOLD&&save.shards>=EVO_SHARDS){save.gold-=EVO_GOLD;save.shards-=EVO_SHARDS;sv.ev=1;persist();show('heroes');card(`<h2>${HEROES[i].n}</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i,1)}</div></div><p>Ultimate form unlocked. ${HEROES[i].sp} now: ${spDesc(i,1)}.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;}}
 });
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.s);});
 function curHint(kind){
@@ -222,7 +222,7 @@ $('shardv').addEventListener('click',()=>curHint('shards'));
 const pos=i=>`translate(${(i%COLS)*cell}px,${(i/COLS|0)*cell}px)`;
 function placeRC(d,r,c){d.style.transform=`translate(${c*cell}px,${r*cell}px)`;}
 function place(d,i){if(d)placeRC(d,i/COLS|0,i%COLS);}
-function mkGem(t,r,c){const d=document.createElement('div');d.className='gem';d.innerHTML=gemSVG(t);placeRC(d,r,c);boardEl.appendChild(d);return d;}
+function mkGem(t,r,c){const d=document.createElement('div');d.className='gem';d.innerHTML=gemImg(t);placeRC(d,r,c);boardEl.appendChild(d);return d;}
 function size(){
   if(screen!=='battle')return;
   const w=Math.min(wrapEl.clientWidth-10,464);
@@ -250,7 +250,7 @@ function makeWave(){
   S.tgt=0;
 }
 function buildFoes(){
-  foesEl.innerHTML=S.foes.map((f,i)=>{const F=FOES[f.k];return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.boss?' boss':''}${f.hp<=0?' dead':''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${sprURL(f.k)}" alt=""><span class="wk"><img src="${GEMURL[beatBy(F.e)]}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;}).join('');
+  foesEl.innerHTML=S.foes.map((f,i)=>{const F=FOES[f.k];return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.boss?' boss':''}${f.hp<=0?' dead':''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.k)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;}).join('');
   $('wave').textContent=S.mode==='tower'?`Floor ${S.floor}`:`Wave ${S.wave+1} of ${S.waves.length}`;
   $('sname').textContent=S.name;
   updFoes();
@@ -268,7 +268,7 @@ function updFoes(){
 }
 function renderTeam(){
   if(!teamEl.children.length){
-    teamEl.innerHTML=S.team.map((h,s)=>{const H=HEROES[h];return `<button class="hero panel" data-i="${s}" aria-label="${H.n}, ${H.sp}"><span class="rdy" aria-hidden="true">READY</span>${heroSVG(h,S.ev[s])}<span class="ch"><b style="background:linear-gradient(90deg,${COL[H.e]},#fff);color:${COL[H.e]}"></b></span></button>`;}).join('');
+    teamEl.innerHTML=S.team.map((h,s)=>{const H=HEROES[h];return `<button class="hero panel" data-i="${s}" aria-label="${H.n}, ${H.sp}"><span class="rdy" aria-hidden="true">READY</span>${heroPortrait(h,S.ev[s])}<span class="ch"><b style="background:linear-gradient(90deg,${COL[H.e]},#fff);color:${COL[H.e]}"></b></span></button>`;}).join('');
   }
   let fresh=-1;
   [...teamEl.children].forEach((el,s)=>{
@@ -584,7 +584,7 @@ async function special(s){
     }
     case 'night':{
       const pool=S.board.map((t,i)=>t===4?-1:i).filter(i=>i>=0).sort(()=>Math.random()-.5).slice(0,p);
-      pool.forEach(i=>{S.board[i]=4;gemEl[i].innerHTML=gemSVG(4);gemEl[i].classList.add('flash');});
+      pool.forEach(i=>{S.board[i]=4;gemEl[i].innerHTML=gemImg(4);gemEl[i].classList.add('flash');});
       await sleep(500);
       const r=await resolve();S.best=Math.max(S.best,r.combo);
       await attack(r.counts,r.combo);await comboRewards(r.combo,false);
@@ -758,7 +758,7 @@ function intro(){
   const ids=HEROES.map((_,i)=>i).filter(i=>own(save,i));
   card(`<h2>Emberfall</h2><p>The Ashen Wyrm has woken. Climb the Ashen Vale with your heroes.</p>
 <ul><li>Swipe a gem onto any neighbor, diagonals included, to make a line of 3 or more.</li><li>Each color powers the heroes of that color. Chains and combos hit harder.</li><li>Light gems also heal your team.</li><li>Tap an enemy to target it. Tap a glowing hero to use their special.</li><li>You have 10 seconds per move.</li><li>Some enemies freeze gems: frozen gems can't move, but still shatter in a match. Rooted gems break free when you match next to them.</li><li>Big combos pay off: ×4 Surge charges every special, ×6 gives a bonus move, ×8 sends a Shockwave.</li><li>Match 4 for a line gem, 5 for a prism. Combos also fill the Fever meter: ×1.5 damage for 2 moves.</li><li>Pick 5 heroes before each battle. Recruit more with shards.</li><li>Win gold and shards, then level up and evolve your heroes.</li></ul>
-<div class="roster">${ids.map(i=>`<div>${heroSVG(i,save.heroes[i].ev)}<span><b>${HEROES[i].n}</b>, ${NAME[HEROES[i].e]}. ${HEROES[i].sp}: ${spDesc(i,save.heroes[i].ev)}</span></div>`).join('')}</div>
+<div class="roster">${ids.map(i=>`<div>${heroPortrait(i,save.heroes[i].ev)}<span><b>${HEROES[i].n}</b>, ${NAME[HEROES[i].e]}. ${HEROES[i].sp}: ${spDesc(i,save.heroes[i].ev)}</span></div>`).join('')}</div>
 ${elemChart()}
 <button class="btn" id="go">${save.seen?'Got it':'Start adventure'}</button>`);
   $('go').onclick=()=>{hideOv();if(!save.seen){save.seen=1;persist();}};

@@ -5,7 +5,8 @@ import {save} from './save.js';
 const ART=new Map();let DEFS=null;
 function art(key,inner){let u=ART.get(key);if(u)return u;if(DEFS===null)DEFS=document.querySelector('svg defs').outerHTML;u=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${DEFS}${inner}</svg>`],{type:'image/svg+xml'}));ART.set(key,u);return u;}
 const GEMURL=[0,1,2,3,4].map(t=>`art/gem${t}.webp`);
-const gemSVG=t=>`<img src="${GEMURL[t]}" alt="" draggable="false">`;
+const gemURL=t=>GEMURL[t];
+const gemImg=t=>`<img src="${gemURL(t)}" alt="" draggable="false">`;
 /* Each gem picture carries a faint square shadow out to its edges. Fade it out once at load
    (on a canvas, cached as a blob) so no square edge shows when gems cross diagonally. */
 function prepGems(){
@@ -145,17 +146,17 @@ function eyes(i){
   }
   return one+MIR(one);
 }
-function heroSVG(i,ev){
-  const h=HERO_ART[i],F=h.f?'F':'M',sk=`url(#sk${h.sk??i})`;
+function heroPortrait(heroIndex,isEvolved){
+  const h=HERO_ART[heroIndex],F=h.f?'F':'M',sk=`url(#sk${h.sk??heroIndex})`;
   const neck=`<path d="M44.6 50 L44 64.5 Q50 68.5 56 64.5 L55.4 50Z" fill="${sk}"/><ellipse cx="50.5" cy="58" rx="7.5" ry="3.6" fill="#2a0e06" opacity=".45" ${SOFT}/><path d="M45.5 60 L48.5 65 M54.5 60 L51.5 65" stroke="#2a0e06" stroke-opacity=".18" stroke-width=".8" ${SOFT1}/>`;
   const ears=`<path d="M38.8 34.8 Q35.2 34.2 35.3 39 Q35.7 43.6 39.2 44.6Z" fill="${sk}"/><path d="M38 37 Q36.6 37.4 37 40.4" stroke="#2a0e06" stroke-opacity=".35" stroke-width=".6" fill="none"/>`+MIR(`<path d="M38.8 34.8 Q35.2 34.2 35.3 39 Q35.7 43.6 39.2 44.6Z" fill="${sk}"/><path d="M38 37 Q36.6 37.4 37 40.4" stroke="#2a0e06" stroke-opacity=".45" stroke-width=".6" fill="none"/>`);
   const shade=`<g clip-path="url(#c${F})"><ellipse cx="63" cy="40" rx="8" ry="22" fill="#2a0e06" opacity=".4" ${SOFT}/><ellipse cx="50" cy="59" rx="14" ry="6" fill="#2a0e06" opacity=".35" ${SOFT}/><ellipse cx="45" cy="37.4" rx="4.8" ry="3" fill="#3a1a10" opacity=".22" ${SOFT1}/><ellipse cx="55.2" cy="37.4" rx="4.8" ry="3" fill="#3a1a10" opacity=".3" ${SOFT1}/><ellipse cx="43" cy="45.5" rx="3.6" ry="2.2" fill="#d0605a" opacity="${h.f?.26:.16}" ${SOFT1}/><ellipse cx="57.3" cy="45.5" rx="3.6" ry="2.2" fill="#b0504a" opacity="${h.f?.22:.14}" ${SOFT1}/><ellipse cx="46" cy="23" rx="6.5" ry="4" fill="#fff" opacity=".22" ${SOFT}/><path d="M49.4 33 L49.1 43" stroke="#fff" stroke-opacity=".38" stroke-width="1.2" ${SOFT1}/><path d="M51.3 35 Q52.3 41 52.5 44.5 Q51.5 46.1 50 46.1" stroke="#3a1a10" stroke-opacity=".38" stroke-width="1.3" fill="none" ${SOFT1}/><ellipse cx="40.2" cy="42" rx="2.2" ry="7" fill="#fff" opacity=".14" ${SOFT1}/><ellipse cx="50" cy="53.6" rx="3" ry="1.2" fill="#fff" opacity=".12" ${SOFT1}/></g>`;
   const nose=`<path d="M47.6 45.4 Q48.6 46.5 49.4 46 M52.4 45.4 Q51.4 46.5 50.6 46" stroke="#4a2014" stroke-opacity=".55" stroke-width=".7" fill="none" stroke-linecap="round"/><circle cx="49.6" cy="44.3" r=".9" fill="#fff" opacity=".32"/>`;
   const lips=h.nolips?'':h.f?'<path d="M46 50 Q48 48.8 50 49.6 Q52 48.8 54 50 Q50 50.9 46 50Z" fill="url(#lipF)"/><path d="M46.5 50.3 Q50 53.6 53.5 50.3 Q50 51.3 46.5 50.3Z" fill="url(#lipF)"/><ellipse cx="50" cy="51.7" rx="1.4" ry=".4" fill="#fff" opacity=".45"/><path d="M46 50.05 Q50 50.95 54 50.05" stroke="#5a1420" stroke-width=".5" fill="none" stroke-linecap="round"/>':'<path d="M46.3 50.2 Q48 49.4 50 49.9 Q52 49.4 53.7 50.2 Q50 50.9 46.3 50.2Z" fill="url(#lipM)"/><path d="M46.8 50.4 Q50 52.8 53.2 50.4 Q50 51.2 46.8 50.4Z" fill="url(#lipM)" opacity=".8"/><path d="M46.3 50.25 Q50 51 53.7 50.25" stroke="#3a1410" stroke-width=".55" fill="none" stroke-linecap="round"/>';
-  const evo=ev?'<circle cx="50" cy="50" r="47.5" fill="none" stroke="#ffcf6b" stroke-width="1.6" opacity=".75"/><path d="M80 8l2.6 5.4 5.9.8-4.3 4.1 1 5.9L80 21.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="url(#gold)" stroke="#6a3e0a" stroke-width=".8"/>':'';
-  const ey=eyes(i);
-  const inner=`<rect width="100" height="100" fill="url(#b${HEROES[i].e})"/>${h.back||''}${h.body}${neck}${ears}<use href="#face${F}" fill="${sk}"/>${shade}${nose}${lips}${h.glow?'':ey}${h.face||''}${h.front||''}${h.glow?ey:''}<rect width="100" height="100" fill="url(#vig)"/><rect width="100" height="100" filter="url(#grain)" opacity=".07"/>${evo}`;
-  return `<span class="ring${ev?' ev':''}"><img src="${art('h'+i+(ev?'e':''),inner)}" alt="" draggable="false"></span>`;
+  const evo=isEvolved?'<circle cx="50" cy="50" r="47.5" fill="none" stroke="#ffcf6b" stroke-width="1.6" opacity=".75"/><path d="M80 8l2.6 5.4 5.9.8-4.3 4.1 1 5.9L80 21.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="url(#gold)" stroke="#6a3e0a" stroke-width=".8"/>':'';
+  const ey=eyes(heroIndex);
+  const inner=`<rect width="100" height="100" fill="url(#b${HEROES[heroIndex].e})"/>${h.back||''}${h.body}${neck}${ears}<use href="#face${F}" fill="${sk}"/>${shade}${nose}${lips}${h.glow?'':ey}${h.face||''}${h.front||''}${h.glow?ey:''}<rect width="100" height="100" fill="url(#vig)"/><rect width="100" height="100" filter="url(#grain)" opacity=".07"/>${evo}`;
+  return `<span class="ring${isEvolved?' ev':''}"><img src="${art('h'+heroIndex+(isEvolved?'e':''),inner)}" alt="" draggable="false"></span>`;
 }
 const SD=(cx,cy,rx,ry,o,c)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c||'#000'}" opacity="${o}" filter="url(#soft)"/>`;
 const SD1=(cx,cy,rx,ry,o,c)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c||'#000'}" opacity="${o}" filter="url(#soft1)"/>`;
@@ -326,7 +327,7 @@ lich:'<path d="M86 100 L86 22" stroke="#24304a" stroke-width="2.6"/><path d="M85
 };
 const spr=k=>`<g filter="url(#vol)">${SPR[k]}</g>`;
 const RENDERED={golem:'art/golem.webp',wyrm:'art/wyrm.webp'};
-const sprURL=k=>RENDERED[k]||art('s'+k,spr(k));
+const foeURL=foeKey=>RENDERED[foeKey]||art('s'+foeKey,spr(foeKey));
 const COIN='<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="url(#gold)" stroke="#6a3e0a" stroke-width="1.1"/><circle cx="10" cy="10" r="6" fill="none" stroke="#fff2b8" stroke-opacity=".6" stroke-width=".8"/><path d="M10 6.2 L12.6 10 L10 13.8 L7.4 10Z" fill="#fff2b8" opacity=".85"/></svg>';
 const SHARD='<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1L17 7L10 19L3 7Z" fill="#5fe0c8" stroke="#0e5a4c" stroke-width="1"/><path d="M3 7h14L10 19Z" fill="#000" opacity=".18"/><path d="M10 1L7 7l3 12M10 1l3 6-3 12" stroke="#e6fffa" stroke-opacity=".6" stroke-width=".7" fill="none"/></svg>';
 const star=on=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="${on?'url(#gold)':'#3b1d2a'}" stroke="${on?'#6a3e0a':'#4a2636'}" stroke-width=".8"/></svg>`;
@@ -361,17 +362,17 @@ function stageLook(k){
 }
 const keepArt=[];
 function warmURL(u){const im=new Image();im.src=u;keepArt.push(im);im.decode&&im.decode().catch(()=>{});}
-function warmHero(i){heroSVG(i,0);warmURL(ART.get('h'+i));if(save.heroes[i].ev||save.heroes[i].lv>=10){heroSVG(i,1);warmURL(ART.get('h'+i+'e'));}}
+function warmHero(i){heroPortrait(i,0);warmURL(ART.get('h'+i));if(save.heroes[i].ev||save.heroes[i].lv>=10){heroPortrait(i,1);warmURL(ART.get('h'+i+'e'));}}
 function warm(){
   for(let t=0;t<5;t++)warmURL(`art/gem${t}.webp`);warmURL('art/bg.jpg');
   const C=CHAPTERS[save.ch]||CHAPTERS[0],now=new Set(STAGES.slice(C.a,C.b).flatMap(s=>s.w.flat()));
-  now.forEach(k=>warmURL(sprURL(k)));
+  now.forEach(k=>warmURL(foeURL(k)));
   HEROES.forEach((_,i)=>{if(own(save,i))warmHero(i);});
   setTimeout(()=>{
-    Object.keys(SPR).forEach(k=>{if(!now.has(k))warmURL(sprURL(k));});
-    HEROES.forEach((_,i)=>{if(!own(save,i)){heroSVG(i,0);warmURL(ART.get('h'+i));}});
+    Object.keys(SPR).forEach(k=>{if(!now.has(k))warmURL(foeURL(k));});
+    HEROES.forEach((_,i)=>{if(!own(save,i)){heroPortrait(i,0);warmURL(ART.get('h'+i));}});
     if(towerOpen(save)){makeBg(1);makeBg(2);}if(chUnlocked(save,2))makeBg(3);
   },1500);
   prepGems();
 }
-export {CHEST_SVG,COIN,GEMURL,LOCK,SHARD,TOWERART,gemSVG,heroSVG,sprURL,stageLook,star,warm};
+export {CHEST_SVG,COIN,LOCK,SHARD,TOWERART,foeURL,gemImg,gemURL,heroPortrait,stageLook,star,warm};
