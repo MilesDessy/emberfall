@@ -54,7 +54,7 @@ import {
   weightedByBoss,
 } from '../rules.js';
 import { persist, save } from '../save.js';
-import { CHEST_SVG, COIN, LOCK, SHARD, TOWERART, foeURL, gemURL, heroPortrait, star } from '../art.js';
+import { CHEST_SVG, COIN, LOCK, SHARD, TOWERART, foeURL, gemURL, heroPortrait, preloadBattle, star } from '../art.js';
 import { S, abandonBattle, pauseTurnTimer, resumeTurnTimer, startBattle } from '../battle.js';
 import { $ } from './dom.js';
 
@@ -346,6 +346,7 @@ function preCard(cfg) {
     head = isTower ? towerHeadHTML(cfg.floor, foes) : stageHeadHTML(cfg.stage, foes);
   pickCfg = cfg;
   pickT = lastTeam();
+  preloadBattle((isTower ? towerCfg(cfg.floor) : stageCfg(cfg.stage)).bg);
   card(
     `${head}${pickHTML()}<button class="btn" id="fight">${isTower ? 'Enter the tower' : 'Fight'}</button><button class="btn alt" id="close">Back</button>`,
   );

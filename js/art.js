@@ -21,6 +21,12 @@ function stageLook(bgKey) {
   for (const look of STAGE_LOOKS) stage.classList.toggle(look, look === STAGE_LOOKS[bgKey]);
   $('bgart').src = stageURL(bgKey);
 }
+/* Fetched while the player picks a team: otherwise a battle in a stage look not seen before opens on a blank
+   stage until its background arrives (0.3 s on a slow phone connection), and on an empty board when the
+   browser has to ask again for the gems. */
+function preloadBattle(bgKey) {
+  for (const url of [...GEM_FILES.keys()].map(gemURL).concat(stageURL(bgKey))) new Image().src = url;
+}
 
 /* ---------- glyphs drawn in the page; the gold and metal gradients they fill with are in index.html ---------- */
 const COIN =
@@ -53,4 +59,4 @@ const TOWERART = `<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMax meet"
   .join('')}<path d="M150 8 L150 0" stroke="#c890ff" stroke-width="1.4"/></svg>`;
 const CHEST_SVG =
   '<svg viewBox="0 0 46 40" aria-hidden="true"><path d="M4 18 H42 V36 Q42 38 40 38 H6 Q4 38 4 36Z" fill="#8a4a1c" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 Q4 4 23 4 Q42 4 42 18Z" fill="#b0642a" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 H42 M13 5 V38 M33 5 V38" stroke="#ffcf6b" stroke-width="2.4"/><rect x="19" y="15" width="8" height="9" rx="1.5" fill="#ffcf6b" stroke="#6a3e0a"/><path d="M9 10 Q14 7 18 8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>';
-export { CHEST_SVG, COIN, LOCK, SHARD, TOWERART, foeURL, gemImg, gemURL, heroPortrait, stageLook, star };
+export { CHEST_SVG, COIN, LOCK, SHARD, TOWERART, foeURL, gemImg, gemURL, heroPortrait, preloadBattle, stageLook, star };
