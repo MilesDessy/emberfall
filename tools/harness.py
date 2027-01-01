@@ -29,6 +29,10 @@ FAST_SPEED = 0.05
 TIMER_SETTLE_MS = 400
 # GitHub Pages serves the game under this folder, not at the root of its host.
 PAGES_FOLDER = "emberfall"
+# No test reaches an outside host: the browser is told none of them exists. The page must work
+# without its web font, which is decoration. This is done at launch and not with a Playwright route
+# because a route switches the browser's HTTP cache off, and a real player's browser has one.
+ONLY_THIS_MACHINE = "MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
 TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
 
 SET_TAB_HIDDEN = """hidden => {
@@ -99,7 +103,7 @@ def serve_site_copy(parent: Path) -> Iterator[SiteCopy]:
 @contextmanager
 def launch_browser() -> Iterator[Browser]:
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(args=[f"--host-resolver-rules={ONLY_THIS_MACHINE}"])
         try:
             yield browser
         finally:
@@ -246,8 +250,6 @@ def open_game(
     context = browser.new_context(
         viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True, **context_options
     )
-    # The page must work offline: the web font is decoration, not a dependency.
-    context.route("**/fonts.googleapis.com/**", lambda route: route.abort())
     context.set_default_timeout(WAIT_TIMEOUT_MS)
     try:
         game = Game(context.new_page(), base_url)
