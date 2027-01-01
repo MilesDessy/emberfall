@@ -95,7 +95,9 @@ class _Faults:
     """What a test has asked the server of a copy to do wrong."""
 
     refused_files: set[str] = field(default_factory=set)
+    redirects: dict[str, str] = field(default_factory=dict)
     held_file: str | None = None
+    holds_server_only_requests_only: bool = False
     is_holding: threading.Event = field(default_factory=threading.Event)
     is_released: threading.Event = field(default_factory=threading.Event)
 
@@ -115,10 +117,20 @@ class _PagesHandler(_QuietHandler):
             # Hanging up without an answer is what a dropped connection looks like to the browser.
             self.close_connection = True
             return
-        if file == self.faults.held_file and SERVER_ONLY_HEADER in self.headers:
+        if file in self.faults.redirects:
+            self.send_response(302)
+            self.send_header("Location", self.faults.redirects[file])
+            self.end_headers()
+            return
+        if self._is_held(file):
             self.faults.is_holding.set()
             self.faults.is_released.wait(WAIT_TIMEOUT_MS / 1000)
         super().do_GET()
+
+    def _is_held(self, file: str) -> bool:
+        is_asked_of_server_only = SERVER_ONLY_HEADER in self.headers
+        is_kind_held = is_asked_of_server_only or not self.faults.holds_server_only_requests_only
+        return file == self.faults.held_file and is_kind_held
 
 
 @contextmanager
@@ -150,9 +162,18 @@ class SiteCopy:
         """Drop the connection on every later request for `file`, as a failing network does."""
         self.faults.refused_files.add(file)
 
-    def hold_server_only_request(self, file: str) -> None:
-        """Keep the page's next server-only request for `file` unanswered until `release`."""
+    def redirect(self, file: str, to: str) -> None:
+        """Answer every later request for `file` with a redirect to `to`."""
+        self.faults.redirects[file] = to
+
+    def hold(self, file: str) -> None:
+        """Keep the next requests for `file` unanswered until `release`."""
         self.faults.held_file = file
+
+    def hold_server_only_request(self, file: str) -> None:
+        """Keep the page's next server-only requests for `file` unanswered until `release`."""
+        self.faults.held_file = file
+        self.faults.holds_server_only_requests_only = True
 
     def wait_until_holding(self) -> None:
         assert self.faults.is_holding.wait(WAIT_TIMEOUT_MS / 1000), "no such request arrived"
