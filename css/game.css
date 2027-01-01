@@ -29,7 +29,7 @@
    Safari resolves it against the page, not this file), so each component names its own. The oak repeats
    down a panel; the iron and the brass are painted as one sheet with a worked edge, so they are laid larger
    than the piece and centred, which keeps that edge, and a seam, out of sight. */
-:root{color-scheme:dark;--night:#0b0605;--ink:#f8ecd8;--mute:#dcc7a8;--gold:#ffd36e;--on-brass:#2a1403;--edge:#050302;--line:rgba(222,172,80,.55);--acc:#7ff2dc;--bad:#ff6b6b;--good:#6fe89c;--r-panel:9px;--r-plate:7px;--r-bar:5px;--band:6px;--lift:0 4px 10px rgba(0,0,0,.6);--sunk:inset 0 2px 4px rgba(0,0,0,.85);--serif:Cinzel,Georgia,serif;
+:root{color-scheme:dark;--night:#0b0605;--ink:#f8ecd8;--mute:#dcc7a8;--gold:#ffd36e;--on-brass:#2a1403;--edge:#050302;--line:rgba(222,172,80,.55);--acc:#fff1c4;--bad:#ff6b6b;--good:#6fe89c;--r-panel:9px;--r-plate:7px;--r-bar:5px;--band:6px;--lift:0 4px 10px rgba(0,0,0,.6);--sunk:inset 0 2px 4px rgba(0,0,0,.85);--serif:Cinzel,Georgia,serif;
 --gilt:linear-gradient(180deg,#fff3c8,#f1bd55 58%,#c98a2a);
 --rivet:radial-gradient(circle,#f6dc9a 0,#b5832e 1.3px,#2a1804 2.1px,rgba(0,0,0,0) 2.7px);
 --sheen:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0) 46%,rgba(0,0,0,.38));
@@ -48,7 +48,7 @@ h3{color:var(--gold)}
 .panel{position:relative;border:var(--band) solid transparent;border-radius:var(--r-panel);background:var(--rivet) 12px 0/32px var(--band) repeat-x border-box,var(--rivet) 12px 100%/32px var(--band) repeat-x border-box,linear-gradient(180deg,rgba(20,10,5,.5),rgba(10,5,3,.7)) padding-box,url(../art/ui/wood.webp) 50% 0/100% auto padding-box,url(../art/ui/iron.webp) 50% 50%/560px 560px border-box;box-shadow:inset 0 0 0 1px rgba(0,0,0,.8),inset 0 2px 8px rgba(0,0,0,.55),0 0 0 1px var(--edge),0 8px 20px rgba(0,0,0,.5)}
 /* The bracket is painted with its corner at the top left, a little inside its square; the other three are
    that one turned over. Each sits proud of the band by two pixels, as a cap nailed over it would. */
-.cnr{position:absolute;z-index:1;width:var(--cnr,42px);height:var(--cnr,42px);background:url(../art/ui/corner.webp) 0 0/100% 100% no-repeat;pointer-events:none}
+.cnr{position:absolute;z-index:1;width:var(--cnr,42px);height:var(--cnr,42px);background:url(../art/ui/corner.webp) 0 0/100% 100% no-repeat;filter:brightness(1.2);pointer-events:none}
 .cnr.tl,.cnr.bl{left:calc(-2px - var(--band) - var(--cnr,42px)*.0625)}
 .cnr.tr,.cnr.br{right:calc(-2px - var(--band) - var(--cnr,42px)*.0625)}
 .cnr.tl,.cnr.tr{top:calc(-2px - var(--band) - var(--cnr,42px)*.034)}
@@ -74,7 +74,7 @@ h3{color:var(--gold)}
 .tag{display:inline-block;font:800 10px/1 Inter,sans-serif;letter-spacing:.05em;color:var(--on-brass);border:1px solid var(--edge);border-radius:4px;padding:3px 6px;margin-left:6px;vertical-align:3px;background:linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2)),url(../art/ui/brass.webp) 50% 25%/300px 300px;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5)}
 .tag.iron{color:var(--mute);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/300px 300px;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
 .well{border:1px solid var(--edge);border-radius:var(--r-plate);background:rgba(6,3,2,.5);box-shadow:var(--sunk),0 1px 0 rgba(255,225,170,.1)}
-.ico{width:20px;height:20px;flex:none;display:inline-block;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+.ico{width:20px;height:20px;flex:none;display:inline-block;margin:0 1px;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
 /* The shard is painted tall and thin in a square picture: the icon shows the middle of it. */
 .ico.shard{width:11px;height:24px;object-fit:cover;vertical-align:-7px;transform:rotate(12deg)}
 
@@ -148,6 +148,67 @@ h3{color:var(--gold)}
 .node .stars{margin-top:-2px;padding:1px 5px;border-radius:4px;background:rgba(6,3,2,.72)}
 .node.lock .stars{visibility:hidden}
 
+/* ---------- cards: every pop-in is a panel with its four brackets, over the darkened game ---------- */
+#ov{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;display:flex;align-items:flex-start;justify-content:center;padding:20px 16px;overflow-y:auto;background:rgba(6,3,2,.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#card{--cnr:66px;max-width:420px;width:100%;margin:auto;padding:22px 16px 18px;text-align:center;display:flex;flex-direction:column;gap:10px}
+#card h2{font-size:30px}
+/* Under a card's title: a brass hairline with one rivet in the middle. */
+#card h2::after{content:"";display:block;height:9px;margin-top:9px;background:var(--rivet) 50% 50%/9px 9px no-repeat,linear-gradient(90deg,rgba(222,172,80,0),var(--line) 30%,var(--line) 70%,rgba(222,172,80,0)) 50% 50%/76% 1px no-repeat}
+#card h3{font-size:14px;letter-spacing:.1em;text-transform:uppercase}
+#card p{margin:0;color:var(--mute)}
+#card ul{text-align:left;padding-left:20px;margin:2px 0;font-size:14px}
+#card li{margin:4px 0}
+#card li::marker{color:var(--gold)}
+#card b{color:var(--ink)}
+.note{font-size:12px}
+.bigstars{display:flex;justify-content:center;gap:6px}
+.bigstars svg{width:46px;height:46px;filter:drop-shadow(0 0 8px rgba(255,200,90,.4))}
+.rw{display:flex;justify-content:center;gap:10px;font-size:20px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.rw span{display:flex;align-items:center;gap:7px;padding:5px 14px 5px 9px}
+.rw .ico{width:30px;height:30px}
+.rw .ico.shard{width:15px;height:34px}
+.chest{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 16px 4px 8px;font-weight:800;font-size:17px;text-align:left;color:var(--gold)}
+.chest .loot{width:78px;height:78px;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6));animation:chp .6s ease-out 1}
+.chest small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+@keyframes chp{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.roster{display:grid;gap:10px;margin:4px 0;text-align:left}
+.roster div{display:flex;gap:14px;align-items:center;padding:0 4px;font-size:13px}
+.roster .ring{width:48px;flex:none}
+.roster b{color:var(--gold)}
+.preview{display:flex;justify-content:center;align-items:flex-end;gap:4px}
+/* The foes of a battle line up in front of the place they are fought in, seen through an iron frame. The
+   place is named by a second class, the stage look of js/art.js. */
+.preview.scene{--scene-shade:linear-gradient(180deg,rgba(6,3,2,.1),rgba(6,3,2,.1) 55%,rgba(6,3,2,.6));border:4px solid transparent;border-radius:var(--r-plate);padding:12px 4px 4px;background:var(--scene-shade) padding-box,#140c08 50% 48%/cover padding-box,url(../art/ui/iron.webp) 50% 50%/560px 560px border-box;box-shadow:inset 0 0 0 1px var(--line),0 0 0 1px var(--edge),var(--lift)}
+.scene.ashen-vale{background-image:var(--scene-shade),url(../art/backgrounds/ashen-vale.webp),url(../art/ui/iron.webp)}
+.scene.frostfang-peaks{background-image:var(--scene-shade),url(../art/backgrounds/frostfang-peaks.webp),url(../art/ui/iron.webp)}
+.scene.endless-tower{background-image:var(--scene-shade),url(../art/backgrounds/endless-tower.webp),url(../art/ui/iron.webp)}
+.scene.thornwild{background-image:var(--scene-shade),url(../art/backgrounds/thornwild.webp),url(../art/ui/iron.webp)}
+.preview.scene>img{flex:0 1 96px;width:96px}
+/* the team picker */
+.pick{text-align:left;padding:10px}
+.pickh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.pickh b{flex:1;font:700 14px/1.1 var(--serif);letter-spacing:.03em;color:var(--gold)}
+.pickh .cnt{font-weight:800;color:var(--gold)}
+.mini{position:relative;min-height:34px;padding:2px 12px;font-size:12px;font-weight:700}
+.mini::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+.pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ph{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px 4px;border:1px solid transparent;border-radius:var(--r-plate);background:none;font-size:10px;font-weight:700;color:var(--mute)}
+.ph .ring{width:100%;filter:grayscale(.7) brightness(.55)}
+.ph.on{color:var(--ink);border-color:var(--edge);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 40%/440px 440px;box-shadow:inset 0 0 0 1px rgba(255,211,110,.85),inset 0 0 12px rgba(255,170,60,.25)}
+.ph.on .ring{filter:none}
+.ph i{position:absolute;z-index:3;top:4px;right:4px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px var(--edge)}
+.ph .no{position:absolute;z-index:3;top:1px;left:5px;font-size:12px;font-weight:800;color:var(--gold);text-shadow:0 1px 2px #000,0 0 3px #000}
+.tsum{margin-top:8px;font-size:12px;line-height:1.35}
+.tcov{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-bottom:4px}
+.tcov span{display:flex;align-items:center;gap:3px;font-weight:800}
+.tcov span.off{opacity:.4}
+.tcov i{width:9px;height:9px;border-radius:50%}
+.tcov .troles{margin-left:auto;color:var(--mute);font-weight:700}
+.tsum p{margin:3px 0;padding-left:15px;position:relative}
+.tsum p::before{position:absolute;left:0;top:0;font-weight:800}
+.tsum p.warn::before{content:"!";color:#ffb070}
+.tsum p.good::before{content:"✓";color:var(--good)}
+
 /* ---------- what follows still wears the old colours, one screen at a time ---------- */
 :root{--bg:#120910;--p1:#26131e;--p2:#160a11;--line2:#3b1d2a}
 @keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,207,107,.25),0 0 18px rgba(255,207,107,.45)}}
@@ -166,10 +227,6 @@ h3{color:var(--gold)}
 .allbox{padding:12px;margin-bottom:12px}
 .badge{display:inline-block;font:800 10px Inter,sans-serif;background:linear-gradient(180deg,#ffe29a,#e6ae42);color:#3a1a05;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px;letter-spacing:.02em}
 #stage.thornwild .ember{background:#e4ff8a;box-shadow:0 0 6px #b8ff4a}
-.chest{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 2px;font-weight:800;font-size:16px}
-.chest svg{width:46px;height:40px;animation:chp .6s ease-out 1}
-@keyframes chp{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
-.chest small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
 .hc.lockd .ring{opacity:.4}
 .hc.lockd h3{color:var(--mute)}
 .hc.rec{border-color:var(--gold)}
@@ -182,29 +239,7 @@ h3{color:var(--gold)}
 .advp h3{font-size:12px;color:var(--gold);margin:0 0 2px;font-family:Inter,sans-serif;font-weight:800;letter-spacing:.02em}
 .advp p{margin:0;font-size:13px;line-height:1.4}
 .advp .need{font-size:12px;color:var(--mute);margin-top:4px}
-.tsum{margin-top:8px;font-size:12px;line-height:1.35}
-.tcov{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-bottom:4px}
-.tcov span{display:flex;align-items:center;gap:3px;font-weight:800}
-.tcov span.off{opacity:.35}
-.tcov i{width:9px;height:9px;border-radius:50%}
-.tcov .troles{margin-left:auto;color:var(--mute);font-weight:700}
-.tsum p{margin:3px 0;padding-left:15px;position:relative}
-.tsum p::before{position:absolute;left:0;top:0;font-weight:800}
-.tsum p.warn::before{content:"!";color:#ffb070}
-.tsum p.good::before{content:"✓";color:#7dffaa}
 .lk{font-size:10px;font-weight:800;color:var(--mute);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px}
-.pick{text-align:left;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px}
-.pickh{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
-.pickh b{flex:1}
-.pickh .cnt{font-weight:800;color:var(--gold)}
-.mini{min-height:32px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12px;font-weight:700;padding:2px 10px}
-.pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.ph{position:relative;background:rgba(255,255,255,.03);border:2px solid transparent;border-radius:12px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:700;color:var(--mute)}
-.ph .ring{width:100%;opacity:.55}
-.ph i{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%}
-.ph.on{border-color:var(--gold);background:rgba(255,207,107,.1);color:var(--ink)}
-.ph.on .ring{opacity:1}
-.ph .no{position:absolute;top:2px;left:4px;font-size:10px;font-weight:800;color:var(--gold)}
 .tw{padding:16px;margin-bottom:12px;text-align:center}
 .tw h3{font-size:20px;color:var(--gold);margin-bottom:4px}
 .tw p{margin:4px 0;color:var(--mute);font-size:13px}
@@ -226,9 +261,6 @@ h3{color:var(--gold)}
 .foe .nm .nt{overflow:hidden;text-overflow:ellipsis}
 .foe .spr .wk{position:absolute;right:-2px;bottom:2px;z-index:2;width:clamp(22px,28%,30px);aspect-ratio:1;border-radius:50%;background:rgba(14,7,16,.78);border:1px solid rgba(255,207,107,.55);display:flex;align-items:center;justify-content:center}
 .foe .spr .wk img{width:86%;height:86%}
-.ech{display:block;width:100%;max-width:300px;margin:4px auto 6px}
-.ech text{font:800 12px Inter,sans-serif;fill:#ffe39a}
-.ech .nmx{font:700 12px Inter,sans-serif;fill:#e8dde6}
 #wave{font-size:12px;color:var(--mute);font-weight:700;white-space:nowrap;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding:0}
 #bgart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
@@ -346,18 +378,7 @@ h3{color:var(--gold)}
 @keyframes bu{from{transform:var(--p) scale(.3);opacity:1}to{transform:var(--p) scale(1.25);opacity:0}}
 #combo{position:absolute;top:30%;left:0;right:0;text-align:center;font-family:Cinzel,serif;font-size:30px;color:#ffe39a;text-shadow:0 3px 0 #120910,0 0 10px rgba(255,170,60,.55);pointer-events:none;opacity:0;transition:opacity .2s}
 #combo.on{opacity:1}
-#ov{position:fixed;inset:0;background:rgba(10,4,8,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding:16px;z-index:9;overflow-y:auto}
-#card{max-width:420px;width:100%;margin:auto;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;border-radius:20px}
-#card h2{font-size:32px;background:linear-gradient(180deg,#fff1c2,#e6ae42);-webkit-background-clip:text;background-clip:text;color:transparent}
-#card p{margin:0;color:var(--mute)}
-#card ul{text-align:left;padding-left:20px;margin:2px 0;font-size:14px}
-#card li{margin:4px 0}
-.roster{display:grid;gap:8px;margin:4px 0;text-align:left}
-.roster div{display:flex;gap:10px;align-items:center;font-size:13px}
-.roster .ring{width:44px;height:44px;flex:none}
-.bigstars{display:flex;justify-content:center;gap:6px}.bigstars svg{width:44px;height:44px;filter:drop-shadow(0 0 8px rgba(255,207,107,.35))}
-.rw{display:flex;justify-content:center;gap:12px;font-size:20px;font-weight:800}
-.rw span{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 8px}.rw .ico{width:24px;height:24px}
-.preview{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}.preview>img{width:76px;height:76px}
-.note{font-size:12px}
 .boot{text-align:center;color:var(--mute);padding:40px 16px}
+.ech{display:block;width:100%;max-width:300px;margin:4px auto 6px}
+.ech text{font:800 12px Inter,sans-serif;fill:#ffe39a}
+.ech .nmx{font:700 12px Inter,sans-serif;fill:#e8dde6}

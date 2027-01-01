@@ -44,6 +44,7 @@ function heroPortrait(heroIndex, isEvolved) {
 /* A battle names the look of its stage by number: a chapter's `bg`, or 2 in the tower. The name is the
    picture's file and the class the stage takes, which colours its drifting sparks. */
 const STAGE_LOOKS = ['ashen-vale', 'frostfang-peaks', 'endless-tower', 'thornwild'];
+const stageLookName = (bgKey) => STAGE_LOOKS[bgKey];
 const stageURL = (bgKey) => `art/backgrounds/${STAGE_LOOKS[bgKey]}.webp`;
 function stageLook(bgKey) {
   const stage = $('stage');
@@ -88,6 +89,7 @@ export {
   heroPortrait,
   preloadBattle,
   stageLook,
+  stageLookName,
   stageURL,
   star,
 };

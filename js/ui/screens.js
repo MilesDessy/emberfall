@@ -55,8 +55,9 @@ import {
 } from '../rules.js';
 import { persist, save } from '../save.js';
 import {
-  CHEST_SVG,
+  CHEST,
   COIN,
+  CORNERS,
   LOCK,
   SHARD,
   foeBubbleImg,
@@ -64,6 +65,7 @@ import {
   gemURL,
   heroPortrait,
   preloadBattle,
+  stageLookName,
   stageURL,
   star,
 } from '../art.js';
@@ -81,19 +83,20 @@ const starsHTML = (stars) => [0, 1, 2].map((slot) => star(slot < stars)).join(''
 const elementTag = (e) => `<span style="color:${COL[e]}">${NAME[e]}</span>`;
 const roleTag = (i) => `<span class="role" style="color:${RCOL[role(i)]}">${role(i)}</span>`;
 const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].trait ? ', ' + FOES[k].trait : ''})`;
-const foePreviewHTML = (foes) =>
-  `<div class="preview">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>`;
+/* The foes of a battle, lined up in front of the place it is fought in. */
+const foePreviewHTML = (foes, bgKey) =>
+  `<div class="preview scene ${stageLookName(bgKey)}">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>`;
 const portraitPreviewHTML = (i, ev) =>
   `<div class="preview"><div style="width:130px;height:130px">${heroPortrait(i, ev)}</div></div>`;
 const rewardRowHTML = (gold, shards) =>
-  `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+${shards}</span>` : ''}</div>`;
+  `<div class="rw"><span class="well">${COIN}+${gold}</span>${shards ? `<span class="well">${SHARD}+${shards}</span>` : ''}</div>`;
 const chestHTML = (chest) =>
-  `<div class="chest">${CHEST_SVG}<div>${chest.sh ? `${SHARD}+${chest.sh} shard${chest.sh > 1 ? 's' : ''}` : `${COIN}+${chest.gold}`}<small>Treasure chest${chest.lucky ? ' · lucky streak' : ''}</small></div></div>`;
+  `<div class="chest well">${CHEST}<div>${chest.sh ? `${SHARD}+${chest.sh} shard${chest.sh > 1 ? 's' : ''}` : `${COIN}+${chest.gold}`}<small>Treasure chest${chest.lucky ? ' · lucky streak' : ''}</small></div></div>`;
 const rosterLineHTML = (i, text) => `<div>${heroPortrait(i, save.heroes[i].ev)}<span>${text}</span></div>`;
 
 const lastOf = (list) => list[list.length - 1];
 function card(html) {
-  $('card').innerHTML = html;
+  $('card').innerHTML = CORNERS + html;
   $('ov').hidden = false;
   $('ov').scrollTop = 0;
   $('card').querySelector('button')?.focus({ preventScroll: true });
@@ -298,7 +301,7 @@ function pickHTML() {
       owned.length < NH
         ? '<p class="note" style="margin-top:6px">Recruit more heroes with shards on the Heroes screen.</p>'
         : '';
-  return `<div class="pick"><div class="pickh"><b>Choose ${TEAM_SIZE} heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${owned.map(button).join('')}</div><div class="tsum" id="tsum"></div>${recruitHint}</div>`;
+  return `<div class="pick well"><div class="pickh"><b>Choose ${TEAM_SIZE} heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${owned.map(button).join('')}</div><div class="tsum" id="tsum"></div>${recruitHint}</div>`;
 }
 function updPick() {
   for (const button of document.querySelectorAll('.ph')) {
@@ -329,15 +332,15 @@ function stageHeadHTML(i, foes) {
     isFirstClear = save.stages[i].c === 0,
     gold = stageGold(i) * (isFirstClear ? TUNING.firstClearGoldMultiplier : 1);
   return `<h2>${stage.n}</h2><p>${chapter.n} · Stage ${i - chapter.firstStage + 1} · ${stage.waves.length} waves</p>
-${foePreviewHTML(foes)}
+${foePreviewHTML(foes, chapter.bg)}
 <p>${foes.map(foeTxt).join(', ')}</p>
-<div class="rw"><span>${COIN}${gold}</span>${isFirstClear ? `<span>${SHARD}${stageShards(i)}</span>` : ''}</div>
+<div class="rw"><span class="well">${COIN}${gold}</span>${isFirstClear ? `<span class="well">${SHARD}${stageShards(i)}</span>` : ''}</div>
 <p class="note">${isFirstClear ? 'First clear pays double gold and shards.' : 'Replays pay gold and sometimes a shard.'} Finish with ${asPct(TUNING.threeStarHealthFraction)}% health for 3 stars.</p>
 <div class="stars" style="gap:4px">${starsHTML(save.stages[i].s)}</div>`;
 }
 function towerHeadHTML(floor, foes) {
   return `<h2>Endless Tower</h2><p>Starting at floor ${floor}. Your team stays the same for the whole climb.</p>
-${foePreviewHTML(foes)}
+${foePreviewHTML(foes, towerCfg(floor).bg)}
 <p>Floor ${floor}: ${foes.map(foeTxt).join(', ')}</p>`;
 }
 function startTower(floor) {
