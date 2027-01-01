@@ -28,7 +28,7 @@ Each **kind** adds the framing that its place in the game needs:
 | `background` | wide landscape, empty dark ground across the bottom third | 1200×660 WebP | behind the foes in a battle |
 | `map` | tall landscape with a road winding up to the chapter's landmark | 720×1260 WebP | behind the path on the map screen |
 | `effect` | a glowing effect on pure black | 320×320 WebP, opaque | blended onto the stage with `mix-blend-mode: screen`, which makes the black vanish |
-| `texture`, `ornament`, `wordmark` | interface surfaces, metal pieces, the logo | WebP | panels, buttons, frames, the title |
+| `texture`, `ornament…`, `wordmark` | interface surfaces, metal pieces at three times the size they are drawn, the logo | WebP | panels, buttons, frames, the title |
 | `icon512`, `icon192` | the app icon, full-bleed | PNG | the home screen of a phone |
 
 Element colours are part of each description, not of the style: Fire red and orange, Water blue, Nature green, Light gold, Dark violet. A hero's background and a gem take their element's colour so a player can read the element before reading the name.

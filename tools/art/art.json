@@ -63,8 +63,8 @@
       "paintWidthPx": 1344,
       "paintHeightPx": 448,
       "isCutOut": true,
-      "widthPx": 720,
-      "heightPx": 240,
+      "widthPx": 540,
+      "heightPx": 180,
       "webpQuality": 88,
       "format": "webp"
     },
@@ -88,16 +88,6 @@
       "webpQuality": 82,
       "format": "webp"
     },
-    "ornament": {
-      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
-      "paintWidthPx": 1024,
-      "paintHeightPx": 1024,
-      "isCutOut": true,
-      "widthPx": 384,
-      "heightPx": 384,
-      "webpQuality": 86,
-      "format": "webp"
-    },
     "icon512": {
       "prompt": "App icon for a fantasy match-three game: {subject}. A bold simple shape that reads at thumbnail size, centred and large, the gem and its flames together filling about two thirds of the picture's width and height, the background filling the whole square to every edge, no text, no letters, no border, no frame. Richly hand-painted digital oil painting, dramatic rim lighting, saturated jewel colours, masterpiece quality, sharp focus",
       "paintWidthPx": 1024,
@@ -115,6 +105,46 @@
       "widthPx": 192,
       "heightPx": 192,
       "format": "png"
+    },
+    "ornament96": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 96,
+      "heightPx": 96,
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "ornament192": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 192,
+      "heightPx": 192,
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "ornament256": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 256,
+      "heightPx": 256,
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "ornament320": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 320,
+      "heightPx": 320,
+      "webpQuality": 86,
+      "format": "webp"
     }
   },
   "pictures": [
@@ -531,7 +561,7 @@
     },
     {
       "id": "ui/ring",
-      "kind": "ornament",
+      "kind": "ornament320",
       "seed": 61,
       "figureScale": 1.0,
       "name": "a round medallion frame",
@@ -569,8 +599,8 @@
       "id": "ui/iron",
       "kind": "texture",
       "seed": 61,
-      "name": "Old hammered iron",
-      "subject": "a sheet of dark blackened wrought iron with a hammered surface, faint scratches and a little rust in the pits"
+      "name": "Dark forged iron",
+      "subject": "a sheet of dark forged iron with a fine even grain and a soft brushed sheen, nearly uniform from edge to edge, no blotches, no rust, no dents, no rim"
     },
     {
       "id": "ui/brass",
@@ -581,7 +611,7 @@
     },
     {
       "id": "ui/corner",
-      "kind": "ornament",
+      "kind": "ornament192",
       "seed": 62,
       "figureScale": 1.0,
       "name": "a flat decorative metal corner ornament for a frame",
@@ -589,7 +619,7 @@
     },
     {
       "id": "ui/chest",
-      "kind": "ornament",
+      "kind": "ornament256",
       "seed": 61,
       "figureScale": 1.0,
       "name": "a treasure chest",
@@ -597,7 +627,7 @@
     },
     {
       "id": "ui/coin",
-      "kind": "ornament",
+      "kind": "ornament96",
       "seed": 62,
       "figureScale": 1.0,
       "name": "a gold coin",
@@ -605,11 +635,11 @@
     },
     {
       "id": "ui/shard",
-      "kind": "ornament",
+      "kind": "ornament96",
       "seed": 61,
       "figureScale": 1.0,
       "name": "a magic shard",
-      "subject": "a single glowing teal crystal shard, long and pointed at both ends like a double-terminated crystal, with light inside"
+      "subject": "a single short stout glowing teal crystal shard, about twice as tall as it is wide, cut like a diamond-shaped gem pointed at the top and the bottom, with light inside"
     },
     {
       "id": "icons/app-512",
@@ -624,6 +654,34 @@
       "seed": 84,
       "name": "Emberfall app icon",
       "subject": "a single large faceted ember-red ruby wreathed in curling flames and glowing from within, a few sparks rising, on a dark burgundy and black background with a faint golden glow behind the gem"
+    },
+    {
+      "id": "effects/poison-cloud",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A cloud of poison",
+      "subject": "a round billowing puff of sickly yellow-green toxic smoke with a few glowing green droplets, seen from the front, centred"
+    },
+    {
+      "id": "effects/shock-ring",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A shockwave",
+      "subject": "one thin flat ring of pale gold light seen from the front as a perfect circle, glowing brightest on its edge, with faint sparks along it, centred"
+    },
+    {
+      "id": "effects/comet",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A streak of light",
+      "subject": "one small bright white-hot spark with a long tapering tail of light behind it, flying straight up from the bottom of the picture toward the top"
+    },
+    {
+      "id": "effects/water-bolt",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A bolt of water",
+      "subject": "one spear-shaped bolt of bright blue water with a trail of droplets and spray behind it, flying straight up from the bottom of the picture toward the top"
     }
   ]
 }
