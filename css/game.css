@@ -402,7 +402,8 @@ h3{color:var(--gold)}
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,40,60,.55);opacity:0;transition:opacity .3s}
 #hurt.on{opacity:1;transition:none}
 .hero.atk{transform:translateY(-10px)}
-.hpwrap .fl{top:-8px}
+/* A number for the whole team starts over the team's portraits: at the health bar it covered the health text. */
+.hpwrap .fl{top:auto;bottom:calc(100% + 46px)}
 .gem.pw1::before,.gem.pw2::before,.gem.pw3::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:center/100% 100% no-repeat}
 .gem.pw1::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='17' width='40' height='6' rx='3' fill='url(%23a)' opacity='.95'/%3E%3Cpath d='M3 20 L8 16 L8 24Z M37 20 L32 16 L32 24Z' fill='%23fff'/%3E%3C/svg%3E")}
 .gem.pw2::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='17' y='0' width='6' height='40' rx='3' fill='url(%23a)' opacity='.95'/%3E%3Cpath d='M20 3 L16 8 L24 8Z M20 37 L16 32 L24 32Z' fill='%23fff'/%3E%3C/svg%3E")}

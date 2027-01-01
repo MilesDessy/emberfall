@@ -1,4 +1,4 @@
-"""The battle screen's layout: the room the foes get."""
+"""The battle screen's layout: the room the foes get, and what must not cover what."""
 import pytest
 
 from tools.harness import played
@@ -19,6 +19,33 @@ FIGURE_SHARE_OF_STAGE = """() => {
     const figure = document.querySelector('.foe .spr').getBoundingClientRect();
     return figure.height / document.getElementById('stage').clientHeight;
 }"""
+
+# Makes the foes strike on the next enemy turn, plays a move, and resolves with where the number of the
+# blow and the letters of the health text are, on the first frame the number is drawn.
+HURT_NUMBER_AND_HEALTH_TEXT = """() => new Promise(resolve => {
+    const box = rect => ({left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom});
+    const lettersOf = element => {
+        const letters = document.createRange();
+        letters.selectNodeContents(element);
+        return letters.getBoundingClientRect();
+    };
+    const watcher = new MutationObserver(() => {
+        const number = [...document.querySelectorAll('.fl')].find(shown => shown.textContent.startsWith('-'));
+        if (!number) return;
+        watcher.disconnect();
+        requestAnimationFrame(() => resolve({
+            number: box(lettersOf(number)),
+            healthText: box(lettersOf(document.getElementById('hptxt'))),
+        }));
+    });
+    watcher.observe(document.body, {childList: true, subtree: true});
+    G.S.foes.forEach(foe => { foe.turnsUntilMove = 1; });
+    G.trySwap(...BOT.best());
+})"""
+
+
+def _overlap(a, b):
+    return a["left"] < b["right"] and b["left"] < a["right"] and a["top"] < b["bottom"] and b["top"] < a["bottom"]
 
 
 def _figure_box_px(game, battle):
@@ -51,3 +78,12 @@ def test_a_boss_met_alone_is_drawn_larger_than_a_line_up_of_three(new_game):
     in_a_trio_px = _figure_box_px(game, TRIO_WITH_A_GOBLIN)
 
     assert boss_px > 1.5 * in_a_trio_px
+
+
+def test_the_number_of_a_blow_to_the_team_does_not_cover_the_health_text(new_game):
+    game = new_game(played(hero_level=10))
+    game.start_battle("G.stageCfg(0)")
+
+    shown = game.js(HURT_NUMBER_AND_HEALTH_TEXT)
+
+    assert not _overlap(shown["number"], shown["healthText"])
