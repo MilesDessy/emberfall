@@ -1,6 +1,8 @@
 const COLS=7,ROWS=6,TEAM_SIZE=5;
 /* What a cell of the pw array holds: nothing, or a gem that clears its row, its column or every gem of its colour. */
 const POWER={row:1,column:2,prism:3};
+/* A power gem that a group leaves has a tier: the numeral it is shown with. */
+const TIER_NUMERALS=['','I','II','III','IV'];
 /* Every number that sets how a fight, a reward or a level-up plays out. The unit is in the name:
    Pct is 0 to 100, Fraction and Chance are 0 to 1, Multiplier scales a value, the rest are whole amounts. */
 const TUNING={
@@ -18,6 +20,7 @@ const TUNING={
   lightGemHealFraction:.015,
   lineGemRunLength:4,
   prismRunLength:5,
+  powerGemFromSize:5,
   shockwaveDamageFraction:.6,
   shockwaveExtraComboFraction:.15,
   feverPctPerCombo:8,
@@ -179,4 +182,4 @@ const RCOL={Damage:'#ff9a6a',Healer:'#7dffaa',Control:'#9fdcff',Support:'#ffd86b
 const TPOOL=['goblin','imp','wisp','golem','wolf','troll','shard','wraith','thorn','weaver','beetle'];
 /* The combo sizes that pay a reward. */
 const TIER={surge:4,bonus:6,shock:8};
-export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,STAGE_IDS,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};
+export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,STAGE_IDS,TEAM_SIZE,TIER,TIER_NUMERALS,TPOOL,TUNING,asPct};

@@ -11,6 +11,7 @@ import {
   ROWS,
   STAGES,
   TEAM_SIZE,
+  TIER_NUMERALS,
   TPOOL,
   TUNING,
 } from './data.js';
@@ -65,11 +66,12 @@ function swapMatches(board, a, b) {
   [board[a], board[b]] = [board[b], board[a]];
   return isMatch;
 }
-function hasMove(board, isStuck = []) {
-  const trial = board.slice();
+/* A move is a swap that makes a match, or the swap of two power gems that touch. */
+function hasMove(board, isStuck = [], powerGems = []) {
+  const trial = board.slice(),
+    isMove = (cell, other) => (powerGems[cell] > 0 && powerGems[other] > 0) || swapMatches(trial, cell, other);
   return trial.some(
-    (_, cell) =>
-      !isStuck[cell] && laterNeighbours(cell).some((other) => !isStuck[other] && swapMatches(trial, cell, other)),
+    (_, cell) => !isStuck[cell] && laterNeighbours(cell).some((other) => !isStuck[other] && isMove(cell, other)),
   );
 }
 function wouldMatch(board, cell, colour) {
@@ -174,6 +176,89 @@ function planClear(grid, matches, movedCells) {
   }
   for (const cell of cleared) counts[grid.board[cell]] += reached.has(cell) ? 0.5 : 1;
   return { made, fired, cleared, reached, counts };
+}
+/* ---------- groups and power gems ---------- */
+/* Matched gems of one colour that touch, side by side or one above the other, are one group. */
+function matchedGroups(board, matchedCells) {
+  const unplaced = new Set(matchedCells),
+    groups = [];
+  for (const first of matchedCells) {
+    if (!unplaced.delete(first)) continue;
+    const cells = [],
+      reached = [first];
+    while (reached.length) {
+      const cell = reached.pop();
+      cells.push(cell);
+      for (const beside of sideNeighbours(cell))
+        if (board[beside] === board[first] && unplaced.delete(beside)) reached.push(beside);
+    }
+    groups.push({ colour: board[first], cells: cells.sort((a, b) => a - b) });
+  }
+  return groups;
+}
+/* The matched cells once `a` and `b` have changed places, when that is more than were matched before; null
+   when the swap adds nothing. Matched gems do not move, so what was matched stays matched. */
+function matchesGrownBy(board, matchedCells, a, b) {
+  const trial = board.slice();
+  [trial[a], trial[b]] = [trial[b], trial[a]];
+  const cells = findMatches(trial).cells;
+  return cells.size > matchedCells.size ? cells : null;
+}
+const TOP_TIER = TIER_NUMERALS.length - 1;
+/* The tier of the power gem a group of that many gems leaves: none below `powerGemFromSize`, then one more
+   for each gem more, up to the top tier. */
+const tierOf = (groupSize) => Math.max(0, Math.min(TOP_TIER, groupSize - TUNING.powerGemFromSize + 1));
+/* A group's power gem sits on the last gem the player added to it: `addedOrder[cell]` counts the swaps, and a
+   group no swap made (gems that fell into place) takes its last cell. */
+function powerGemCell(cells, addedOrder) {
+  return cells.reduce((last, cell) => ((addedOrder[cell] || 0) >= (addedOrder[last] || 0) ? cell : last));
+}
+const spentIn = (grid, cells) =>
+  cells.flatMap((cell) => (grid.pw[cell] ? [{ cell, tier: grid.pw[cell], colour: grid.board[cell] }] : []));
+const tiersOf = (spent) => spent.reduce((sum, gem) => sum + gem.tier, 0);
+/* What clearing `cells` outright does, whatever made it happen: every gem counts for its colour, and every
+   power gem among them is spent, which adds its tier to the combo. */
+function planClearing(grid, cells) {
+  const counts = ELEMENTS.map(() => 0),
+    spent = spentIn(grid, cells);
+  for (const cell of cells) counts[grid.board[cell]]++;
+  return { made: new Map(), spent, cleared: new Set(cells), counts, combo: tiersOf(spent) };
+}
+/* What the matched cells of one pass do: each group adds one to the combo, a group large enough leaves a power
+   gem on one of its cells, which stays on the board, and the rest is cleared. */
+function planGroups(grid, matchedCells, addedOrder = []) {
+  const groups = matchedGroups(grid.board, matchedCells),
+    plan = planClearing(grid, [...matchedCells]);
+  for (const { cells } of groups) {
+    const tier = tierOf(cells.length);
+    if (!tier) continue;
+    const kept = powerGemCell(cells, addedOrder);
+    plan.made.set(kept, tier);
+    plan.cleared.delete(kept);
+  }
+  return { ...plan, combo: plan.combo + groups.length };
+}
+/* Two power gems that touch change places: every gem of their colours is cleared, which counts for one in the
+   combo beside the tiers spent. The groups of other colours matched in the same turn play out as usual. */
+function planPowerPair(grid, matchedCells, addedOrder, a, b) {
+  const isBlasted = (cell) => grid.board[cell] === grid.board[a] || grid.board[cell] === grid.board[b],
+    blast = planClearing(
+      grid,
+      grid.board.flatMap((_, cell) => (isBlasted(cell) ? [cell] : [])),
+    ),
+    rest = planGroups(
+      grid,
+      [...matchedCells].filter((cell) => !isBlasted(cell)),
+      addedOrder,
+    );
+  return {
+    made: rest.made,
+    spent: [...blast.spent, ...rest.spent],
+    cleared: new Set([...blast.cleared, ...rest.cleared]),
+    counts: blast.counts.map((gems, colour) => gems + rest.counts[colour]),
+    combo: blast.combo + rest.combo + 1,
+    pair: [a, b],
+  };
 }
 function drawCells(candidates, count, random) {
   const pool = candidates.slice();
@@ -504,10 +589,15 @@ export {
   newBoard,
   own,
   ownedHeroes,
+  matchedGroups,
+  matchesGrownBy,
   pickPowerGems,
   planAll,
   planClear,
+  planClearing,
+  planGroups,
   planOne,
+  planPowerPair,
   prng,
   recruit,
   recruitAdvice,
@@ -521,6 +611,7 @@ export {
   starsFor,
   suggest,
   swapCells,
+  tierOf,
   towerCfg,
   towerCheckpoint,
   towerFoes,
