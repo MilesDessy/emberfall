@@ -2,8 +2,8 @@
 // turns a buff or a curse lasts. Every expected figure is worked out from the game's own tables.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FOES, HEROES, MOVES, TUNING } from '../../js/data.js';
-import { cast, clock, fight, holdFoes, lastTold, settled, slotOf } from './battle-kit.mjs';
+import { FOES, HEROES, LIGHT, MOVES, TUNING } from '../../js/data.js';
+import { STARTING_TEAM, cast, clock, fight, holdFoes, lastTold, settled, slotOf } from './battle-kit.mjs';
 
 const heroWith = (skill) => HEROES.findIndex((hero) => hero.skill === skill);
 // fight() fields heroes that have not evolved, who cast the first of a special's two powers.
@@ -125,4 +125,43 @@ test('gems frozen by a foe stay frozen for their turns, then thaw', async () => 
   assert.ok(frozenCells.length > 0);
   assert.deepEqual(lastTold('moveOver').thawedCells, frozenCells);
   assert.ok(frozenCells.every((cell) => S.ice[cell] === 0));
+});
+
+const STURDY_HEALTH = 1e9;
+
+// The starting five, their light hero making way for the recruit who has `skill`: the team keeps Brann's strike
+// and a dark hero for the dark gems these tests clear.
+const teamWithRecruit = (skill) => STARTING_TEAM.map((hero) => (HEROES[hero].e === LIGHT ? heroWith(skill) : hero));
+
+// A lone imp that never acts and that no blow here can kill. It is fire: Brann's fire and the dark and light gems
+// these tests clear are neither strong nor weak against it, so what it loses is exactly what a hit is worth.
+async function fightDummy(options) {
+  const S = await fight(['imp'], options);
+  holdFoes(S);
+  S.foes[0].hp = S.foes[0].max = STURDY_HEALTH;
+  return S;
+}
+
+test('aegis blocks its share of each enemy hit for its turns, then the hits land whole', async () => {
+  const S = await fight(['goblin'], { team: teamWithRecruit('aegis') });
+  const foeAttack = S.foes[0].atk;
+
+  await cast(S, 'aegis');
+
+  for (let turn = 1; turn <= TUNING.aegisTurns; turn++) {
+    assert.equal(await healthLostToFirstFoe(S), Math.round(foeAttack * (1 - powerOf('aegis'))), `turn ${turn}`);
+  }
+  assert.equal(await healthLostToFirstFoe(S), foeAttack);
+});
+
+test('a reap is doubled against a foe below its finishing threshold, and not at the threshold', async () => {
+  const S = await fightDummy({ team: teamWithRecruit('reap') });
+  const foe = S.foes[0];
+  const lowestUnfinishedHp = Math.ceil(foe.max * TUNING.reapFinishBelowHealthFraction);
+
+  foe.hp = lowestUnfinishedHp;
+  assert.equal(await healthTakenBy(S, 'reap'), specialDamage(S, 'reap'));
+
+  foe.hp = lowestUnfinishedHp - 1;
+  assert.equal(await healthTakenBy(S, 'reap'), specialDamage(S, 'reap', TUNING.reapFinishMultiplier));
 });
