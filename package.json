@@ -4,7 +4,7 @@
   "scripts": {
     "test": "node --test tools/tests/*.test.mjs",
     "lint": "eslint js tools && prettier --check js",
-    "complexity": "lizard js tools --CCN 10 --warnings_only --exclude \"js/art.js\"",
+    "complexity": "lizard js tools --CCN 10 --warnings_only",
     "format": "prettier --write js"
   },
   "devDependencies": {
