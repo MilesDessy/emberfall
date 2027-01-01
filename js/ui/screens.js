@@ -79,6 +79,7 @@ const chestHTML = (chest) =>
   `<div class="chest">${CHEST_SVG}<div>${chest.sh ? `${SHARD}+${chest.sh} shard${chest.sh > 1 ? 's' : ''}` : `${COIN}+${chest.gold}`}<small>Treasure chest${chest.lucky ? ' · lucky streak' : ''}</small></div></div>`;
 const rosterLineHTML = (i, text) => `<div>${heroPortrait(i, save.heroes[i].ev)}<span>${text}</span></div>`;
 
+const lastOf = (list) => list[list.length - 1];
 function card(html) {
   $('card').innerHTML = html;
   $('ov').hidden = false;
@@ -133,7 +134,7 @@ const isBossStage = (i) => !!(STAGES[i].isBoss || STAGES[i].isMiniBoss);
 /* A boss stage shows its boss, any other stage the first foe met. */
 function stageIcon(i) {
   const waves = STAGES[i].waves;
-  return isBossStage(i) ? waves.at(-1).at(-1) : waves[0][0];
+  return isBossStage(i) ? lastOf(lastOf(waves)) : waves[0][0];
 }
 /* The stages run up the map from the bottom, with more room above a boss. */
 function stageHeights(stageIds) {
@@ -471,7 +472,7 @@ function renderTower() {
 /* ---------- where gold and shards come from ---------- */
 function explainGold() {
   const cleared = STAGE_IDS.filter((i) => save.stages[i].c > 0),
-    best = cleared.at(-1),
+    best = lastOf(cleared),
     example = cleared.length ? `: ${STAGES[best].n} pays ${stageGold(best)} gold` : '';
   notice(
     `<h2>Gold</h2><p>You have ${COIN}${save.gold}</p><ul><li><b>Win stages.</b> A first clear pays double.</li><li><b>Replay cleared stages.</b> Later stages pay more${example}.</li><li><b>Endless Tower.</b> Every ${TUNING.towerMilestoneFloors}th floor pays ${TUNING.towerMilestoneGoldPerFloor} gold × the floor number, every time you reach it.</li></ul><p class="note">Spend gold on the Heroes screen: Level up, Max, Level up all, and evolving (${TUNING.evolveGold} gold).</p>`,

@@ -9,9 +9,10 @@ You are working on a single-player match-3 hero RPG that ships as static files o
 | Never commit or push to `main`. Branch, open a pull request, wait for CI, and leave the merge to a human. | Pages serves the root of `main` at https://milesdessy.github.io/emberfall/: **a merge is the production deploy**, with nothing in between. |
 | The game stays standalone: progress lives in the browser's `localStorage` only. Add no call to any outside service, no account, no analytics. | Owner's decision (2027-01-01). If sync is ever wanted it is a third-party service chosen on purpose, never the Claude artifact runtime (`window.claude`), which was removed. |
 | No build step. The browser loads `js/*.js` as ES modules; relative URLs only. | The site lives under `/emberfall/`, and anyone must be able to serve the folder and play. Dev tools (tests, lint) may need `npm` and `pip`; the game may not. |
+| Do not raise the browser floor by accident. The game runs on ES2020 browsers (Safari 13.1, Chrome 80: modules, `?.`, `??`); check a newer API (`Array.prototype.at`, `replaceChildren`, …) on caniuse before using it. | With no build step nothing downlevels the code, and an unsupported call leaves an older phone with a dead page and no message. |
 | Never reorder or remove an entry of `HEROES` or `STAGES`, and never rename a stored save field without a migration. | The save (documented at the top of `js/save.js`) stores heroes and stages by position. Breaking it wipes every player's progress. |
 | Change `window.G` or an element id only together with the tests that use it. | `tools/harness.py`, `tools/bot.js` and the page tests drive the game through them. |
-| Keep an export and every caller of it in the same merge. | Pages caches each file for ten minutes, so a phone can briefly hold old and new modules together. |
+| Within one deploy, add exports and data keys; do not rename or remove one that an older copy of another file still reads. | Pages caches each file for ten minutes, so a phone can briefly hold old and new modules together. A renamed `TUNING` key read by a stale module turns a cost into `NaN` and a player's gold into 0. Rename in a later deploy, once the old name has no reader. |
 
 Stop and ask the owner before: anything that changes the save format, removes something a player can see or do, adds a dependency the game itself loads, or touches deploy settings. Everything else, decide and proceed.
 
@@ -89,7 +90,7 @@ When you receive a review, verify before you agree. A finding you cannot reprodu
 
 ## 8. Where things are
 
-Imports point one way: `data` → `rules` → `save` → `battle` → `art` → `ui/*` → `main`.
+Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` → `art` → `ui/*` → `main`.
 
 - `js/data.js` — tables: heroes, foes, `MOVES`, stages, chapters, `TUNING`.
 - `js/rules.js` — pure rules: matching, what a match does to the board, elements, purchases, rewards, tower floors.
@@ -101,7 +102,7 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `art` → 
 ### Adding or changing an animation
 
 1. Find the event: a hero's gem attack is `heroAttacks`; a special is `heroCasts` (wind-up) then `heroSpecial` (what it did); a foe's move is `foeWindsUp` then `foeActs`. Payloads are plain data: slots, foe indexes, elements, damage.
-2. Play the animation inside that view method and return a promise that ends when it does. The battle waits for it and never sleeps itself. Take every duration through the view's `wait(ms)`, never a bare `setTimeout`: the tests run the game at twenty times speed.
+2. Play the animation inside that view method and return a promise that ends when it does. The battle waits for it and never sleeps itself. Take every duration the battle waits for through the view's `wait(ms)`, never a bare `setTimeout`: the tests run the game at twenty times speed.
 3. Do not edit `js/battle.js` for a visual. If the animation needs a fact the payload lacks, add the field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.
 4. Honour `prefers-reduced-motion`, then watch it at normal speed in a browser.
 

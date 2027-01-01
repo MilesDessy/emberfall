@@ -39,7 +39,8 @@ let isInfoSticky = false;
 /* One message at a time. A plain one gives way when the player's next turn starts; a sticky one stays
    through that turn, until the move the player then makes has played out. */
 function say(content, { sticky = false, hot = false } = {}) {
-  infoEl.replaceChildren(content);
+  infoEl.textContent = '';
+  infoEl.append(content);
   infoEl.classList.toggle('hot', hot);
   isInfoSticky = sticky;
 }
