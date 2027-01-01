@@ -23,9 +23,9 @@
    itself. Without `landsMs` they wait for the whole effect. */
 
 /* The way a texture points as painted, in degrees clockwise from pointing right. */
-const POINTS_DEG = { fireball: 90, 'ice-shard': 90, 'fire-slash': -135 };
+const POINTS_DEG = { fireball: 90, 'ice-shard': 90, 'fire-slash': -135, comet: 90, 'water-bolt': -90 };
 
-const ORB = ['fireball', 'ice-shard', 'leaf-swirl', 'star-burst', 'shadow-burst'],
+const ORB = ['fireball', 'water-bolt', 'leaf-swirl', 'star-burst', 'shadow-burst'],
   BURST = ['fire-burst', 'water-burst', 'leaf-swirl', 'star-burst', 'shadow-burst'];
 const SWELLS = { from: { scale: 0.3 }, to: { scale: 1.15 }, fade: [0, 0.6] },
   FLIES = { from: { on: 'source', scale: 0.55 }, to: {}, aim: true, fade: [0.1, 0], ease: 'ease-in' };
@@ -38,16 +38,16 @@ const RECIPES = {
   charge: {
     parts: [
       {
-        texture: ORB,
+        texture: 'comet',
         over: 'source',
-        size: 1.15,
+        size: 1.7,
         ms: 400,
         eachMs: 30,
         most: 5,
         count: 2,
         staggerMs: 45,
         from: { scale: 0.8 },
-        to: { on: 'target', scale: 0.5, turns: 0.5 },
+        to: { on: 'target', scale: 0.5 },
         bend: 0.3,
         aim: true,
         fade: [0.15, 0.15],
@@ -288,7 +288,7 @@ const RECIPES = {
   'move.venom': {
     landsMs: 220,
     parts: [
-      { texture: 'shadow-burst', size: 1.1, ms: 220, ...FLIES, to: { turns: 0.5 } },
+      { texture: 'poison-cloud', size: 1.1, ms: 220, ...FLIES, to: { turns: 0.5 } },
       { ...TEAM_BLOW, size: 1.7, delayMs: 200 },
     ],
   },
@@ -334,7 +334,7 @@ const RECIPES = {
     landsMs: 200,
     parts: [
       {
-        texture: 'leaf-swirl',
+        texture: 'poison-cloud',
         size: 2.4,
         ms: 600,
         from: { scale: 0.4 },
@@ -393,7 +393,7 @@ const RECIPES = {
   'afflict.poison': {
     parts: [
       {
-        texture: 'shadow-burst',
+        texture: 'poison-cloud',
         size: 2,
         ms: 500,
         from: { scale: 0.4 },
@@ -422,11 +422,11 @@ const RECIPES = {
     landsMs: 160,
     parts: [
       {
-        texture: 'shadow-slash',
+        texture: 'shock-ring',
         size: [1.1, 0.7],
         ms: 480,
         from: { scale: 0.2 },
-        to: { scale: 1.15, turns: 0.08 },
+        to: { scale: 1.15 },
         fade: [0, 0.5],
       },
     ],
