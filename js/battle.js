@@ -614,9 +614,9 @@ async function special(slot) {
   S.ch[slot] = 0;
   const heroIndex = S.team[slot],
     hero = HEROES[heroIndex],
-    cast = { slot, heroIndex, skill: hero.k, element: hero.e, power: hero.px[S.ev[slot] ? 1 : 0] };
+    cast = { slot, heroIndex, skill: hero.skill, element: hero.e, power: hero.specialPower[S.ev[slot] ? 1 : 0] };
   await view.heroCasts(cast);
-  const { cascades, startCells, ...outcome } = SKILLS[hero.k]({
+  const { cascades, startCells, ...outcome } = SKILLS[hero.skill]({
     ...cast,
     damage: S.atk[slot] * rallyM() * feverM() * cast.power,
   });

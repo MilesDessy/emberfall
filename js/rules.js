@@ -236,8 +236,8 @@ const maxLv = (save, i) => (save.heroes[i].ev ? TUNING.ultimateLevelCap : TUNING
 const upCost = (lv) => Math.round(TUNING.levelCostGold * lv ** TUNING.levelCostExponent);
 const own = (save, i) => !!(save.heroes[i] && save.heroes[i].own);
 const ownedHeroes = (save) => HERO_IDS.filter((i) => own(save, i));
-const spDesc = (i, ev) => HEROES[i].d(HEROES[i].px[ev ? 1 : 0]);
-const role = (i) => ROLE[HEROES[i].k];
+const spDesc = (i, ev) => HEROES[i].describe(HEROES[i].specialPower[ev ? 1 : 0]);
+const role = (i) => ROLE[HEROES[i].skill];
 function lowestLevelHero(save, pool, levels) {
   let lowest = -1;
   for (const i of pool) {

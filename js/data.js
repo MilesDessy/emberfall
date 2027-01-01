@@ -65,15 +65,15 @@ const asPct=fraction=>Math.round(fraction*100);
 const COL=['#ff5a3c','#3d8bff','#3cc46a','#ffd23f','#a45cf0'];
 const NAME=['Fire','Water','Nature','Light','Dark'];
 const HEROES=[
-{n:'Brann',t:'Ember Knight',e:0,atk:130,hp:950,k:'strike',sp:'Blazing Strike',px:[5,7],d:p=>`${p}× damage to the target`},
-{n:'Mira',t:'Tide Mage',e:1,atk:110,hp:700,k:'wave',sp:'Tidal Wave',px:[2.5,3.5],d:p=>`${p}× damage to every enemy`},
-{n:'Thorn',t:'Grove Warden',e:2,atk:100,hp:1050,k:'heal',sp:'Regrowth',px:[.35,.5],d:p=>`Heals the team for ${asPct(p)}%`},
-{n:'Solene',t:'Dawn Cleric',e:3,atk:95,hp:800,k:'seal',sp:'Sun Seal',px:[2,3],d:p=>`Delays every enemy attack by ${p} turns`},
-{n:'Vex',t:'Shade Rogue',e:4,atk:125,hp:750,k:'night',sp:'Night Harvest',px:[8,12],d:p=>`Turns ${p} random gems into Dark gems`},
-{n:'Kael',t:'Pyre Herald',e:0,atk:135,hp:850,k:'rally',sp:'Warcry',px:[1.5,1.8],cost:10,d:p=>`Team damage ×${p} for your next ${TUNING.rallyMoves} moves`},
-{n:'Isolde',t:'Frost Oracle',e:1,atk:105,hp:750,k:'shatter',sp:'Glacier Shatter',px:[1,2],cost:15,d:p=>p>1?'Shatters every gem of the 2 most common colors':'Shatters every gem of the most common color'},
-{n:'Aurelia',t:'Sun Paladin',e:3,atk:90,hp:1150,k:'aegis',sp:'Aegis',px:[.5,.7],cost:20,d:p=>`Blocks ${asPct(p)}% of enemy damage for ${TUNING.aegisTurns} turns`},
-{n:'Morrow',t:'Grave Reaper',e:4,atk:140,hp:700,k:'reap',sp:'Reap',px:[4,6],cost:25,d:p=>`${p}× damage to the weakest enemy, doubled below ${asPct(TUNING.reapFinishBelowHealthFraction)}% health`}
+{n:'Brann',t:'Ember Knight',e:0,atk:130,hp:950,skill:'strike',sp:'Blazing Strike',specialPower:[5,7],describe:p=>`${p}× damage to the target`},
+{n:'Mira',t:'Tide Mage',e:1,atk:110,hp:700,skill:'wave',sp:'Tidal Wave',specialPower:[2.5,3.5],describe:p=>`${p}× damage to every enemy`},
+{n:'Thorn',t:'Grove Warden',e:2,atk:100,hp:1050,skill:'heal',sp:'Regrowth',specialPower:[.35,.5],describe:p=>`Heals the team for ${asPct(p)}%`},
+{n:'Solene',t:'Dawn Cleric',e:3,atk:95,hp:800,skill:'seal',sp:'Sun Seal',specialPower:[2,3],describe:p=>`Delays every enemy attack by ${p} turns`},
+{n:'Vex',t:'Shade Rogue',e:4,atk:125,hp:750,skill:'night',sp:'Night Harvest',specialPower:[8,12],describe:p=>`Turns ${p} random gems into Dark gems`},
+{n:'Kael',t:'Pyre Herald',e:0,atk:135,hp:850,skill:'rally',sp:'Warcry',specialPower:[1.5,1.8],cost:10,describe:p=>`Team damage ×${p} for your next ${TUNING.rallyMoves} moves`},
+{n:'Isolde',t:'Frost Oracle',e:1,atk:105,hp:750,skill:'shatter',sp:'Glacier Shatter',specialPower:[1,2],cost:15,describe:p=>p>1?'Shatters every gem of the 2 most common colors':'Shatters every gem of the most common color'},
+{n:'Aurelia',t:'Sun Paladin',e:3,atk:90,hp:1150,skill:'aegis',sp:'Aegis',specialPower:[.5,.7],cost:20,describe:p=>`Blocks ${asPct(p)}% of enemy damage for ${TUNING.aegisTurns} turns`},
+{n:'Morrow',t:'Grave Reaper',e:4,atk:140,hp:700,skill:'reap',sp:'Reap',specialPower:[4,6],cost:25,describe:p=>`${p}× damage to the weakest enemy, doubled below ${asPct(TUNING.reapFinishBelowHealthFraction)}% health`}
 ];
 const FOES={
 goblin:{n:'Bog Goblin',e:2,hp:1500,atk:320,cooldownTurns:2},

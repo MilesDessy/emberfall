@@ -107,7 +107,7 @@ def _hold_foes(game):
 
 
 def _slot_of(game, special_kind):
-    return game.js("kind => G.S.team.findIndex(hero => G.HEROES[hero].k === kind)", special_kind)
+    return game.js("kind => G.S.team.findIndex(hero => G.HEROES[hero].skill === kind)", special_kind)
 
 
 def _move_position(game, move):

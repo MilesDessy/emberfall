@@ -99,7 +99,7 @@ async function playToTheEnd(S) {
 const disarm = (S) => { S.atk = S.atk.map(() => 0); };
 const holdFoes = (S) => S.foes.forEach((foe) => { foe.turnsUntilMove = HELD_COOLDOWN; });
 const layBoard = (S, rows) => { S.board = rows.flat(); };
-const slotOf = (S, skill) => S.team.findIndex((hero) => HEROES[hero].k === skill);
+const slotOf = (S, skill) => S.team.findIndex((hero) => HEROES[hero].skill === skill);
 
 async function cast(S, skill) {
   const slot = slotOf(S, skill);
@@ -372,7 +372,7 @@ test('every special does what it says, and is shown with its caster and its effe
     await battle.special(0);
 
     const shown = lastTold('heroSpecial');
-    assert.equal(shown.skill, HEROES[hero].k, HEROES[hero].n);
+    assert.equal(shown.skill, HEROES[hero].skill, HEROES[hero].n);
     assert.equal(shown.heroIndex, hero);
     assert.equal(shown.slot, 0);
     assert.equal(S.ch[0] < 100, true, HEROES[hero].n);
@@ -427,7 +427,7 @@ test('night turns gems dark and shatter clears the commonest colour, and both se
   const darkBefore = S.board.filter((colour) => colour === DARK).length;
 
   const night = await cast(S, 'night');
-  assert.equal(night.recoloured.cells.length, HEROES[4].px[0]);
+  assert.equal(night.recoloured.cells.length, HEROES[4].specialPower[0]);
   assert.ok(night.recoloured.cells.length + darkBefore >= 3);
 
   S = await fight(['knight'], { team });

@@ -1,5 +1,5 @@
 import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, POWER, ROWS, TUNING, asPct } from '../data.js';
-import { adv, beatBy, foeMoveKey } from '../rules.js';
+import { adv, beatBy, foeMoveKey, spDesc } from '../rules.js';
 import { persist, save } from '../save.js';
 import { foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
@@ -667,7 +667,7 @@ function onHeroTap(e) {
     special(s);
     return;
   }
-  say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${H.d(H.px[S.ev[s] ? 1 : 0])} (${S.ch[s]}%)`));
+  say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${spDesc(S.team[s], S.ev[s])} (${S.ch[s]}%)`));
 }
 function onTabShownOrHidden() {
   if (!document.hidden) requestAnimationFrame(repaint);
