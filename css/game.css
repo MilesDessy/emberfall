@@ -29,17 +29,17 @@
      .ico              a painted coin or shard beside a number
    The three surfaces are art/ui/wood.webp, iron.webp and brass.webp. A url() cannot sit in a token (older
    Safari resolves it against the page, not this file), so each component names its own. The oak repeats
-   down a panel. The iron is only ever a grain: laid small, under a dark wash that leaves a
-   fifth of it, on pieces wide enough to show a surface (plates, the two bands, the board's tray). What
-   makes a plate read as metal is its bevel, the lit edge above and the shade below, and its lettering;
-   shown large and bare, the picture's light and dark patches read as smoke, and squeezed into a thin
-   border too. The brass is one sheet with a worked edge, laid larger than the plate and centred. */
+   down a panel. The iron is painted as one calm forged plate, with a rim and a rivet in each
+   corner of the picture. A piece shows the middle of it, laid larger than the piece and centred, so that
+   neither that rim nor a seam is ever in sight, under a thin dark wash. What makes a plate read as metal
+   is its bevel, the lit edge above and the shade below, and its lettering; the picture only gives the
+   surface its grain. The brass is one sheet with a worked edge, laid larger than the plate and centred. */
 :root{color-scheme:dark;--night:#0b0605;--ink:#f8ecd8;--mute:#dcc7a8;--gold:#ffd36e;--on-brass:#2a1403;--edge:#050302;--line:rgba(222,172,80,.55);--acc:#fff1c4;--good:#6fe89c;--r-panel:4px;--r-plate:6px;--r-bar:5px;--band:3px;--proud:5px;--metal-lit:#5a534b;--metal-dark:#100e0c;--lift:0 4px 10px rgba(0,0,0,.6);--sunk:inset 0 2px 4px rgba(0,0,0,.85);--serif:Cinzel,Georgia,serif;
 --gilt:linear-gradient(180deg,#fff3c8,#f1bd55 58%,#c98a2a);
 --rivet:radial-gradient(5.5px circle at 44% 40%,#fff6d2 0,#dcae50 26%,#7c5416 56%,#2a1804 68%,rgba(0,0,0,.45) 76%,rgba(0,0,0,0) 100%);
 --frame:inset 0 0 0 1px var(--line),inset 0 0 0 2px rgba(0,0,0,.55),inset 0 5px 12px rgba(0,0,0,.6);
 --sheen:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 48%,rgba(0,0,0,.3));
---tarnish:linear-gradient(rgba(20,17,16,.8),rgba(20,17,16,.8))}
+--tarnish:linear-gradient(rgba(16,13,12,.38),rgba(16,13,12,.38))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2b160c 0%,var(--night) 62%) no-repeat,var(--night);background-size:100% 100vh;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -66,7 +66,7 @@ h3{color:var(--gold)}
 .btn{position:relative;min-height:46px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 20px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2) 48%,rgba(96,52,6,.3)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.6),inset 0 0 0 3px rgba(96,54,8,.3),inset 0 -3px 0 rgba(66,34,2,.28),var(--lift)}
 .btn:active{transform:translateY(1px);filter:brightness(.9)}
 .btn:disabled{color:#bfae93;text-shadow:none;cursor:default;background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(rgba(26,17,10,.82),rgba(14,9,6,.9)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -3px 0 rgba(0,0,0,.3)}
-.btn.alt,#nav button,.chtabs button,.cur button,.mini,.tgl,#retreat,#elh{border:1px solid var(--edge);border-radius:var(--r-plate);color:var(--ink);text-shadow:0 1px 0 rgba(0,0,0,.8);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/176px 176px #242120;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(222,172,80,.3),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.55)}
+.btn.alt,#nav button,.chtabs button,.cur button,.mini,.tgl,#retreat,#elh{border:1px solid var(--edge);border-radius:var(--r-plate);color:var(--ink);text-shadow:0 1px 0 rgba(0,0,0,.8);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(222,172,80,.3),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.55)}
 #nav button[aria-pressed=true],.chtabs button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1px rgba(255,211,110,.9),inset 0 0 14px rgba(255,170,60,.32),0 2px 5px rgba(0,0,0,.5)}
 .bar,.hero .ch,#timer,#clr .cbar{position:relative;overflow:hidden;border:1px solid var(--edge);border-radius:var(--r-bar);background:#0a0706;box-shadow:var(--sunk),0 0 0 1px var(--line),0 1px 0 1px rgba(255,235,190,.14)}
 .bar::after,.hero .ch::after,#timer::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.05));pointer-events:none}
@@ -80,7 +80,7 @@ h3{color:var(--gold)}
 .ring .evo svg{width:100%;height:100%;display:block}
 .tag{display:inline-block;font:800 10px/1 Inter,sans-serif;letter-spacing:.05em;color:var(--on-brass);border:1px solid var(--edge);border-radius:4px;padding:3px 6px;margin-left:6px;vertical-align:3px;background:linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2)),url(../art/ui/brass.webp) 50% 25%/300px 300px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5)}
 /* Letters this small need the iron darker under them than a plate's hammering is. */
-.tag.iron{color:var(--mute);background:var(--sheen),linear-gradient(rgba(14,11,10,.82),rgba(14,11,10,.82)),url(../art/ui/iron.webp) 50% 50%/176px 176px #1c1918;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
+.tag.iron{color:var(--mute);background:var(--sheen),linear-gradient(rgba(14,11,10,.5),rgba(14,11,10,.5)),url(../art/ui/iron.webp) 50% 50%/640px 640px #1c1918;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
 .well{border:1px solid var(--edge);border-radius:var(--r-plate);background:rgba(6,3,2,.5);box-shadow:var(--sunk),0 1px 0 rgba(255,225,170,.1)}
 .ico{width:20px;height:20px;flex:none;display:inline-block;margin:0 1px;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
 /* The shard is painted tall and thin in a square picture: the icon shows the middle of it. */
@@ -89,7 +89,7 @@ h3{color:var(--gold)}
 /* ---------- the home screens: top bar, the screen itself, navigation ---------- */
 #home{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
 /* The bands are darker and flatter than the plates that stand on them. */
-#hbar,#nav{position:relative;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.22)),linear-gradient(rgba(10,8,7,.86),rgba(10,8,7,.86)),url(../art/ui/iron.webp) 50% 50%/176px 176px #151312}
+#hbar,#nav{position:relative;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.22)),linear-gradient(rgba(10,8,7,.62),rgba(10,8,7,.62)),url(../art/ui/iron.webp) 50% 50%/860px 860px #151312}
 #hbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px 9px;border-bottom:1px solid var(--edge);box-shadow:inset 0 -1px 0 var(--line),inset 0 -4px 0 rgba(0,0,0,.35)}
 #nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 10px 12px;border-top:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--line),inset 0 4px 0 rgba(0,0,0,.3)}
 /* What scrolls under either band runs into the dark instead of being cut by its edge. */
@@ -206,7 +206,7 @@ h3{color:var(--gold)}
 .pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .ph{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px 4px;border:1px solid transparent;border-radius:var(--r-plate);background:none;font-size:10px;font-weight:700;color:var(--mute)}
 .ph .ring{width:100%;filter:grayscale(.7) brightness(.55)}
-.ph.on{color:var(--ink);border-color:var(--edge);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/176px 176px #242120;box-shadow:inset 0 0 0 1px rgba(255,211,110,.85),inset 0 0 12px rgba(255,170,60,.25)}
+.ph.on{color:var(--ink);border-color:var(--edge);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 0 0 1px rgba(255,211,110,.85),inset 0 0 12px rgba(255,170,60,.25)}
 .ph.on .ring{filter:none}
 .ph i{position:absolute;z-index:3;top:4px;right:4px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px var(--edge)}
 .ph .no{position:absolute;z-index:3;top:1px;left:5px;font-size:12px;font-weight:800;color:var(--gold);text-shadow:0 1px 2px #000,0 0 3px #000}
@@ -386,7 +386,7 @@ h3{color:var(--gold)}
 /* The board is a tray of dark iron with a sunk cell for each gem. Its padding and border stay 4 px and 1 px:
    the view's sizing and the player's touches count on them, so the bevelled frame around it is drawn as shadows. */
 #wrap{position:relative;display:flex;justify-content:center}
-#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:content-box;overflow:hidden;padding:4px;border:1px solid var(--edge);border-radius:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.4' y='.4' width='9.2' height='9.2' rx='1.6' fill='%23000' fill-opacity='.42' stroke='%23e0ac50' stroke-opacity='.13' stroke-width='.2'/%3E%3C/svg%3E") 4px 4px/var(--cell,50px) var(--cell,50px),linear-gradient(180deg,rgba(10,7,6,.7),rgba(6,4,3,.82)),url(../art/ui/iron.webp) 50% 50%/176px 176px #242120;box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 12px rgba(0,0,0,.8),0 0 0 3px #2b2724,-1px -1px 0 3px var(--metal-lit),1px 1px 0 3px var(--metal-dark),0 8px 22px rgba(0,0,0,.5)}
+#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:content-box;overflow:hidden;padding:4px;border:1px solid var(--edge);border-radius:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.4' y='.4' width='9.2' height='9.2' rx='1.6' fill='%23000' fill-opacity='.42' stroke='%23e0ac50' stroke-opacity='.13' stroke-width='.2'/%3E%3C/svg%3E") 4px 4px/var(--cell,50px) var(--cell,50px),linear-gradient(180deg,rgba(10,7,6,.7),rgba(6,4,3,.82)),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 12px rgba(0,0,0,.8),0 0 0 3px #2b2724,-1px -1px 0 3px var(--metal-lit),1px 1px 0 3px var(--metal-dark),0 8px 22px rgba(0,0,0,.5)}
 #wrap.fever #board{outline:2px solid #ffb347;outline-offset:4px}
 /* between two floors of the tower: the countdown over the board */
 #clr{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:8px;text-align:center;background:rgba(10,6,4,.9)}
