@@ -1378,7 +1378,7 @@ async function resolve(init,hint){
     for(const r of runs){
       if(r.c.length<4)continue;
       const free=r.c.filter(i=>!S.pw[i]&&!make.has(i));if(!free.length)continue;
-      const at=(first&&hint&&free.find(i=>hint.includes(i)))??free[free.length>>1];
+      const at=(first&&hint?free.find(i=>hint.includes(i)):undefined)??free[free.length>>1];
       make.set(at,r.c.length>=5?3:(r.d==='h'?1:2));
     }
     const fired=new Set(),half=new Set(),q=[...cells].filter(i=>S.pw[i]);

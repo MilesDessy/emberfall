@@ -23,6 +23,30 @@ FIND_CELL_BESIDE_MATCH = """([a, b]) => {
 }"""
 
 
+# A board with no match on it. Swapping the third and fourth gems of the fourth
+# row lines up three water gems (1) in the third column; the fire gem (0) above
+# them then falls into the gap in the bottom row and makes a run of four there.
+CASCADE_BOARD = [
+    [2, 3, 4, 2, 3, 4, 2],
+    [3, 4, 2, 3, 4, 2, 3],
+    [4, 2, 0, 4, 2, 3, 4],
+    [2, 3, 4, 1, 3, 4, 2],
+    [3, 4, 1, 2, 4, 2, 3],
+    [0, 0, 1, 0, 2, 1, 2],
+]
+CASCADE_SWAP = (3 * 7 + 2, 3 * 7 + 3)
+# Colours of the gems that fall in, in the order the game draws them: none of
+# them makes a further match, so the cascade ends after the run of four.
+CASCADE_REFILL = [1, 1, 0, 1, 4, 1]
+CASCADE_RUN_OF_FOUR = [5 * 7 + column for column in range(4)]
+
+# The next gems to fall in take these colours; after them the draw is random again.
+QUEUE_NEXT_GEM_COLOURS = """colours => {
+    const queue = [...colours], random = Math.random, COLOURS = 5;
+    Math.random = () => queue.length ? (queue.shift() + 0.5) / COLOURS : random();
+}"""
+
+
 def _fight(new_game, foes):
     """Open a game in a one-wave battle against `foes`."""
     game = new_game(played())
@@ -68,6 +92,10 @@ def _arm_foe_move(game, position):
     game.js("position => { G.S.foes[0].pi = position; G.S.foes[0].cd = 1; }", position)
 
 
+def _lay_board(game, rows):
+    game.js("board => { G.S.board = board; }", [colour for row in rows for colour in row])
+
+
 def _foe_hp(game, index=0):
     return game.js("index => G.S.foes[index].hp", index)
 
@@ -100,6 +128,20 @@ def test_match_next_to_a_rooted_gem_frees_it(new_game):
     game.play_best_move()
 
     assert not any(game.js("G.S.vine"))
+
+
+def test_line_gem_made_by_falling_gems_appears_in_the_run_that_made_it(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    _lay_board(game, CASCADE_BOARD)
+    game.js(QUEUE_NEXT_GEM_COLOURS, CASCADE_REFILL)
+
+    game.js("([a, b]) => G.trySwap(a, b)", CASCADE_SWAP)
+
+    power_gem_cells = [cell for cell, kind in enumerate(game.js("G.S.pw")) if kind]
+    assert len(power_gem_cells) == 1
+    assert power_gem_cells[0] in CASCADE_RUN_OF_FOUR
 
 
 def test_poison_hurts_every_turn_until_regrowth_cures_it(new_game):
