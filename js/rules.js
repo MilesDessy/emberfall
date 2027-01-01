@@ -145,6 +145,11 @@ function matchesGrownBy(board, matchedCells, a, b) {
   const cells = findMatches(trial).cells;
   return cells.size > matchedCells.size ? cells : null;
 }
+/* How many groups a swap made: those now matched that hold no gem matched before it. A swap that makes an
+   old group longer, or joins two, makes none. */
+function newGroupCount(board, matchedBefore, matchedNow) {
+  return matchedGroups(board, matchedNow).filter(({ cells }) => !cells.some((cell) => matchedBefore.has(cell))).length;
+}
 const TOP_TIER = TIER_NUMERALS.length - 1;
 /* The tier of the power gem a group of that many gems leaves: none below `powerGemFromSize`, then one more
    for each gem more, up to the top tier. */
@@ -165,9 +170,10 @@ function planClearing(grid, cells) {
   for (const cell of cells) counts[grid.board[cell]]++;
   return { made: new Map(), spent, cleared: new Set(cells), counts, combo: tiersOf(spent) };
 }
-/* What the matched cells of one pass do: each group adds one to the combo, a group large enough leaves a power
-   gem on one of its cells, which stays on the board, and the rest is cleared. */
-function planGroups(grid, matchedCells, addedOrder = []) {
+/* What the matched cells of one pass do: a group large enough leaves a power gem on one of its cells, which
+   stays on the board, and the rest is cleared. The combo gains one for each group made: `groupsMade` when a
+   run counted them as its swaps made them, otherwise each group standing, as after gems have fallen. */
+function planGroups(grid, matchedCells, addedOrder = [], groupsMade = null) {
   const groups = matchedGroups(grid.board, matchedCells),
     plan = planClearing(grid, [...matchedCells]);
   for (const { cells } of groups) {
@@ -177,11 +183,12 @@ function planGroups(grid, matchedCells, addedOrder = []) {
     plan.made.set(kept, tier);
     plan.cleared.delete(kept);
   }
-  return { ...plan, combo: plan.combo + groups.length };
+  return { ...plan, combo: plan.combo + (groupsMade === null ? groups.length : groupsMade) };
 }
 /* Two power gems that touch change places: every gem of their colours is cleared, which counts for one in the
-   combo beside the tiers spent. The groups of other colours matched in the same turn play out as usual. */
-function planPowerPair(grid, matchedCells, addedOrder, a, b) {
+   combo beside the tiers spent and the groups the run had made. The groups of other colours matched in the same
+   turn play out as usual. */
+function planPowerPair(grid, matchedCells, addedOrder, a, b, groupsMade = 0) {
   const isBlasted = (cell) => grid.board[cell] === grid.board[a] || grid.board[cell] === grid.board[b],
     blast = planClearing(
       grid,
@@ -191,6 +198,7 @@ function planPowerPair(grid, matchedCells, addedOrder, a, b) {
       grid,
       [...matchedCells].filter((cell) => !isBlasted(cell)),
       addedOrder,
+      groupsMade,
     );
   return {
     made: rest.made,
@@ -527,6 +535,7 @@ export {
   msGold,
   msShards,
   newBoard,
+  newGroupCount,
   matchedGroups,
   matchesGrownBy,
   own,

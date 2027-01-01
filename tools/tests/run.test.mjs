@@ -137,6 +137,25 @@ test('a group brought to five leaves a power gem of the first tier on the last g
   assert.equal(S.board[cellAt(5, 3)], FIRE);
 });
 
+test('the combo of a run never goes down: joining two groups keeps both, and adds nothing', async () => {
+  const S = await quietFight((battleState) => {
+    battleState.board = deadBoard();
+    // Two fire gems at each end of the bottom row; above the third, fourth and seventh cells, the gems to swap in.
+    for (const col of [0, 1, 4, 5]) battleState.board[cellAt(5, col)] = FIRE;
+    for (const col of [2, 3, 6]) battleState.board[cellAt(4, col)] = FIRE;
+  });
+
+  battle.trySwap(cellAt(4, 2), cellAt(5, 2));
+  battle.trySwap(cellAt(4, 6), cellAt(5, 6));
+  battle.trySwap(cellAt(4, 3), cellAt(5, 3));
+  const shownAfterEachSwap = told('groupsGrew').map((grown) => grown.combo);
+  await endQuietly(S);
+
+  assert.deepEqual(shownAfterEachSwap, [1, 2, 2]);
+  assert.equal(S.run, null);
+  assert.equal(told('cascadeOver')[0].combo, 2);
+});
+
 test('a group of eight or more leaves a power gem of the top tier', async () => {
   const S = await quietFight((battleState) => {
     battleState.board = deadBoard();

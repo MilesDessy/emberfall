@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TIER_NUMERALS, TUNING } from '../../js/data.js';
-import { findMatches, hasMove, matchedGroups, matchesGrownBy, planClearing, planGroups, planPowerPair, tierOf } from '../../js/rules.js';
+import { findMatches, hasMove, matchedGroups, matchesGrownBy, newGroupCount, planClearing, planGroups, planPowerPair, tierOf } from '../../js/rules.js';
 import { CELL_COUNT, boardWith, cellAt, deadBoard, gridOf } from './boards.mjs';
 
 const FIRE = 0, WATER = 1;
@@ -66,6 +66,20 @@ test('a swap is good when it matches more than was matched, and leaves the board
   assert.equal(matchesGrownBy(board, first, cellAt(0, 0), cellAt(0, 1)), null);
 });
 
+test('a swap makes a new group only when what it matches touches nothing matched before', () => {
+  // The bottom row: three fire gems at each end, and the gem between them not yet fire.
+  const ends = [...rowRun(5, 0, 3), ...rowRun(5, 4, 3)];
+  const left = new Set(cellsOf(rowRun(5, 0, 3)));
+  const both = new Set(cellsOf(ends));
+  const joined = boardWith(FIRE, rowRun(5, 0, 7));
+  const longer = boardWith(FIRE, rowRun(5, 0, 4));
+
+  assert.equal(newGroupCount(boardWith(FIRE, ends), new Set(), left), 1);
+  assert.equal(newGroupCount(boardWith(FIRE, ends), left, both), 1);
+  assert.equal(newGroupCount(joined, both, matchedOn(joined)), 0);
+  assert.equal(newGroupCount(longer, left, matchedOn(longer)), 0);
+});
+
 test('a group leaves a power gem from five gems on, one tier higher for each gem more, up to the top tier', () => {
   const first = TUNING.powerGemFromSize;
 
@@ -120,10 +134,11 @@ test('two power gems swapped clear every gem of their colours, for one in the co
   grid.pw[cellAt(5, 0)] = 1;
   grid.pw[cellAt(5, 1)] = 2;
 
-  const plan = planPowerPair(grid, new Set(dark), [], cellAt(5, 0), cellAt(5, 1));
+  const groupsMadeInTheRun = 1;
+  const plan = planPowerPair(grid, new Set(dark), [], cellAt(5, 0), cellAt(5, 1), groupsMadeInTheRun);
 
   assert.deepEqual([...plan.cleared].sort((a, b) => a - b), [...cellsOf([[5, 0], [0, 3], [2, 6]]), ...water, ...dark].sort((a, b) => a - b));
-  assert.equal(plan.combo, 1 + 1 + 2 + 1);
+  assert.equal(plan.combo, 1 + 1 + 2 + groupsMadeInTheRun);
   assert.deepEqual(plan.spent.map((gem) => gem.colour).sort(), [FIRE, WATER]);
   assert.deepEqual([plan.counts[FIRE], plan.counts[WATER], plan.counts[4]], [3, 2, 3]);
 });

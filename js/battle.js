@@ -12,6 +12,7 @@ import {
   heroHp,
   matchesGrownBy,
   newBoard,
+  newGroupCount,
   planClearing,
   planGroups,
   planPowerPair,
@@ -562,7 +563,7 @@ function whyStuck(a, b) {
 function startRun() {
   S.phase = 'run';
   S.turns++;
-  S.run = { matched: new Set(), addedOrder: [], swapCount: 0 };
+  S.run = { matched: new Set(), addedOrder: [], swapCount: 0, groupsMade: 0 };
   startClock(TUNING.comboSeconds, () => endRun('timeIsOut'));
 }
 /* A swap that matches more: it is played at once and the next may follow before it has finished sliding. Every
@@ -575,8 +576,9 @@ function growRun(a, b, matched) {
   swapCells(S, a, b);
   run.swapCount++;
   for (const cell of [a, b]) if (added.includes(cell)) run.addedOrder[cell] = run.swapCount;
+  run.groupsMade += newGroupCount(S.board, run.matched, matched);
   run.matched = matched;
-  const plan = planGroups(S, matched, run.addedOrder);
+  const plan = planGroups(S, matched, run.addedOrder, run.groupsMade);
   view.gemsSwapped({ a, b, isUndone: false });
   view.groupsGrew({
     cells: added,
@@ -604,21 +606,21 @@ async function playRunOut(reason, plan) {
 /* The run ends when its time is up, or when asked to: the bot and the tests end it that way. */
 function endRun(reason = 'asked') {
   if (S.phase !== 'run') return undefined;
-  const { matched, addedOrder } = closeRun();
-  return playRunOut(reason, planGroups(S, matched, addedOrder));
+  const { matched, addedOrder, groupsMade } = closeRun();
+  return playRunOut(reason, planGroups(S, matched, addedOrder, groupsMade));
 }
 async function endRunOnSwapThatFails(a, b) {
-  const { matched, addedOrder } = closeRun();
+  const { matched, addedOrder, groupsMade } = closeRun();
   await showSwapThatFails(a, b);
-  return playRunOut('swapMatchedNothing', planGroups(S, matched, addedOrder));
+  return playRunOut('swapMatchedNothing', planGroups(S, matched, addedOrder, groupsMade));
 }
 /* Two power gems that touch may change places at any time in the player's turn, and that ends it. */
 async function swapPowerPair(a, b) {
   if (S.phase === 'player') startRun();
-  const { matched, addedOrder } = closeRun();
+  const { matched, addedOrder, groupsMade } = closeRun();
   swapCells(S, a, b);
   await view.gemsSwapped({ a, b, isUndone: false });
-  return playRunOut('powerPair', planPowerPair(S, matched, addedOrder, a, b));
+  return playRunOut('powerPair', planPowerPair(S, matched, addedOrder, a, b, groupsMade));
 }
 async function trySwap(a, b) {
   if (S.phase !== 'player' && S.phase !== 'run') return undefined;
