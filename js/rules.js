@@ -356,24 +356,31 @@ function recruitAdvice(save) {
 
 /* ---------- stages, chapters and what a win pays ---------- */
 const unlocked = (save, i) => i === 0 || save.stages[i - 1].c > 0 || save.stages[i].c > 0;
-const chUnlocked = (save, c) => unlocked(save, CHAPTERS[c].a);
-const towerOpen = (save) => save.stages[CHAPTERS[0].b - 1].c > 0;
-const chOf = (i) => STAGES[i].ch | 0;
+const chUnlocked = (save, c) => unlocked(save, CHAPTERS[c].firstStage);
+const towerOpen = (save) => save.stages[CHAPTERS[0].endStage - 1].c > 0;
+const chapterOf = (i) => STAGES[i].chapter | 0;
 const stageGold = (i) => {
-  const C = CHAPTERS[chOf(i)];
-  return C.g0 + C.gk * (i - C.a);
+  const C = CHAPTERS[chapterOf(i)];
+  return C.firstStageGold + C.goldPerStage * (i - C.firstStage);
 };
-const stageShards = (i) => STAGES[i].fs || (STAGES[i].isBoss ? TUNING.bossFirstClearShards : 1);
+const stageShards = (i) => STAGES[i].firstClearShards || (STAGES[i].isBoss ? TUNING.bossFirstClearShards : 1);
 function stageCfg(i) {
   const s = STAGES[i];
-  return { mode: 'stage', stage: i, name: s.n, waves: s.w, m: s.m, bg: CHAPTERS[s.ch | 0].bg };
+  return {
+    mode: 'stage',
+    stage: i,
+    name: s.n,
+    waves: s.waves,
+    difficulty: s.difficulty,
+    bg: CHAPTERS[chapterOf(i)].bg,
+  };
 }
 /* The foes of the first chapter still to be finished, or of the tower once every chapter is. */
 function goalFoes(save) {
   for (let c = 0; c < CHAPTERS.length && chUnlocked(save, c); c++) {
     const C = CHAPTERS[c];
-    if (save.stages.slice(C.a, C.b).some((stage) => !stage.c))
-      return { name: C.n, keys: weightedByBoss(STAGES.slice(C.a, C.b).flatMap((s) => s.w.flat())) };
+    if (save.stages.slice(C.firstStage, C.endStage).some((stage) => !stage.c))
+      return { name: C.n, keys: weightedByBoss(STAGES.slice(C.firstStage, C.endStage).flatMap((s) => s.waves.flat())) };
   }
   return { name: 'the Endless Tower', keys: [...TPOOL, 'wyrm', 'wyrm', 'lich', 'lich'] };
 }
@@ -416,7 +423,7 @@ function prng(seed) {
   };
 }
 const TOWER_BOSSES = ['wyrm', 'lich', 'treant'];
-const towerM = (n) =>
+const towerDifficulty = (n) =>
   +(TUNING.towerFirstFloorDifficulty * TUNING.towerDifficultyGrowthMultiplier ** (n - 1)).toFixed(3);
 function towerFoeCount(n, roll) {
   if (n < 3) return 1;
@@ -437,7 +444,7 @@ function towerCfg(n, hpFrac, ch, carry) {
     floor: n,
     name: 'Endless Tower',
     waves: [towerFoes(n)],
-    m: towerM(n),
+    difficulty: towerDifficulty(n),
     bg: 2,
     hpFrac,
     ch,
@@ -445,7 +452,7 @@ function towerCfg(n, hpFrac, ch, carry) {
   };
 }
 function cfgFoes(cfg) {
-  return cfg.mode === 'tower' ? towerFoes(cfg.floor) : STAGES[cfg.stage].w.flat();
+  return cfg.mode === 'tower' ? towerFoes(cfg.floor) : STAGES[cfg.stage].waves.flat();
 }
 /* A climb can restart on the floor after the last milestone it passed. */
 const towerCheckpoint = (bestFloor) => {
@@ -476,6 +483,7 @@ export {
   canEvolve,
   cfgFoes,
   chUnlocked,
+  chapterOf,
   clearCell,
   collapse,
   drawCells,

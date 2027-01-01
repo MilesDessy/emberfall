@@ -434,7 +434,7 @@ function warmHero(i){heroPortrait(i,0);warmURL(ART.get('h'+i));if(save.heroes[i]
 function warm(){
   mountDefs();
   for(let t=0;t<5;t++)warmURL(`art/gem${t}.webp`);warmURL('art/bg.jpg');
-  const C=CHAPTERS[save.ch]||CHAPTERS[0],now=new Set(STAGES.slice(C.a,C.b).flatMap(s=>s.w.flat()));
+  const C=CHAPTERS[save.ch]||CHAPTERS[0],now=new Set(STAGES.slice(C.firstStage,C.endStage).flatMap(s=>s.waves.flat()));
   now.forEach(k=>warmURL(foeURL(k)));
   HEROES.forEach((_,i)=>{if(own(save,i))warmHero(i);});
   setTimeout(()=>{

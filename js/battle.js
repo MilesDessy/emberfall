@@ -88,13 +88,13 @@ const feverM = () => (S.fever.t > 0 ? TUNING.feverDamageMultiplier : 1);
 function makeWave() {
   S.foes = S.waves[S.wave].map((key) => {
     const F = FOES[key],
-      hp = Math.round(F.hp * S.m * TUNING.foeHealthMultiplier);
+      hp = Math.round(F.hp * S.difficulty * TUNING.foeHealthMultiplier);
     return {
       key,
       hp,
       max: hp,
       turnsUntilMove: F.cooldownTurns,
-      atk: Math.round(F.atk * S.m * TUNING.foeAttackMultiplier),
+      atk: Math.round(F.atk * S.difficulty * TUNING.foeAttackMultiplier),
       patternIndex: 0,
     };
   });
@@ -109,7 +109,7 @@ function startBattle(cfg) {
     floor: cfg.floor || 0,
     name: cfg.name,
     waves: cfg.waves,
-    m: cfg.m,
+    difficulty: cfg.difficulty,
     bg: cfg.bg || 0,
     team,
     board: newBoard(random),

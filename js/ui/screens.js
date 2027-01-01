@@ -20,6 +20,7 @@ import {
   canEvolve,
   cfgFoes,
   chUnlocked,
+  chapterOf,
   elementAdv,
   evolve,
   heroAtk,
@@ -135,7 +136,7 @@ function mapLook(chapter) {
 }
 /* A boss stage shows its boss, any other stage the first foe met. */
 function stageIcon(i) {
-  const waves = STAGES[i].w;
+  const waves = STAGES[i].waves;
   return isBossStage(i) ? waves.at(-1).at(-1) : waves[0][0];
 }
 /* The stages run up the map from the bottom, with more room above a boss. */
@@ -149,7 +150,7 @@ function mapModel() {
   /* A save can name a chapter that is not open yet; the map then shows the first one. */
   const chapterIndex = chUnlocked(save, save.ch) ? save.ch : 0,
     chapter = CHAPTERS[chapterIndex],
-    stageIds = STAGE_IDS.slice(chapter.a, chapter.b),
+    stageIds = STAGE_IDS.slice(chapter.firstStage, chapter.endStage),
     { heightPx, ys } = stageHeights(stageIds),
     next = stageIds.find((i) => unlocked(save, i) && save.stages[i].c === 0) ?? -1;
   return {
@@ -157,13 +158,13 @@ function mapModel() {
     chapter,
     look: mapLook(chapter),
     heightPx,
-    isCleared: save.stages[chapter.b - 1].c > 0,
+    isCleared: save.stages[chapter.endStage - 1].c > 0,
     walkedCount: stageIds.reduce((count, i, k) => (save.stages[i].c ? k + 1 : count), 0),
     nodes: stageIds.map((i, k) => ({
       i,
       number: k + 1,
       name: STAGES[i].n,
-      xPct: STAGES[i].x,
+      xPct: STAGES[i].mapXPct,
       yPx: ys[k],
       isBoss: isBossStage(i),
       isLocked: !unlocked(save, i),
@@ -317,10 +318,10 @@ function lastTeam() {
 }
 function stageHeadHTML(i, foes) {
   const stage = STAGES[i],
-    chapter = CHAPTERS[stage.ch | 0],
+    chapter = CHAPTERS[chapterOf(i)],
     isFirstClear = save.stages[i].c === 0,
     gold = stageGold(i) * (isFirstClear ? TUNING.firstClearGoldMultiplier : 1);
-  return `<h2>${stage.n}</h2><p>${chapter.n} · Stage ${i - chapter.a + 1} · ${stage.w.length} waves</p>
+  return `<h2>${stage.n}</h2><p>${chapter.n} · Stage ${i - chapter.firstStage + 1} · ${stage.waves.length} waves</p>
 ${foePreviewHTML(foes)}
 <p>${foes.map(foeTxt).join(', ')}</p>
 <div class="rw"><span>${COIN}${gold}</span>${isFirstClear ? `<span>${SHARD}${stageShards(i)}</span>` : ''}</div>
@@ -581,11 +582,11 @@ function onMainClick(e) {
 
 /* ---------- how a battle ends ---------- */
 function unlockedNoteHTML(i, isFirstClear) {
-  const chapterIndex = STAGES[i].ch | 0,
+  const chapterIndex = chapterOf(i),
     nextChapter = CHAPTERS[chapterIndex + 1];
   if (!isFirstClear) return '';
   if (!STAGES[i].isBoss)
-    return i + 1 < CHAPTERS[chapterIndex].b ? `<p>Next stage unlocked: ${STAGES[i + 1].n}</p>` : '';
+    return i + 1 < CHAPTERS[chapterIndex].endStage ? `<p>Next stage unlocked: ${STAGES[i + 1].n}</p>` : '';
   if (!nextChapter) return '<p>Chapter cleared! Replay any stage for more gold and shards.</p>';
   return `<p><b style="color:#bfe8ff">Chapter ${chapterIndex + 2} unlocked: ${nextChapter.n}.</b>${chapterIndex === 0 ? ' The Endless Tower is open too.' : ''}</p>`;
 }
@@ -594,14 +595,14 @@ function victory(result) {
     healthFraction = result.hp / result.maxHp,
     stars = starsFor(healthFraction),
     paid = reward(save, i, stars, Math.random),
-    opensChapter = paid.first && STAGES[i].isBoss && (STAGES[i].ch | 0) + 1 < CHAPTERS.length;
+    opensChapter = paid.first && STAGES[i].isBoss && chapterOf(i) + 1 < CHAPTERS.length;
   persist();
   card(`<h2>Victory</h2><div class="bigstars">${starsHTML(stars)}</div>
 ${rewardRowHTML(paid.gold, paid.shards)}
 ${paid.first ? '<p>First clear bonus</p>' : ''}${chestHTML(paid.chest)}${unlockedNoteHTML(i, paid.first)}<p class="note">Moves ${result.turns} · Best combo ×${result.bestCombo} · Health left ${Math.round(healthFraction * 100)}%</p>
 <button class="btn" id="cont">Continue</button><button class="btn alt" id="again">Fight again</button>`);
   $('cont').onclick = () => {
-    if (opensChapter) save.ch = (STAGES[i].ch | 0) + 1;
+    if (opensChapter) save.ch = chapterOf(i) + 1;
     leaveTo('map');
   };
   $('again').onclick = () => {

@@ -251,7 +251,7 @@ test('clearing a stage opens the next one', () => {
 
 test('beating the first chapter boss opens the second chapter and the tower', () => {
   const save = freshSave();
-  const boss = CHAPTERS[0].b - 1;
+  const boss = CHAPTERS[0].endStage - 1;
 
   reward(save, boss, 1, ALWAYS_UNLUCKY);
 
