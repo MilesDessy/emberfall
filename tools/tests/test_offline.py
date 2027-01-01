@@ -11,6 +11,14 @@ RELOAD = '[data-note="reload"]'
 # wait for its end: when it finds nothing there is no change on the page to wait for.
 LOOK_FOR_NEWER_CODE = "import('./js/ui/app-shell.js').then(shell => shell.lookForNewerCode())"
 MAP_IS_DRAWN = "document.querySelectorAll('.node').length > 0"
+# The line index.html shows until the scripts have started the game.
+LOADING_LINE = "#main .boot"
+BATTLE_BACKGROUND = "new URL(document.getElementById('bgart').src).pathname.split('/emberfall/')[1]"
+# Asked for by a script, because a picture the page has already drawn is redrawn from the browser's
+# memory without any request, and the test would then say nothing about the worker.
+PICTURE_ARRIVES_AND_DECODES = (
+    "file => fetch(file).then(response => response.blob()).then(createImageBitmap).then(bitmap => bitmap.width > 0)"
+)
 
 
 def _first_visit(new_game, site_copy):
@@ -21,6 +29,21 @@ def _first_visit(new_game, site_copy):
     _retreat_to_the_map(game)
     game.wait_until_kept_offline()
     return game
+
+
+def _mark(file_name):
+    """A line that, appended to a script, shows on the page that the new version of that script ran."""
+    return f"document.documentElement.dataset.{file_name} = 'new';"
+
+
+def _new_scripts_running(game):
+    return game.js("Object.keys(document.documentElement.dataset)")
+
+
+def _deploy_data_and_rules(site_copy):
+    """A deploy that changes two scripts which must go together."""
+    site_copy.deploy("js/data.js", _mark("data"))
+    site_copy.deploy("js/rules.js", _mark("rules"))
 
 
 def _retreat_to_the_map(game):
@@ -48,6 +71,29 @@ def test_after_one_visit_the_installed_app_opens_with_no_network(new_game, site_
 
     game.page.wait_for_function("window.G")
     assert game.page.locator(".node").count() == game.js("G.STAGES.filter(stage => !stage.chapter).length")
+
+
+def test_a_connection_that_drops_for_one_script_stops_the_load_instead_of_mixing_two_versions(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    _deploy_data_and_rules(site_copy)
+    site_copy.refuse("js/rules.js")
+
+    with game.page.expect_event("requestfailed", lambda request: request.url.endswith("js/rules.js")):
+        game.page.reload()
+
+    assert game.page.is_visible(LOADING_LINE)
+    assert _new_scripts_running(game) == []
+    # The script the server would not give: the failure this test is about.
+    game.problems.clear()
+
+
+def test_a_picture_the_server_cannot_give_is_drawn_from_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.enter_next_stage()
+    background = game.js(BATTLE_BACKGROUND)
+    site_copy.refuse(background)
+
+    assert game.js(PICTURE_ARRIVES_AND_DECODES, background)
 
 
 def test_a_returning_player_runs_the_new_version_although_the_host_lets_the_browser_keep_the_old(new_game, site_copy):
