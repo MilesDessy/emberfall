@@ -25,7 +25,7 @@ FOE_PICTURES = """() => {
 }"""
 
 # The element chart draws one gem of every colour.
-GEM_PICTURES = "[...document.querySelectorAll('.ech image')].map(gem => gem.href.baseVal)"
+GEM_PICTURES = "[...document.querySelectorAll('.ech img')].map(gem => gem.src)"
 
 # One battle in each chapter, and one in the tower.
 BATTLES_IN_EVERY_LOOK = "[...new Set(G.STAGES.map((stage, index) => stage.chapter | 0))].map(chapter => G.STAGES.findIndex(stage => (stage.chapter | 0) === chapter))"

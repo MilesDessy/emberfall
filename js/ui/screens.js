@@ -59,6 +59,7 @@ import {
   COIN,
   CORNERS,
   LOCK,
+  LOGO,
   SHARD,
   foeBubbleImg,
   foeURL,
@@ -231,18 +232,19 @@ function renderMap(keepsScroll) {
 }
 
 /* ---------- the element chart ---------- */
+const FIRE = 0,
+  WATER = 1,
+  NATURE = 2,
+  LIGHT = 3,
+  DARK = 4;
 function elemChart() {
-  const gem = (e, x, y) =>
-      `<image href="${gemURL(e)}" x="${x - 27}" y="${y - 27}" width="54" height="54"/><text class="nmx" x="${x}" y="${y + 38}" text-anchor="middle">${NAME[e]}</text>`,
-    arrow = (x1, y1, x2, y2, labelX, labelY) =>
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffcf6b" stroke-width="2.5" marker-end="url(#ah)"/><text x="${labelX}" y="${labelY}" text-anchor="middle">×${TUNING.strongHitMultiplier}</text>`;
-  return `<svg class="ech" viewBox="0 0 300 308" role="img" aria-label="Fire beats Nature, Nature beats Water, Water beats Fire. Light and Dark beat each other.">
-<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#ffcf6b"/></marker></defs>
-${gem(0, 150, 34)}${gem(2, 250, 176)}${gem(1, 50, 176)}
-${arrow(178, 58, 232, 138, 222, 88)}${arrow(214, 184, 88, 184, 150, 174)}${arrow(66, 138, 120, 58, 76, 88)}
-${gem(3, 70, 262)}${gem(4, 230, 262)}
-<line x1="104" y1="262" x2="196" y2="262" stroke="#ffcf6b" stroke-width="2.5" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="150" y="252" text-anchor="middle">×${TUNING.strongHitMultiplier} both ways</text>
-</svg><p>An arrow means that color hits the next one <b>×${TUNING.strongHitMultiplier}</b>. Against the arrow it only hits <b>×${TUNING.weakHitMultiplier}</b>.</p><p class="note">Heroes attack with gems of their own color, so a Nature hero is strong against Water enemies. The small gem badge on each enemy shows the color that beats it.</p>`;
+  const gem = (e) => `<span class="egem"><span class="ring"><img src="${gemURL(e)}" alt=""></span>${NAME[e]}</span>`,
+    beats = `<span class="ebeat">×${TUNING.strongHitMultiplier}<i></i></span>`,
+    beatEachOther = `<span class="ebeat both">×${TUNING.strongHitMultiplier}<i></i></span>`;
+  return `<div class="ech well" role="img" aria-label="Fire beats Nature, Nature beats Water, Water beats Fire. Light and Dark beat each other.">
+<div>${gem(FIRE)}${beats}${gem(NATURE)}${beats}${gem(WATER)}${beats}${gem(FIRE)}</div>
+<div>${gem(LIGHT)}${beatEachOther}${gem(DARK)}</div>
+</div><p>An arrow means that color hits the next one <b>×${TUNING.strongHitMultiplier}</b>. Against the arrow it only hits <b>×${TUNING.weakHitMultiplier}</b>.</p><p class="note">Heroes attack with gems of their own color, so a Nature hero is strong against Water enemies. The small gem badge on each enemy shows the color that beats it.</p>`;
 }
 
 /* ---------- the card before a battle, with the team picker ---------- */
@@ -758,13 +760,43 @@ function onElementsClick() {
 }
 
 /* ---------- the intro ---------- */
+/* Everything a first battle asks of the player, in the order it comes up. */
+const INTRO_RULES = [
+  [
+    'The board',
+    [
+      'Swipe a gem onto any neighbor, diagonals included, to make a line of 3 or more.',
+      `You have ${TUNING.turnSeconds} seconds per move.`,
+      `Match ${TUNING.lineGemRunLength} for a line gem, ${TUNING.prismRunLength} for a prism. Combos also fill the Fever meter: ×${TUNING.feverDamageMultiplier} damage for ${TUNING.feverMoves} moves.`,
+      "Some enemies freeze gems: frozen gems can't move, but still shatter in a match. Rooted gems break free when you match next to them.",
+    ],
+  ],
+  [
+    'The fight',
+    [
+      'Each color powers the heroes of that color. Chains and combos hit harder.',
+      'Light gems also heal your team.',
+      'Tap an enemy to target it. Tap a glowing hero to use their special.',
+      `Big combos pay off: ×${TIER.surge} Surge charges every special, ×${TIER.bonus} gives a bonus move, ×${TIER.shock} sends a Shockwave.`,
+    ],
+  ],
+  [
+    'Your company',
+    [
+      `Pick ${TEAM_SIZE} heroes before each battle. Recruit more with shards.`,
+      'Win gold and shards, then level up and evolve your heroes.',
+    ],
+  ],
+];
+const introRulesHTML = ([title, rules]) =>
+  `<section class="rules well"><h3>${title}</h3><ul>${rules.map((rule) => `<li>${rule}</li>`).join('')}</ul></section>`;
 function intro() {
   const heroLine = (i) =>
     rosterLineHTML(i, `<b>${HEROES[i].n}</b>, ${NAME[HEROES[i].e]}. ${HEROES[i].sp}: ${spDesc(i, save.heroes[i].ev)}`);
-  card(`<h2>Emberfall</h2><p>The Ashen Wyrm has woken. Climb the Ashen Vale with your heroes.</p>
-<ul><li>Swipe a gem onto any neighbor, diagonals included, to make a line of 3 or more.</li><li>Each color powers the heroes of that color. Chains and combos hit harder.</li><li>Light gems also heal your team.</li><li>Tap an enemy to target it. Tap a glowing hero to use their special.</li><li>You have ${TUNING.turnSeconds} seconds per move.</li><li>Some enemies freeze gems: frozen gems can't move, but still shatter in a match. Rooted gems break free when you match next to them.</li><li>Big combos pay off: ×${TIER.surge} Surge charges every special, ×${TIER.bonus} gives a bonus move, ×${TIER.shock} sends a Shockwave.</li><li>Match ${TUNING.lineGemRunLength} for a line gem, ${TUNING.prismRunLength} for a prism. Combos also fill the Fever meter: ×${TUNING.feverDamageMultiplier} damage for ${TUNING.feverMoves} moves.</li><li>Pick ${TEAM_SIZE} heroes before each battle. Recruit more with shards.</li><li>Win gold and shards, then level up and evolve your heroes.</li></ul>
-<div class="roster">${ownedHeroes(save).map(heroLine).join('')}</div>
-${elemChart()}
+  card(`<h2 class="wordmark">${LOGO}</h2><p>The Ashen Wyrm has woken. Climb the Ashen Vale with your heroes.</p>
+${INTRO_RULES.map(introRulesHTML).join('')}
+<h3>Your heroes</h3><div class="roster">${ownedHeroes(save).map(heroLine).join('')}</div>
+<h3>Elements</h3>${elemChart()}
 <button class="btn" id="go">${save.seen ? 'Got it' : 'Start adventure'}</button>`);
   $('go').onclick = () => {
     hideOv();

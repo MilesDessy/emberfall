@@ -208,6 +208,23 @@ h3{color:var(--gold)}
 .tsum p::before{position:absolute;left:0;top:0;font-weight:800}
 .tsum p.warn::before{content:"!";color:#ffb070}
 .tsum p.good::before{content:"✓";color:var(--good)}
+/* the welcome card */
+#card .wordmark{line-height:0}
+#card .wordmark img{display:block;width:88%;max-width:330px;height:72px;margin:0 auto;object-fit:cover;object-position:50% 100%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.7))}
+.rules{padding:10px 12px 8px;text-align:left}
+/* the element chart: each medallion beats the one its arrow points at */
+.ech{display:grid;gap:12px;padding:12px 8px 10px}
+.ech>div{display:flex;align-items:flex-start;justify-content:center;gap:2px}
+.egem{flex:1 1 0;max-width:58px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink)}
+.egem .ring{width:100%}
+.egem .ring img{transform:scale(.7)}
+.ebeat{flex:0 0 30px;padding-top:4px;text-align:center;font-size:11px;font-weight:800;color:var(--gold)}
+.ebeat i{position:relative;display:block;height:2px;margin:4px 6px 0 2px;background:var(--gold)}
+.ebeat i::after,.ebeat.both i::before{content:"";position:absolute;top:-4px;border:5px solid transparent}
+.ebeat i::after{right:-6px;border-left-color:var(--gold);border-right-width:0}
+.ebeat.both{flex-basis:64px}
+.ebeat.both i{margin-left:6px}
+.ebeat.both i::before{left:-6px;border-right-color:var(--gold);border-left-width:0}
 
 /* ---------- what follows still wears the old colours, one screen at a time ---------- */
 :root{--bg:#120910;--p1:#26131e;--p2:#160a11;--line2:#3b1d2a}
@@ -379,6 +396,3 @@ h3{color:var(--gold)}
 #combo{position:absolute;top:30%;left:0;right:0;text-align:center;font-family:Cinzel,serif;font-size:30px;color:#ffe39a;text-shadow:0 3px 0 #120910,0 0 10px rgba(255,170,60,.55);pointer-events:none;opacity:0;transition:opacity .2s}
 #combo.on{opacity:1}
 .boot{text-align:center;color:var(--mute);padding:40px 16px}
-.ech{display:block;width:100%;max-width:300px;margin:4px auto 6px}
-.ech text{font:800 12px Inter,sans-serif;fill:#ffe39a}
-.ech .nmx{font:700 12px Inter,sans-serif;fill:#e8dde6}
