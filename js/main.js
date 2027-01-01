@@ -43,7 +43,18 @@ const MIR=s=>`<g transform="matrix(-1 0 0 1 100 0)">${s}</g>`;
 const SOFT='filter="url(#soft)"',SOFT1='filter="url(#soft1)"';
 const strands=(d,c,o,w)=>`<path d="${d}" stroke="${c}" stroke-opacity="${o}" stroke-width="${w||.5}" fill="none" stroke-linecap="round"/>`;
 const HEROES=[
-{n:'Brann',t:'Ember Knight',e:0,atk:130,hp:950,k:'strike',sp:'Blazing Strike',px:[5,7],d:p=>`${p}× damage to the target`,brow:'#4a2e1a',bw:1.3,
+{n:'Brann',t:'Ember Knight',e:0,atk:130,hp:950,k:'strike',sp:'Blazing Strike',px:[5,7],d:p=>`${p}× damage to the target`},
+{n:'Mira',t:'Tide Mage',e:1,atk:110,hp:700,k:'wave',sp:'Tidal Wave',px:[2.5,3.5],d:p=>`${p}× damage to every enemy`},
+{n:'Thorn',t:'Grove Warden',e:2,atk:100,hp:1050,k:'heal',sp:'Regrowth',px:[.35,.5],d:p=>`Heals the team for ${Math.round(p*100)}%`},
+{n:'Solene',t:'Dawn Cleric',e:3,atk:95,hp:800,k:'seal',sp:'Sun Seal',px:[2,3],d:p=>`Delays every enemy attack by ${p} turns`},
+{n:'Vex',t:'Shade Rogue',e:4,atk:125,hp:750,k:'night',sp:'Night Harvest',px:[8,12],d:p=>`Turns ${p} random gems into Dark gems`},
+{n:'Kael',t:'Pyre Herald',e:0,atk:135,hp:850,k:'rally',sp:'Warcry',px:[1.5,1.8],cost:10,d:p=>`Team damage ×${p} for your next 2 moves`},
+{n:'Isolde',t:'Frost Oracle',e:1,atk:105,hp:750,k:'shatter',sp:'Glacier Shatter',px:[1,2],cost:15,d:p=>p>1?'Shatters every gem of the 2 most common colors':'Shatters every gem of the most common color'},
+{n:'Aurelia',t:'Sun Paladin',e:3,atk:90,hp:1150,k:'aegis',sp:'Aegis',px:[.5,.7],cost:20,d:p=>`Blocks ${Math.round(p*100)}% of enemy damage for 2 turns`},
+{n:'Morrow',t:'Grave Reaper',e:4,atk:140,hp:700,k:'reap',sp:'Reap',px:[4,6],cost:25,d:p=>`${p}× damage to the weakest enemy, doubled below 30% health`}
+];
+const HERO_ART=[
+{brow:'#4a2e1a',bw:1.3,
  body:'<path d="M8 100 Q10 74 33 67 L44 62 Q50 66 56 62 L67 67 Q90 74 92 100Z" fill="url(#metal)"/><path d="M50 66 V100" stroke="#fff" stroke-opacity=".4" stroke-width="1.4" '+SOFT1+'/><path d="M41 72 L59 72 L57 100 L43 100Z" fill="url(#clR)"/><path d="M41 72 L43 100 M59 72 L57 100" stroke="url(#gold)" stroke-width="1.3"/><path d="M44 80 Q50 84 56 80" stroke="#000" stroke-opacity=".3" stroke-width="2" fill="none" '+SOFT1+'/>'
  +['<path d="M30 76 Q26 86 18 96" stroke="#000" stroke-opacity=".35" stroke-width="5" fill="none" '+SOFT+'/><path d="M9 86 Q13 64 36 62 Q42 72 35 81 Q23 82 9 93Z" fill="url(#metal)" stroke="#2a313c" stroke-width=".7"/><path d="M11 92 Q16 76 34 74" stroke="#2a313c" stroke-width=".7" fill="none"/><path d="M14 74 Q22 65 33 64" stroke="#fff" stroke-opacity=".75" stroke-width="2" fill="none" stroke-linecap="round" '+SOFT1+'/><circle cx="31" cy="70" r=".9" fill="#d8dde6" stroke="#2a313c" stroke-width=".4"/><circle cx="20" cy="77" r=".9" fill="#d8dde6" stroke="#2a313c" stroke-width=".4"/>'].map(s=>s+MIR(s)).join('')
  +'<path d="M37 63 Q50 70 63 63 L63.5 67.5 Q50 74.5 36.5 67.5Z" fill="url(#gold)"/><path d="M38 65.5 Q50 72 62 65.5" stroke="#6a3e0a" stroke-width=".4" fill="none"/>',
@@ -54,7 +65,7 @@ const HEROES=[
  +'<path d="M37.4 40 Q37.2 23.5 50 22.5 Q62.8 23.5 62.6 40" stroke="#000" stroke-opacity=".4" stroke-width="1.6" fill="none" '+SOFT1+'/><path d="M37 19 Q42.5 11.5 50 10.6" stroke="#fff" stroke-width="2.6" stroke-opacity=".8" fill="none" stroke-linecap="round" '+SOFT1+'/>'
  +['<path d="M33 40.5 L37.4 40.5 L39.6 50.5 L34.6 47.5Z" fill="url(#metal)" stroke="#2a313c" stroke-width=".6"/><circle cx="35.2" cy="33" r=".85" fill="#d8dde6" stroke="#2a313c" stroke-width=".4"/><circle cx="40" cy="16.5" r=".85" fill="#d8dde6" stroke="#2a313c" stroke-width=".4"/>'].map(s=>s+MIR(s)).join('')
  +'<path d="M37 27.5 Q50 21.5 63 27.5 L63 30.6 Q50 24.6 37 30.6Z" fill="url(#gold)"/><path d="M40 28 Q50 23.6 60 28" stroke="#6a3e0a" stroke-width=".35" stroke-dasharray="1 1" fill="none"/><path d="M49 24 L51 24 L51.3 41 L50 43 L48.7 41Z" fill="url(#metal)" stroke="#2a313c" stroke-width=".5"/><path d="M49.6 25 V40" stroke="#fff" stroke-opacity=".6" stroke-width=".5"/>'},
-{n:'Mira',t:'Tide Mage',e:1,atk:110,hp:700,k:'wave',sp:'Tidal Wave',px:[2.5,3.5],d:p=>`${p}× damage to every enemy`,f:1,brow:'#8e94a8',
+{f:1,brow:'#8e94a8',
  back:'<path d="M22 66 Q18 13 50 8 Q82 13 78 66 Q69 42 50 40 Q31 42 22 66Z" fill="url(#clB)"/><path d="M27 60 Q26 28 40 18" stroke="#000" stroke-opacity=".35" stroke-width="3" fill="none" '+SOFT+'/>'
  +'<path d="M33.5 34 Q30 13 50 12.5 Q70 13 66.5 34 L69.5 75 Q62 79 58 67 L59.5 42 L40.5 42 L42 67 Q38 79 30.5 75Z" fill="url(#hS)"/>'
  +strands('M34 36 Q33 56 32 72 M36 38 Q35.5 56 34.5 74 M38.5 40 Q38.5 56 38 70 M66 36 Q67 56 68 72 M64 38 Q64.5 56 65.5 74 M61.5 40 Q61.5 56 62 70','#ffffff',.55,.5)+strands('M35 40 Q34.5 58 33.5 73 M65 40 Q65.5 58 66.5 73','#5e6684',.5,.6),
@@ -65,7 +76,7 @@ const HEROES=[
  +strands('M39 31 Q41 22 50 18.5 M41.5 30 Q43.5 22.5 51 18.6 M61 31 Q59.5 23 52 19 M58.8 29.6 Q57 23 51.5 19.4','#ffffff',.7,.45)
  +['<path d="M37.2 30 Q34.4 43 37.8 57 L40.6 55 Q38.4 43 40 32Z" fill="url(#hS)"/>'+strands('M37.8 33 Q36 44 38.6 55','#5e6684',.5,.4)].map(s=>s+MIR(s)).join('')
  +'<path d="M37.6 27.6 Q50 23 62.4 27.6" stroke="url(#gold)" stroke-width="1.5" fill="none"/><path d="M50 22.8 L52.7 26.4 L50 30.2 L47.3 26.4Z" fill="url(#g1)" stroke="#fff" stroke-width=".4"/><circle cx="49.2" cy="25.4" r=".55" fill="#fff"/>'},
-{n:'Thorn',t:'Grove Warden',e:2,atk:100,hp:1050,k:'heal',sp:'Regrowth',px:[.35,.5],d:p=>`Heals the team for ${Math.round(p*100)}%`,brow:'#2e1a0c',bw:1.8,nolips:1,
+{brow:'#2e1a0c',bw:1.8,nolips:1,
  body:'<path d="M8 100 Q10 72 33 66 L44 62 Q50 66 56 62 L67 66 Q90 72 92 100Z" fill="url(#clG)"/><path d="M24 80 Q28 90 26 100 M76 80 Q72 90 74 100 M50 78 V100" stroke="#000" stroke-opacity=".35" stroke-width="3" fill="none" '+SOFT+'/><path d="M32 74 L68 99 L63.5 100 L28 78Z" fill="#4a2c18"/><path d="M31 75.5 L66 99.5" stroke="#8a5a3a" stroke-opacity=".6" stroke-width=".5"/><circle cx="48" cy="86" r="2.6" fill="url(#gold)" stroke="#6a3e0a" stroke-width=".4"/>'
  +'<path d="M24 71 Q33 58 44 62 Q50 71 56 62 Q67 58 76 71 Q68 79 58 73 Q50 80 42 73 Q32 79 24 71Z" fill="url(#hB)"/>'+strands('M27 70 l-2 3 M31 66 l-2 4 M35 64 l-1.5 4.5 M40 64 l-1 4 M60 64 l1 4 M65 64 l1.5 4.5 M69 66 l2 4 M73 70 l2 3 M45 70 l-.5 3.5 M55 70 l.5 3.5','#c09070',.6,.6),
  face:'<g clip-path="url(#cM)">'+strands('M43 25 Q50 23.5 57 25 M44 27.5 Q50 26.2 56 27.5','#3a1a0a',.25,.5)+'</g>'+['<path d="M40.6 40.8 Q42 42.4 43.8 42.6 M40.4 39.6 Q41.4 40.4 42.6 40.6" stroke="#3a1a0a" stroke-opacity=".3" stroke-width=".45" fill="none"/>'].map(s=>s+MIR(s)).join('')
@@ -76,7 +87,7 @@ const HEROES=[
  +strands('M37 33 Q38 21 48 16 M40 28 Q42 19 50 15.5 M63 33 Q62 21 52 16 M60 28 Q58 19 50 15.5 M44 23.5 Q47 18 53 16.5','#a07050',.55,.5)
  +'<path d="M38 23 Q32 14 30 4.5 M33.6 13.5 Q28.6 12.4 25.6 8.6 M31.4 8.8 Q33.4 6 33 2.6 M62 23 Q68 14 70 4.5 M66.4 13.5 Q71.4 12.4 74.4 8.6 M68.6 8.8 Q66.6 6 67 2.6" stroke="url(#bone)" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+strands('M37.4 22 Q32 14 30.4 6 M62.6 22 Q68 14 69.6 6','#fff',.5,.6)
  +'<path d="M37 24.6 Q50 19.6 63 24.6" stroke="#3a2a14" stroke-width="2" fill="none"/>'+[[42,21.8,-25],[50,20.2,0],[58,21.8,25],[46,20.6,-10],[54,20.6,10]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="4" ry="1.9" fill="url(#g2)"/><path d="M${x-3.4} ${y} H${x+3.4}" stroke="#c8ffd0" stroke-opacity=".6" stroke-width=".35"/></g>`).join('')},
-{n:'Solene',t:'Dawn Cleric',e:3,atk:95,hp:800,k:'seal',sp:'Sun Seal',px:[2,3],d:p=>`Delays every enemy attack by ${p} turns`,f:1,brow:'#a07a30',
+{f:1,brow:'#a07a30',
  back:'<circle cx="50" cy="31" r="28" fill="url(#halo)"/><path d="M34 34 Q31 13 50 12 Q69 13 66 34 L67.5 70 Q60 73 58 63 L59 42 L41 42 L42 63 Q40 73 32.5 70Z" fill="url(#hG)"/>'
  +strands('M34.5 38 Q34 54 33.5 68 M37 40 Q37 54 36.5 66 M65.5 38 Q66 54 66.5 68 M63 40 Q63 54 63.5 66','#fff6c8',.6,.5)
  +[0,1,2,3,4].map(k=>`<ellipse cx="35.5" cy="${50+k*4.4}" rx="2.4" ry="2.6" fill="url(#hG)" stroke="#8a5a0e" stroke-opacity=".5" stroke-width=".4"/><ellipse cx="64.5" cy="${50+k*4.4}" rx="2.4" ry="2.6" fill="url(#hG)" stroke="#8a5a0e" stroke-opacity=".5" stroke-width=".4"/>`).join(''),
@@ -85,13 +96,13 @@ const HEROES=[
  front:'<path d="M38.5 30 Q50 23 61.5 30" stroke="#6a4010" stroke-opacity=".35" stroke-width="2.6" fill="none" '+SOFT1+'/><path d="M37.2 33.5 Q38 18 50 17 Q62 18 62.8 33.5 Q58 23.4 50.6 23.6 L50 21.4 L49.4 23.6 Q42 23.4 37.2 33.5Z" fill="url(#hG)"/>'
  +strands('M38.6 31 Q41 23 49 19.5 M41 28.5 Q43.5 23 49.4 21 M61.4 31 Q59 23 51 19.5 M59 28.5 Q56.5 23 50.6 21','#fff6c8',.7,.45)
  +'<path d="M38 26.4 Q50 21.4 62 26.4" stroke="url(#gold)" stroke-width="1.7" fill="none"/><circle cx="50" cy="22.6" r="2.8" fill="url(#g3)" stroke="#fff6c0" stroke-width=".5"/><circle cx="49.2" cy="21.8" r=".6" fill="#fff"/><path d="M50 16.4 V18.6 M45.4 17.9 L46.6 19.8 M54.6 17.9 L53.4 19.8" stroke="#ffe9a0" stroke-width=".9" stroke-linecap="round"/>'},
-{n:'Vex',t:'Shade Rogue',e:4,atk:125,hp:750,k:'night',sp:'Night Harvest',px:[8,12],d:p=>`Turns ${p} random gems into Dark gems`,glow:1,brow:'#140b22',nolips:1,
+{glow:1,brow:'#140b22',nolips:1,
  back:'<path d="M21 70 Q17 12 50 6 Q83 12 79 70 Q69 45 50 43 Q31 45 21 70Z" fill="url(#clD)"/><path d="M26 64 Q24 30 38 16 M74 64 Q76 30 62 16" stroke="#000" stroke-opacity=".45" stroke-width="3" fill="none" '+SOFT+'/>',
  body:'<path d="M10 100 Q12 72 33 66 L44 62 Q50 66 56 62 L67 66 Q88 72 90 100Z" fill="url(#clD)"/><path d="M29 72 L71 100 M71 72 L29 100" stroke="#0a0512" stroke-width="3.4"/><path d="M29.6 71.2 L71.6 99.2 M70.4 71.2 L28.4 99.2" stroke="#7a62a8" stroke-opacity=".5" stroke-width=".5"/><rect x="46.3" y="82.7" width="7.4" height="5.8" rx="1" fill="url(#metal)" stroke="#1a1428" stroke-width=".4"/>'
  +['<path d="M12 84 Q16 66 34 65 Q38 73 32 80 Q22 81 12 90Z" fill="#241638" stroke="#0a0512" stroke-width=".6"/><path d="M15 76 Q22 68 32 67" stroke="#9a82c8" stroke-opacity=".45" stroke-width="1.4" fill="none" '+SOFT1+'/>'].map(s=>s+MIR(s)).join(''),
  front:'<path d="M37 41.5 Q50 45 63 41.5 L62 46.5 Q60 57 50 59 Q40 57 38 46.5Z" fill="#1a1030"/><path d="M39.5 47 Q50 50.5 60.5 47 M41 51.5 Q50 54.5 59 51.5" stroke="#3a2a60" stroke-width=".6" fill="none"/><path d="M50 44 Q49 52 50 58.6" stroke="#000" stroke-opacity=".4" stroke-width="1.2" fill="none" '+SOFT1+'/>'
  +'<path d="M31.4 46.5 Q29.4 15 50 14 Q70.6 15 68.6 46.5 Q64.6 26.5 50 26 Q35.4 26.5 31.4 46.5Z" fill="url(#clD)"/><path d="M34 40 Q35 22 50 17" stroke="#8a72c0" stroke-opacity=".4" stroke-width="1.2" fill="none" '+SOFT1+'/><path d="M36.4 26 L63.6 26 L63.6 41.5 Q50 37 36.4 41.5Z" fill="url(#shade)"/>'},
-{n:'Kael',t:'Pyre Herald',e:0,atk:135,hp:850,k:'rally',sp:'Warcry',px:[1.5,1.8],cost:10,d:p=>`Team damage ×${p} for your next 2 moves`,sk:2,ir:0,brow:'#5a1408',bw:1.6,
+{sk:2,ir:0,brow:'#5a1408',bw:1.6,
  back:'<path d="M31 46 Q25 24 33 14 Q36 6 46 7 Q50 3 56 6 Q66 6 69 15 Q76 26 69 46 Q66 31 50 29 Q34 31 31 46Z" fill="url(#hR)"/>',
  body:'<path d="M8 100 Q10 73 33 66 L44 62 Q50 66 56 62 L67 66 Q90 73 92 100Z" fill="url(#hB)"/><path d="M24 80 Q28 90 26 100 M76 80 Q72 90 74 100" stroke="#000" stroke-opacity=".35" stroke-width="3" fill="none" '+SOFT+'/>'
  +'<path d="M42 64 L50 78 L58 64 Q50 68 42 64Z" fill="url(#clR)"/><path d="M64 68 L30 100 L37 100 L68 72Z" fill="#2a1408"/><path d="M64.6 68.6 L31 99.6" stroke="#8a5a3a" stroke-opacity=".6" stroke-width=".5"/><rect x="44" y="82" width="5" height="4" rx=".8" fill="url(#gold)" transform="rotate(-42 46.5 84)"/>'
@@ -102,7 +113,7 @@ const HEROES=[
  +'<path d="M36.4 37 Q33.5 21 42 14.5 Q40.5 20 43.8 22.5 Q44.5 13.5 52 10.5 Q50.5 16.5 54 20 Q57.5 12.5 65 14.5 Q60.5 18.5 62 23.5 Q66.5 27 63.6 37 Q61.5 27.5 57 26 L55 30 L52 25.5 L48 29.5 L46.5 25 Q39.5 27 36.4 37Z" fill="url(#hR)"/>'
  +strands('M40 30 Q41 21 47 16 M45.5 24 Q47 16 52 12.5 M56 22 Q58 16 63 15 M61 30 Q62 25 60.5 22','#ffd8a8',.65,.5)
  +['<path d="M37 33 L38.2 44 L39.6 44 L39.8 35Z" fill="url(#hR)"/>'].map(s=>s+MIR(s)).join('')+'<circle cx="36" cy="44.6" r="1.1" fill="none" stroke="url(#gold)" stroke-width=".7"/>'},
-{n:'Isolde',t:'Frost Oracle',e:1,atk:105,hp:750,k:'shatter',sp:'Glacier Shatter',px:[1,2],cost:15,d:p=>p>1?'Shatters every gem of the 2 most common colors':'Shatters every gem of the most common color',f:1,sk:1,ir:1,brow:'#8aa8c8',
+{f:1,sk:1,ir:1,brow:'#8aa8c8',
  back:'<path d="M22 74 Q17 14 50 9 Q83 14 78 74 Q69 46 50 42 Q31 46 22 74Z" fill="url(#hI)"/>'+strands('M33 38 Q31 56 29 72 M36 40 Q35 58 33 74 M67 38 Q69 56 71 72 M64 40 Q65 58 67 74','#ffffff',.6,.5)+strands('M34.5 41 Q33 58 31 73 M65.5 41 Q67 58 69 73','#4a78a8',.5,.6),
  body:'<path d="M14 100 Q16 74 36 67 L44 62 Q50 66 56 62 L64 67 Q84 74 86 100Z" fill="url(#clB)"/><path d="M26 82 Q30 92 28 100 M74 82 Q70 92 72 100" stroke="#000" stroke-opacity=".35" stroke-width="3" fill="none" '+SOFT+'/>'
  +'<path d="M26 72 Q29 62 38 62 Q44 69 50 68.5 Q56 69 62 62 Q71 62 74 72 Q68 79 60 74 Q55 79 50 76 Q45 79 40 74 Q32 79 26 72Z" fill="#eef6ff"/>'+strands('M29 71 l-1.6 2.6 M33 68 l-1.4 3.4 M37 66 l-1 3.6 M63 66 l1 3.6 M67 68 l1.4 3.4 M71 71 l1.6 2.6 M44 72 l-.4 3 M56 72 l.4 3','#8aa8c8',.7,.6)
@@ -111,7 +122,7 @@ const HEROES=[
  +'<path d="M37 35 Q36.5 17 50 16 Q63.5 17 63 35 Q60.5 24.5 54 22.5 Q52 27.5 46.5 29 Q48 24.5 46 22.5 Q40.5 25 37 35Z" fill="url(#hI)"/>'+strands('M39 32 Q40 23 47 19 M42 29 Q44 23 49 20 M61 32 Q60 24 54 20','#ffffff',.75,.45)
  +['<path d="M37.2 30 Q34.6 44 38 58 L40.6 56 Q38.4 44 40 32Z" fill="url(#hI)"/>'].map(s=>s+MIR(s)).join('')
  +'<path d="M38 22.4 Q50 16.8 62 22.4" stroke="url(#metal)" stroke-width="1.6" fill="none"/><path d="M41 21.4 L42.6 11 L45.2 19.8Z M47 19.4 L50 4.5 L53 19.4Z M54.8 19.8 L57.4 11 L59 21.4Z" fill="url(#ice)" stroke="#eaf8ff" stroke-width=".4"/><circle cx="50" cy="18.8" r="1.5" fill="#bfeaff" filter="url(#glow)"/>'},
-{n:'Aurelia',t:'Sun Paladin',e:3,atk:90,hp:1150,k:'aegis',sp:'Aegis',px:[.5,.7],cost:20,d:p=>`Blocks ${Math.round(p*100)}% of enemy damage for 2 turns`,f:1,sk:3,ir:3,brow:'#a07a30',
+{f:1,sk:3,ir:3,brow:'#a07a30',
  back:'<path d="M33 36 Q30 13 50 12 Q70 13 67 36 L69 72 Q61 76 58 64 L59 42 L41 42 L42 64 Q39 76 31 72Z" fill="url(#hG)"/>'+strands('M34.5 40 Q34 56 33 70 M37 41 Q37 55 36.5 66 M65.5 40 Q66 56 67 70 M63 41 Q63 55 63.5 66','#fff6c8',.6,.5),
  body:'<path d="M8 100 Q10 74 33 67 L44 62 Q50 66 56 62 L67 67 Q90 74 92 100Z" fill="url(#metal)"/><path d="M50 66 V100" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" '+SOFT1+'/>'
  +'<path d="M38 70 L62 70 L60 100 L40 100Z" fill="url(#clW)"/><path d="M38 70 L40 100 M62 70 L60 100 M38.4 73 H61.6" stroke="url(#gold)" stroke-width="1.2"/>'
@@ -123,7 +134,7 @@ const HEROES=[
  +['<path d="M38.6 26 Q30 20.5 25.5 11 Q30.5 14 33 13.4 Q31 18 35 19.2 Q33.4 22.4 39.2 24.2Z" fill="url(#metal)" stroke="#434c5a" stroke-width=".4"/><path d="M37 23 Q31 19 28 14" stroke="#fff" stroke-opacity=".6" stroke-width=".5" fill="none"/>'].map(s=>s+MIR(s)).join('')
  +'<path d="M50 20.6 L52.4 23.6 L50 26.6 L47.6 23.6Z" fill="url(#g3)" stroke="#fff6c0" stroke-width=".4"/>'
  +[0,1,2,3,4,5,6].map(k=>`<ellipse cx="${(63.6+k*.7).toFixed(1)}" cy="${48+k*5.4}" rx="2.5" ry="3" fill="url(#hG)" stroke="#8a5a0e" stroke-opacity=".5" stroke-width=".4"/>`).join('')},
-{n:'Morrow',t:'Grave Reaper',e:4,atk:140,hp:700,k:'reap',sp:'Reap',px:[4,6],cost:25,d:p=>`${p}× damage to the weakest enemy, doubled below 30% health`,sk:1,glow:1,gc:'#9ff0ff',gp:'#063a4a',
+{sk:1,glow:1,gc:'#9ff0ff',gp:'#063a4a',
  back:'<path d="M84 100 L66 8" stroke="#2a1a10" stroke-width="2.6"/><path d="M83.4 99 L65.6 9" stroke="#8a6a4a" stroke-opacity=".5" stroke-width=".7"/><path d="M65 9 Q80 0 98 12 Q92 13 88 16 Q80 9 67 14Z" fill="url(#metal)" stroke="#1a1428" stroke-width=".6"/><path d="M70 9 Q82 3 95 11" stroke="#fff" stroke-opacity=".7" stroke-width=".6" fill="none"/>'
  +'<path d="M21 70 Q17 12 50 6 Q83 12 79 70 Q69 45 50 43 Q31 45 21 70Z" fill="url(#clD)"/>'
  +'<path d="M33 36 Q31 20 50 19 Q69 20 67 36 L68 66 Q62 70 59 60 L60 42 L40 42 L41 60 Q38 70 32 66Z" fill="url(#hS)"/>'+strands('M34.5 40 Q34 54 33.5 64 M37 41 Q37 52 37.5 60 M65.5 40 Q66 54 66.5 64 M63 41 Q63 52 62.5 60','#ffffff',.55,.5),
@@ -136,7 +147,7 @@ const HEROES=[
  +'<path d="M36.6 40 Q36 27 50 26 Q64 27 63.4 40 Q61 31 55 30 L52.5 34 L50 29.5 L46 33.5 L45 30 Q38.5 31 36.6 40Z" fill="url(#hS)"/>'+strands('M38.5 37 Q40 30 46 28 M47 31 Q48.5 28.5 50 27.5 M61.5 37 Q60 30 55 28.5','#ffffff',.7,.45)}
 ];
 function eyes(i){
-  const h=HEROES[i];let one;
+  const h=HERO_ART[i];let one;
   if(h.glow)one=`<path d="M41.8 37.7 Q44.8 35.6 48.2 37.5 Q45 39.2 41.8 37.7Z" fill="${h.gc||'#e8c2ff'}" filter="url(#glow)"/><ellipse cx="45" cy="37.5" rx=".5" ry="1.1" fill="${h.gp||'#3a0a5a'}"/>`;
   else{
     const bw=h.bw||1;
@@ -145,7 +156,7 @@ function eyes(i){
   return one+MIR(one);
 }
 function heroSVG(i,ev){
-  const h=HEROES[i],F=h.f?'F':'M',sk=`url(#sk${h.sk??i})`;
+  const h=HERO_ART[i],F=h.f?'F':'M',sk=`url(#sk${h.sk??i})`;
   const neck=`<path d="M44.6 50 L44 64.5 Q50 68.5 56 64.5 L55.4 50Z" fill="${sk}"/><ellipse cx="50.5" cy="58" rx="7.5" ry="3.6" fill="#2a0e06" opacity=".45" ${SOFT}/><path d="M45.5 60 L48.5 65 M54.5 60 L51.5 65" stroke="#2a0e06" stroke-opacity=".18" stroke-width=".8" ${SOFT1}/>`;
   const ears=`<path d="M38.8 34.8 Q35.2 34.2 35.3 39 Q35.7 43.6 39.2 44.6Z" fill="${sk}"/><path d="M38 37 Q36.6 37.4 37 40.4" stroke="#2a0e06" stroke-opacity=".35" stroke-width=".6" fill="none"/>`+MIR(`<path d="M38.8 34.8 Q35.2 34.2 35.3 39 Q35.7 43.6 39.2 44.6Z" fill="${sk}"/><path d="M38 37 Q36.6 37.4 37 40.4" stroke="#2a0e06" stroke-opacity=".45" stroke-width=".6" fill="none"/>`);
   const shade=`<g clip-path="url(#c${F})"><ellipse cx="63" cy="40" rx="8" ry="22" fill="#2a0e06" opacity=".4" ${SOFT}/><ellipse cx="50" cy="59" rx="14" ry="6" fill="#2a0e06" opacity=".35" ${SOFT}/><ellipse cx="45" cy="37.4" rx="4.8" ry="3" fill="#3a1a10" opacity=".22" ${SOFT1}/><ellipse cx="55.2" cy="37.4" rx="4.8" ry="3" fill="#3a1a10" opacity=".3" ${SOFT1}/><ellipse cx="43" cy="45.5" rx="3.6" ry="2.2" fill="#d0605a" opacity="${h.f?.26:.16}" ${SOFT1}/><ellipse cx="57.3" cy="45.5" rx="3.6" ry="2.2" fill="#b0504a" opacity="${h.f?.22:.14}" ${SOFT1}/><ellipse cx="46" cy="23" rx="6.5" ry="4" fill="#fff" opacity=".22" ${SOFT}/><path d="M49.4 33 L49.1 43" stroke="#fff" stroke-opacity=".38" stroke-width="1.2" ${SOFT1}/><path d="M51.3 35 Q52.3 41 52.5 44.5 Q51.5 46.1 50 46.1" stroke="#3a1a10" stroke-opacity=".38" stroke-width="1.3" fill="none" ${SOFT1}/><ellipse cx="40.2" cy="42" rx="2.2" ry="7" fill="#fff" opacity=".14" ${SOFT1}/><ellipse cx="50" cy="53.6" rx="3" ry="1.2" fill="#fff" opacity=".12" ${SOFT1}/></g>`;
@@ -153,7 +164,7 @@ function heroSVG(i,ev){
   const lips=h.nolips?'':h.f?'<path d="M46 50 Q48 48.8 50 49.6 Q52 48.8 54 50 Q50 50.9 46 50Z" fill="url(#lipF)"/><path d="M46.5 50.3 Q50 53.6 53.5 50.3 Q50 51.3 46.5 50.3Z" fill="url(#lipF)"/><ellipse cx="50" cy="51.7" rx="1.4" ry=".4" fill="#fff" opacity=".45"/><path d="M46 50.05 Q50 50.95 54 50.05" stroke="#5a1420" stroke-width=".5" fill="none" stroke-linecap="round"/>':'<path d="M46.3 50.2 Q48 49.4 50 49.9 Q52 49.4 53.7 50.2 Q50 50.9 46.3 50.2Z" fill="url(#lipM)"/><path d="M46.8 50.4 Q50 52.8 53.2 50.4 Q50 51.2 46.8 50.4Z" fill="url(#lipM)" opacity=".8"/><path d="M46.3 50.25 Q50 51 53.7 50.25" stroke="#3a1410" stroke-width=".55" fill="none" stroke-linecap="round"/>';
   const evo=ev?'<circle cx="50" cy="50" r="47.5" fill="none" stroke="#ffcf6b" stroke-width="1.6" opacity=".75"/><path d="M80 8l2.6 5.4 5.9.8-4.3 4.1 1 5.9L80 21.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="url(#gold)" stroke="#6a3e0a" stroke-width=".8"/>':'';
   const ey=eyes(i);
-  const inner=`<rect width="100" height="100" fill="url(#b${h.e})"/>${h.back||''}${h.body}${neck}${ears}<use href="#face${F}" fill="${sk}"/>${shade}${nose}${lips}${h.glow?'':ey}${h.face||''}${h.front||''}${h.glow?ey:''}<rect width="100" height="100" fill="url(#vig)"/><rect width="100" height="100" filter="url(#grain)" opacity=".07"/>${evo}`;
+  const inner=`<rect width="100" height="100" fill="url(#b${HEROES[i].e})"/>${h.back||''}${h.body}${neck}${ears}<use href="#face${F}" fill="${sk}"/>${shade}${nose}${lips}${h.glow?'':ey}${h.face||''}${h.front||''}${h.glow?ey:''}<rect width="100" height="100" fill="url(#vig)"/><rect width="100" height="100" filter="url(#grain)" opacity=".07"/>${evo}`;
   return `<span class="ring${ev?' ev':''}"><img src="${art('h'+i+(ev?'e':''),inner)}" alt="" draggable="false"></span>`;
 }
 const FOES={
