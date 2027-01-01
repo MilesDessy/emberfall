@@ -359,7 +359,7 @@ test('the same foe is sturdier and hits harder on each tower floor than on the o
 // say "for your next moves". Whether it should is the owner's to decide; this test waits for that answer.
 const TIMED_OUT_TURN = 'a timed-out turn uses up a Warcry move and a fever move: a rule change the owner has not decided';
 test('a turn that runs out uses up no move of a warcry or of a fever', { todo: TIMED_OUT_TURN }, async () => {
-  const S = await fight(['goblin']);
+  const S = await fight(['goblin'], { team: teamWithRecruit('rally') });
   holdFoes(S);
   await cast(S, 'rally');
   S.fever = { meterPct: 0, movesLeft: TUNING.feverMoves, isFresh: false };
