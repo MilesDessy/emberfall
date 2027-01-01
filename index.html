@@ -626,8 +626,6 @@ const STAGES=[
 {n:"Treant's Heart",ch:2,m:2.25,boss:1,fs:6,w:[['thorn','weaver'],['beetle','thorn','weaver'],['treant']],x:50}
 ];
 const CHAPTERS=[{n:'Ashen Vale',a:0,b:15,goal:'Climb to the Wyrm',bg:0,g0:80,gk:15},{n:'Frostfang Peaks',a:15,b:30,goal:'Climb to the Rime Lich',frost:1,bg:1,g0:320,gk:15},{n:'Thornwild',a:30,b:45,goal:'Reach the Elder Treant',jungle:1,bg:3,g0:560,gk:30}];
-/* Stage layout 2 (15 stages per chapter). Saves made before it had 8 + 8 + 15 stages: old index -> new index. */
-const OLDMAP=[0,1,2,3,5,6,7,14,15,16,17,18,20,21,22,29,...Array.from({length:15},(_,k)=>30+k)];
 const SD=(cx,cy,rx,ry,o,c)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c||'#000'}" opacity="${o}" filter="url(#soft)"/>`;
 const SD1=(cx,cy,rx,ry,o,c)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c||'#000'}" opacity="${o}" filter="url(#soft1)"/>`;
 const SPR={
@@ -813,25 +811,24 @@ $('embers').innerHTML=Array.from({length:12},(_,k)=>`<span class="ember" style="
 const NH=HEROES.length;
 const validTeam=(t,s)=>Array.isArray(t)&&t.length===5&&new Set(t).size===5&&t.every(i=>Number.isInteger(i)&&i>=0&&i<NH&&s.heroes[i]&&s.heroes[i].own);
 function freshSave(){return {v:2,sl:2,gold:0,shards:0,heroes:HEROES.map((_,i)=>({lv:1,ev:0,own:i<5?1:0})),stages:STAGES.map(()=>({c:0,s:0})),team:[0,1,2,3,4],tower:{best:0,ms:0,runs:0,auto:1},chest:{dry:0},ch:0,t:0,seen:0};}
-function migrate(s){
+/* v:2 with stage layout 2 is the only format this site has ever written: anything else is not one of our saves. */
+function normaliseSave(s){
   try{
-    if(!s||typeof s!=='object'||(s.v!==1&&s.v!==2)||!Array.isArray(s.heroes)||!Array.isArray(s.stages))return null;
+    if(!s||typeof s!=='object'||s.v!==2||s.sl!==2||!Array.isArray(s.heroes)||!Array.isArray(s.stages))return null;
     const o=JSON.parse(JSON.stringify(s));
     o.heroes=HEROES.map((_,i)=>{const h=o.heroes[i];return h&&typeof h.lv==='number'?{lv:Math.max(1,Math.min(20,h.lv|0)),ev:h.ev?1:0,own:i<5||h.own?1:0}:{lv:1,ev:0,own:i<5?1:0};});
     const norm=x=>x&&typeof x.c==='number'?{c:Math.max(0,x.c|0),s:Math.max(0,Math.min(3,x.s|0))}:{c:0,s:0};
-    if(!o.sl){const out=STAGES.map(()=>({c:0,s:0}));o.stages.forEach((x,i)=>{const j=OLDMAP[i];if(j!=null&&j<out.length)out[j]=norm(x);});o.stages=out;}
-    else o.stages=STAGES.map((_,i)=>norm(o.stages[i]));
-    o.sl=2;
+    o.stages=STAGES.map((_,i)=>norm(o.stages[i]));
     if(!validTeam(o.team,o))o.team=[0,1,2,3,4];
     o.tower=Object.assign({best:0,ms:0,runs:0,auto:1},o.tower&&typeof o.tower==='object'?o.tower:{});
     o.gold=Math.max(0,+o.gold||0);o.shards=Math.max(0,+o.shards||0);o.t=+o.t||0;o.seen=o.seen?1:0;
-    o.ch=s.v===1?(o.stages[CHAPTERS[0].b-1].c>0?1:0):Math.max(0,Math.min(CHAPTERS.length-1,o.ch|0));
+    o.ch=Math.max(0,Math.min(CHAPTERS.length-1,o.ch|0));
     o.chest=Object.assign({dry:0},o.chest&&typeof o.chest==='object'?o.chest:{});
-    o.v=2;return o;
+    return o;
   }catch(_){return null;}
 }
 let save=freshSave();
-function loadLocal(){try{const s=migrate(JSON.parse(localStorage.getItem(KEY)));if(s)save=s;}catch(_){}}
+function loadLocal(){try{const s=normaliseSave(JSON.parse(localStorage.getItem(KEY)));if(s)save=s;}catch(_){}}
 function persist(){
   save.t=Date.now();
   try{localStorage.setItem(KEY,JSON.stringify(save));}catch(_){}
@@ -1739,23 +1736,7 @@ function intro(){
 <div class="roster">${ids.map(i=>`<div>${heroSVG(i,save.heroes[i].ev)}<span><b>${HEROES[i].n}</b>, ${NAME[HEROES[i].e]}. ${HEROES[i].sp}: ${spDesc(i,save.heroes[i].ev)}</span></div>`).join('')}</div>
 ${elemChart()}
 <button class="btn" id="go">${save.seen?'Got it':'Start adventure'}</button>`);
-  $('go').onclick=()=>{hideOv();if(!save.seen||!save.nw2||!save.nw3||!save.nw4){save.seen=1;save.nw2=1;save.nw3=1;save.nw4=1;save.nw5=1;persist();}};
-}
-function news5(){
-  card(`<h2>Longer chapters</h2><p>Ashen Vale and Frostfang Peaks now have <b>15 stages</b> each, like Thornwild, with two new mini-bosses per chapter:</p><ul><li><b>Cinder Ogre</b> and <b>Ash Witch</b> in Chapter 1.</li><li><b>Frost Yeti</b> and <b>Glacier Knight</b> (with its Ice Guard) in Chapter 2.</li></ul><p class="note">Your stars and clears were kept. The new stages are waiting for you, first-clear rewards included.</p><button class="btn" id="ok">Let's go</button>`);
-  $('ok').onclick=()=>{hideOv();save.nw5=1;persist();};
-}
-function news4(){
-  card(`<h2>Chapter 3: Thornwild</h2><ul><li><b>15 stages</b> in an overgrown jungle, with mini-bosses at stages 5 and 10 and the Elder Treant at 15.</li><li><b>Roots:</b> rooted gems can't move. Make a match next to them to break free.</li><li><b>Poison:</b> hurts your team for 3 turns. Thorn's Regrowth cures it.</li><li><b>Treasure chests:</b> every win opens a chest with bonus gold or shards. After 6 wins without a shard, the next chest always has one. Every 5th tower floor has a chest too.</li></ul><button class="btn" id="ok">Into the jungle</button>`);
-  $('ok').onclick=()=>{hideOv();save.nw4=1;save.nw5=1;save.ch=2;persist();show('map');};
-}
-function news3(){
-  card(`<h2>Combo rewards</h2><ul><li><b>×4 Surge:</b> every hero gains 12% special charge.</li><li><b>×6 Bonus move:</b> enemies skip their turn and you swap again.</li><li><b>×8 Shockwave:</b> a blast hits every enemy.</li><li><b>Power gems:</b> match 4 in a line for a line gem that clears its row or column. Match 5 for a prism that clears every gem of its color.</li><li><b>Fever:</b> combos fill the meter next to your health. When it's full, you deal ×1.5 damage for 2 moves and more gems of your team's colors fall.</li></ul><button class="btn" id="ok">Let's play</button>`);
-  $('ok').onclick=()=>{hideOv();save.nw3=1;persist();if(!save.nw4&&chUnlocked(2))news4();};
-}
-function news(){
-  card(`<h2>New in Emberfall</h2><ul><li><b>Chapter 2, Frostfang Peaks:</b> 8 stages past the Ashen Wyrm, new enemies, and the Rime Lich, who freezes your gems.</li><li><b>4 new heroes:</b> Kael, Isolde, Aurelia and Morrow. Recruit them with shards on the Heroes screen.</li><li><b>Team picker:</b> choose 5 heroes before each battle.</li><li><b>Endless Tower:</b> climb as high as you can. Rewards every 5 floors.</li></ul><p class="note">Your progress, levels, gold and shards are all kept.</p><button class="btn" id="ok">Let's go</button>`);
-  $('ok').onclick=()=>{hideOv();save.nw2=1;save.nw3=1;save.nw4=1;save.nw5=1;persist();};
+  $('go').onclick=()=>{hideOv();if(!save.seen){save.seen=1;persist();}};
 }
 function startBattle(cfg){
   const team=save.team.slice(),atk=team.map(heroAtk),max=team.reduce((s,h)=>s+heroHp(h),0);
@@ -1795,12 +1776,8 @@ function start(){
   prepGems();
   show('map');
   if(!save.seen)intro();
-  else if(!save.nw2)news();
-  else if(!save.nw3)news3();
-  else if(!save.nw4&&chUnlocked(2))news4();
-  else if(!save.nw5&&save.stages.some(x=>x.c))news5();
 }
-window.G={TIER,updBuffs:()=>updBuffs(),get S(){return S;},get save(){return save;},set save(v){save=v;},setSpeed(v){SPEED=v;},trySwap,special,findMatches,hasMove,startBattle,stageCfg,towerCfg,towerFoes,startTower,preCard,show,migrate,adv,FOES,HEROES,STAGES,persist};
+window.G={TIER,updBuffs:()=>updBuffs(),get S(){return S;},get save(){return save;},set save(v){save=v;},setSpeed(v){SPEED=v;},trySwap,special,findMatches,hasMove,startBattle,stageCfg,towerCfg,towerFoes,startTower,preCard,show,adv,FOES,HEROES,STAGES,persist};
 start();
 }
 </script>

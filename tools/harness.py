@@ -25,8 +25,6 @@ FAST_SPEED = 0.05
 # The turn timer redraws its bar every 100 ms, so a running timer has moved within this.
 TIMER_SETTLE_MS = 400
 TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
-# The game opens a "what's new" card on boot for a save without these flags.
-LEGACY_NEWS_SEEN = {"nw2": 1, "nw3": 1, "nw4": 1, "nw5": 1}
 
 # Two side-by-side gems whose swap lines nothing up, as [cellA, cellB].
 FIND_SWAP_WITHOUT_MATCH = """() => {
@@ -84,7 +82,7 @@ def played(
     """
 
     def edit(save: dict) -> None:
-        save.update(seen=1, **LEGACY_NEWS_SEEN)
+        save["seen"] = 1
         for hero in save["heroes"]:
             hero["lv"] = hero_level
             hero["ev"] = int(heroes_evolved)
