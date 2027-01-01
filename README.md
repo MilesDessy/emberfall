@@ -10,12 +10,27 @@ Open https://milesdessy.github.io/emberfall/ in any modern browser. It's made fo
 
 Progress saves in your own browser, so each device keeps its own save.
 
+### Install as an app, play offline
+
+The game can be installed like an app: it then opens full screen from its own icon, and it opens with no network.
+
+- **Android (Chrome), and Chrome or Edge on a computer:** the map shows "Play Emberfall as an app"; tap **Install**. If you turned the offer down, the browser's own menu still has *Install app* (on Android, *Add to Home screen*).
+- **iPhone and iPad:** open the game in Safari, tap **Share**, then **Add to Home Screen**.
+
+Once you have opened the game with a network, it opens without one, installed or not. Offline you get the pictures you have already seen: a chapter you have never entered while online shows its battles without their background and foes until you are online again. The installed app and the browser tab share one save on Android and on a computer; on an iPhone the installed app keeps a save of its own, so install before you play far.
+
+When a new version is released while the game is open, a note on the map says so, with a **Reload** button. Nothing reloads by itself.
+
 ## Files
 
-- `index.html`: the page's markup; it loads `css/game.css` and `js/main.js`
-- `css/game.css`: every style
+- `index.html`: the page's markup; it loads `css/game.css`, `css/app.css` and `js/main.js`
+- `css/game.css`: every style of the game
+- `css/app.css`: the style of the one note that offers to install the game or to reload it
+- `manifest.webmanifest`: what a browser reads to install the game (name, icons, colours, the address it opens)
+- `sw.js`: the service worker that lets the game open with no network (see "The service worker" below)
 - `js/`: the game, as ES modules the browser loads directly (there is no build step). Listed from the bottom up: each one imports only from those above it:
   - `data.js`: heroes, foes, their moves, stages, chapters, and `TUNING`, the table of every number that sets how a fight or a reward plays out
+  - `install-offer.js`: which offer to install the game a browser gets, decided from facts about it; it imports nothing
   - `rules.js`: the rules that need no page (matching and what a match does to the board, elements, hero stats, unlocks, tower floors, rewards)
   - `save.js`: the save in the browser's localStorage, the only place progress is kept
   - `battle.js`: a battle, from its first turn to its last. It never touches the page: it tells a *view* what has just happened (`VIEW_EVENTS`) and waits for it
@@ -23,9 +38,19 @@ Progress saves in your own browser, so each device keeps its own save.
   - `art.js`: where the picture of each hero, foe, gem and stage background is found under `art/`, and the few icons drawn in the page
   - `ui/battle-view.js`: the view the battle is given in the browser (what each event looks like and how long it takes) and the player's input
   - `ui/screens.js`: the map, heroes and tower screens and the cards
+  - `ui/app-shell.js`: what makes the page an app: it starts the service worker, and draws the note that offers to install the game or to reload it
   - `main.js`: wires the battle to its view, the clock and the dice, then starts the game
-- `art/`: the painted pictures, each named after what it shows: `heroes/<name>.webp`, `foes/<key>.webp`, `gems/<element>.webp`, `backgrounds/<stage look>.webp`
+- `art/`: the painted pictures, each named after what it shows: `heroes/<name>.webp`, `foes/<key>.webp`, `gems/<element>.webp`, `backgrounds/<stage look>.webp`, and the app's icon in `icons/`
 - `tools/`: the test suite and the development reports (see below)
+
+## The service worker
+
+`sw.js` answers every request for a file of the game by asking the server first, with the browser's own cache bypassed, and keeps a copy of what it gets; the copy answers only when the server cannot be reached. It never answers from its copy first, because a merge to `main` is the deploy and players must get it. It has no list of files and no version number: nothing in it changes when a file is added.
+
+- **While developing**, the worker always fetches your latest file, so an edit shows on a plain reload. To take it out of the way altogether: in Chrome's DevTools, *Application → Service workers → Bypass for network* (or *Unregister*, then *Application → Storage → Clear site data*); a forced reload (Shift+Reload) loads one page without it. It only starts on `https` or `localhost`.
+- **The "new version" note** is not driven by a version file. Each time the tab becomes visible again the page asks the worker, which fetches the code it holds (`.html`, `.css`, `.js`) and compares it with its copy; if any file's text differs, it keeps the new files and the page shows the note. To see it locally: open the game, change any script, switch to another tab and back.
+- **The install offer** comes from Chromium's `beforeinstallprompt` event, which a test cannot trigger; the page tests send a stand-in. After a change to it, check by hand on a phone.
+- **The tests** run without the worker: `tools/harness.py` blocks it unless a test asks for it (`service_workers="allow"`), and `serve_site_copy` serves a copy of the game a test may change, as GitHub Pages serves it.
 
 ## Development tools
 
@@ -58,7 +83,7 @@ PATH="$PWD/.venv/bin:$PATH" npm run complexity  # lizard: no function above cycl
 GitHub Actions runs the checks and both test suites on every push. `CLAUDE.md` holds the rules for changing the game, written for AI agents and useful to people.
 
 - `tools/tests/*.test.mjs`: the rules, the save and whole battles (`js/rules.js`, `js/save.js`, `js/battle.js`), run by Node's own test runner with no browser and nothing to install. The battles are fought against a view that shows nothing, with a clock the test moves by hand and seeded dice.
-- `tools/tests/test_*.py`: what the game must keep doing in the page. They cover booting and saved progress, the path from the map into a battle and back, the battle rules, the Endless Tower, leaving and returning to the tab, and spending gold and shards. A test also fails if the page throws a JavaScript error or one of the game's own files fails to load. GitHub Actions runs both sets on every push.
+- `tools/tests/test_*.py`: what the game must keep doing in the page. They cover booting and saved progress, the path from the map into a battle and back, the battle rules, the Endless Tower, leaving and returning to the tab, spending gold and shards, installing the game, and playing with no network. A test also fails if the page throws a JavaScript error or one of the game's own files fails to load. GitHub Actions runs both sets on every push.
 - `tools/bot.js`: the auto-player that the launcher injects into the page (`BOT.best()`, `BOT.run()`).
 - `tools/dev/`: reports to read, not tests:
 
