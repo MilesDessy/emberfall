@@ -175,7 +175,6 @@ function planClear(grid, matches, movedCells) {
   for (const cell of cleared) counts[grid.board[cell]] += reached.has(cell) ? 0.5 : 1;
   return { made, fired, cleared, reached, counts };
 }
-/* `count` of the candidates, picked at random. */
 function drawCells(candidates, count, random) {
   const pool = candidates.slice();
   for (let last = pool.length - 1; last > 0; last--) {
@@ -184,7 +183,6 @@ function drawCells(candidates, count, random) {
   }
   return pool.slice(0, count);
 }
-/* Roots snap when a gem beside them is cleared. */
 function brokenRoots(clearedCells, vine) {
   const broken = new Set();
   for (const cell of clearedCells)
@@ -218,7 +216,6 @@ function collapse(grid, nextColour) {
 }
 
 /* ---------- foes ---------- */
-/* The move a foe makes next: the next one of its pattern, or a plain attack if it has none. */
 function foeMoveKey(foe) {
   const pattern = FOES[foe.key].pattern;
   return pattern ? pattern[foe.patternIndex % pattern.length] : 'attack';
@@ -461,7 +458,6 @@ const towerCheckpoint = (bestFloor) => {
 };
 const msGold = (n) => TUNING.towerMilestoneGoldPerFloor * n,
   msShards = (n) => TUNING.towerMilestoneShards + ((n / TUNING.towerFloorsPerExtraMilestoneShard) | 0);
-/* What clearing a floor pays and records: a best floor, and on a milestone gold, first-time shards and a chest. */
 function towerReward(save, floor, random) {
   const tower = save.tower,
     isMilestone = floor % TUNING.towerMilestoneFloors === 0,
