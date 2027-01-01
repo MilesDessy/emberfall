@@ -4,24 +4,11 @@ from tools.harness import played
 # A move takes over half a second at this speed: time to leave mid-move.
 PLAYER_SPEED = 1
 
-SET_TAB_HIDDEN = """hidden => {
-    Object.defineProperty(document, 'hidden', {configurable: true, get: () => hidden});
-    document.dispatchEvent(new Event('visibilitychange'));
-}"""
-
 
 def _battle(new_game):
     game = new_game(played())
     game.start_battle("G.stageCfg(0)")
     return game
-
-
-def _leave_tab(game):
-    game.js(SET_TAB_HIDDEN, True)
-
-
-def _return_to_tab(game):
-    game.js(SET_TAB_HIDDEN, False)
 
 
 def _begin_move(game):
@@ -34,8 +21,8 @@ def _begin_move(game):
 def test_battle_can_be_played_to_the_end_after_leaving_mid_move(new_game):
     game = _battle(new_game)
     _begin_move(game)
-    _leave_tab(game)
-    _return_to_tab(game)
+    game.leave_tab()
+    game.return_to_tab()
 
     game.run_bot()
 
@@ -45,8 +32,8 @@ def test_battle_can_be_played_to_the_end_after_leaving_mid_move(new_game):
 def test_turn_timer_waits_while_the_tab_is_hidden(new_game):
     game = _battle(new_game)
 
-    _leave_tab(game)
+    game.leave_tab()
     assert not game.turn_timer_is_running()
 
-    _return_to_tab(game)
+    game.return_to_tab()
     assert game.turn_timer_is_running()

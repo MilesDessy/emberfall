@@ -3,7 +3,7 @@ from contextlib import ExitStack
 
 import pytest
 
-from tools.harness import PHONE_VIEWPORT, launch_browser, open_game, serve_repo
+from tools.harness import PHONE_VIEWPORT, launch_browser, open_game, serve_repo, serve_site_copy
 
 
 @pytest.fixture(scope="session")
@@ -19,17 +19,25 @@ def browser():
 
 
 @pytest.fixture
+def site_copy(tmp_path):
+    """A copy of the game, served under a folder as GitHub Pages serves it, that the test may edit."""
+    with serve_site_copy(tmp_path) as site:
+        yield site
+
+
+@pytest.fixture
 def new_game(browser, base_url):
     """Open a game page: `new_game()` for a fresh profile, `new_game(played(...))` otherwise.
 
-    The test fails if any page it opened threw a JS error or failed to load
+    `site_url` opens the game served somewhere else than the repository, and
+    `options` reach `open_game`: the font host that hangs, or what the browser context is given. The test fails if any page it opened threw a JS error or failed to load
     one of the game's own files.
     """
     with ExitStack() as pages:
         games = []
 
-        def _new_game(save=None, viewport=PHONE_VIEWPORT, **network):
-            game = pages.enter_context(open_game(browser, base_url, save, viewport, **network))
+        def _new_game(save=None, viewport=PHONE_VIEWPORT, site_url=base_url, **options):
+            game = pages.enter_context(open_game(browser, site_url, save, viewport, **options))
             games.append(game)
             return game
 

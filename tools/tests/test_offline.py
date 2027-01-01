@@ -1,0 +1,412 @@
+"""The service worker (sw.js): the game with no network, never an old file when there is one, and the
+note that tells a player whose page is still open that a new version is out."""
+from tools.harness import FAST_SPEED, LOOK_FOR_NEWER_CODE, RUNS_AS_INSTALLED_APP, played
+
+
+# Every picture in the battle has arrived and decoded.
+BATTLE_PICTURES_ARE_DRAWN = "[...document.querySelectorAll('#app img')].every(img => img.complete && img.naturalWidth > 0)"
+NEW_VERSION_RUNS = "document.documentElement.dataset.version === 'new'"
+MARK_NEW_VERSION = "document.documentElement.dataset.version = 'new';"
+SLOW_PICTURE = "art/gems/fire.webp"
+# Asked for with a query so that the browser cannot redraw it from memory without a request.
+STILL_LOADING_A_PICTURE = (
+    "addEventListener('DOMContentLoaded', () => "
+    f"document.body.append(Object.assign(new Image(), {{src: '{SLOW_PICTURE}?slow', hidden: true}})))"
+)
+SCRIPT_ARRIVES = "file => fetch(file).then(response => response.ok, () => false)"
+NOTE = "#appnote"
+RELOAD = '[data-note="reload"]'
+MAP_IS_DRAWN = "document.querySelectorAll('.node').length > 0"
+# The line index.html shows until the scripts have started the game.
+LOADING_LINE = "#main .boot"
+BATTLE_BACKGROUND = "new URL(document.getElementById('bgart').src).pathname.split('/emberfall/')[1]"
+# Asked for by a script, because a picture the page has already drawn is redrawn from the browser's
+# memory without any request, and the test would then say nothing about the worker.
+PICTURE_ARRIVES_AND_DECODES = (
+    "file => fetch(file).then(response => response.blob()).then(createImageBitmap)"
+    ".then(bitmap => bitmap.width > 0, () => false)"
+)
+# How many rules of css/fx.css, which js/ui/fx.js adds to the page itself, the page has: none if it did not arrive.
+EFFECTS_STYLESHEET_RULES = """() => {
+    const sheet = [...document.styleSheets].find(sheet => sheet.href && sheet.href.endsWith('css/fx.css'));
+    try { return sheet.cssRules.length; } catch { return 0; }
+}"""
+INSTALLED_AND_OUT_OF_SIGHT = (
+    f"{RUNS_AS_INSTALLED_APP}; Object.defineProperty(document, 'hidden', {{configurable: true, get: () => true}})"
+)
+CODE_COPY_TAKEN = "import('./js/ui/app-shell.js').then(shell => shell.codeCopyTaken)"
+PLAYER_SPEED = 1
+LONG_ENOUGH_FOR_MANY_PICTURES_MS = 300
+LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS = 700
+LAST_STAGE = "G.stageCfg(G.STAGES.length - 1)"
+A_FOE_OF_THE_LAST_STAGE = f"import('./js/art.js').then(art => art.foeURL({LAST_STAGE}.waves.flat()[0]))"
+
+
+def _first_visit(new_game, site_copy):
+    """A new player's first visit, as far as the first battle, with the worker the launcher otherwise blocks."""
+    game = new_game(site_url=site_copy.base_url, service_workers="allow")
+    game.page.click("#go")
+    game.enter_next_stage()
+    _retreat_to_the_map(game)
+    game.wait_until_kept_offline()
+    return game
+
+
+def _mark(file_name):
+    """A line that, appended to a script, shows on the page that the new version of that script ran."""
+    return f"document.documentElement.dataset.{file_name} = 'new';"
+
+
+def _new_scripts_running(game):
+    return game.js("Object.keys(document.documentElement.dataset)")
+
+
+def _deploy_data_and_rules(site_copy):
+    """A deploy that changes two scripts which must go together."""
+    site_copy.deploy("js/data.js", _mark("data"))
+    site_copy.deploy("js/rules.js", _mark("rules"))
+
+
+def _restart_worker(game):
+    """Stop the service worker, as a browser does to one it finds idle; the next request starts it anew."""
+    devtools = game.page.context.new_cdp_session(game.page)
+    devtools.send("ServiceWorker.enable")
+    devtools.send("ServiceWorker.stopAllWorkers")
+
+
+def _retreat_to_the_map(game):
+    game.page.click("#retreat")
+    game.page.click("#leave")
+
+
+def test_after_one_visit_the_game_opens_and_a_battle_starts_with_no_network(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.page.context.set_offline(True)
+
+    game.reload()
+    game.enter_next_stage()
+
+    assert game.page.locator("#board .gem").count() == game.js("G.S.board.length")
+    assert game.js(BATTLE_PICTURES_ARE_DRAWN)
+
+
+def test_after_one_visit_the_installed_app_opens_with_no_network(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.page.context.set_offline(True)
+
+    # The installed app opens the folder (the manifest's start_url), which the visit never asked for.
+    game.page.goto(f"{site_copy.base_url}/")
+
+    game.page.wait_for_function("window.G")
+    assert game.page.locator(".node").count() == game.js("G.STAGES.filter(stage => !stage.chapter).length")
+
+
+def test_a_connection_that_drops_for_one_script_stops_the_load_instead_of_mixing_two_versions(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    _deploy_data_and_rules(site_copy)
+    site_copy.refuse("js/rules.js")
+
+    with game.page.expect_event("requestfailed", lambda request: request.url.endswith("js/rules.js")):
+        game.page.reload()
+
+    assert game.page.is_visible(LOADING_LINE)
+    assert _new_scripts_running(game) == []
+    # The script the server would not give: the failure this test is about.
+    game.forgive("js/rules.js")
+
+
+def test_after_a_load_that_failed_half_way_the_game_opens_offline_on_the_version_before(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    # The first script of the new version arrives, and one it imports does not.
+    site_copy.deploy("js/main.js", _mark("main"))
+    site_copy.deploy("js/rules.js", _mark("rules"))
+    site_copy.refuse("js/rules.js")
+    with game.page.expect_event("requestfailed", lambda request: request.url.endswith("js/rules.js")):
+        game.page.reload()
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert _new_scripts_running(game) == []
+    # The script the server would not give: the failure this test is about.
+    game.forgive("js/rules.js")
+
+
+def test_after_a_deploy_and_a_good_load_the_game_opens_offline_on_the_new_version_whole(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    _deploy_data_and_rules(site_copy)
+    # A module the version before never asked for: the copy has it only if it is taken whole.
+    site_copy.deploy("js/added.js", _mark("added"))
+    site_copy.deploy("js/main.js", "import './added.js';")
+    game.reload()
+    game.wait_until_kept_offline()
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert sorted(_new_scripts_running(game)) == ["added", "data", "rules"]
+
+
+def test_code_that_changes_on_the_server_while_the_copy_is_being_taken_is_not_kept(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.hold_server_only_request("js/rules.js")
+    game.reload()
+    site_copy.wait_until_holding()
+    site_copy.deploy("js/rules.js", _mark("rules"))
+    site_copy.release()
+    game.wait_until_kept_offline()
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert _new_scripts_running(game) == []
+
+
+def test_a_game_opened_with_no_network_runs_the_servers_version_again_once_it_is_back(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.page.context.set_offline(True)
+    game.reload()
+    _deploy_data_and_rules(site_copy)
+
+    game.page.context.set_offline(False)
+    game.reload()
+
+    assert sorted(_new_scripts_running(game)) == ["data", "rules"]
+
+
+def test_a_worker_that_restarts_during_a_visit_with_no_network_gives_no_code_rather_than_guess(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.page.context.set_offline(True)
+    game.reload()
+    assert game.js(SCRIPT_ARRIVES, "js/rules.js")
+
+    _restart_worker(game)
+
+    assert not game.js(SCRIPT_ARRIVES, "js/rules.js")
+    # The script the restarted worker would not guess at: the failure this test is about.
+    game.forgive("js/rules.js")
+
+
+def test_a_page_address_the_server_redirects_opens_the_servers_version_not_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    _deploy_data_and_rules(site_copy)
+    site_copy.redirect("", to="index.html")
+
+    game.page.goto(f"{site_copy.base_url}/")
+    game.page.wait_for_function("window.G")
+
+    assert sorted(_new_scripts_running(game)) == ["data", "rules"]
+
+
+def test_a_deploy_that_lands_while_a_page_is_starting_is_told_and_is_not_taken_as_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    # One more picture for the page to wait on: its scripts have run, its load event has not come.
+    game.page.add_init_script(STILL_LOADING_A_PICTURE)
+    site_copy.hold(SLOW_PICTURE)
+    game.page.reload(wait_until="commit")
+    game.page.wait_for_function("window.G")
+    site_copy.wait_until_holding()
+    site_copy.deploy("js/added.js", _mark("added"))
+    site_copy.deploy("js/main.js", "import './added.js';")
+    site_copy.release()
+    game.wait_until_kept_offline()
+
+    game.js(LOOK_FOR_NEWER_CODE)
+    assert game.page.is_visible(RELOAD)
+
+    game.page.context.set_offline(True)
+    game.reload()
+    assert game.js(MAP_IS_DRAWN)
+    assert _new_scripts_running(game) == []
+
+
+def test_the_effects_stylesheet_a_script_asks_for_is_in_the_copy_with_the_rest_of_the_code(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(EFFECTS_STYLESHEET_RULES) > 0
+
+
+def test_an_effects_stylesheet_the_server_cannot_give_is_done_without_not_taken_from_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.refuse("css/fx.css")
+
+    with game.page.expect_event("requestfailed", lambda request: request.url.endswith("css/fx.css")):
+        game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert game.js(EFFECTS_STYLESHEET_RULES) == 0
+    # The stylesheet the server would not give: the failure this test is about.
+    game.forgive("css/fx.css")
+
+
+def test_a_picture_the_server_cannot_give_is_drawn_from_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.enter_next_stage()
+    background = game.js(BATTLE_BACKGROUND)
+    site_copy.refuse(background)
+
+    assert game.js(PICTURE_ARRIVES_AND_DECODES, background)
+
+
+def test_a_returning_player_runs_the_new_version_although_the_host_lets_the_browser_keep_the_old(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+
+    game.reload()
+
+    assert game.js(NEW_VERSION_RUNS)
+
+
+def test_a_player_back_on_the_tab_is_told_of_a_new_version_and_reload_runs_it(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+
+    game.return_to_tab()
+    game.page.click(RELOAD)
+
+    game.wait_for(NEW_VERSION_RUNS)
+    assert game.page.is_hidden(NOTE)
+
+
+def test_a_player_is_told_nothing_when_nothing_changed(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_hidden(NOTE)
+
+
+def test_a_new_version_found_during_a_battle_is_told_only_once_back_on_the_map(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.enter_next_stage()
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+
+    game.js(LOOK_FOR_NEWER_CODE)
+    assert game.page.is_hidden(RELOAD)
+
+    _retreat_to_the_map(game)
+    assert game.page.is_visible(RELOAD)
+
+
+def test_a_player_with_no_network_is_told_nothing(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+    game.page.context.set_offline(True)
+
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_hidden(NOTE)
+
+
+def test_a_game_opened_with_no_network_is_told_of_the_new_version_once_the_network_is_back(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+    game.page.context.set_offline(True)
+    game.reload()
+
+    game.page.context.set_offline(False)
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_visible(RELOAD)
+
+
+def test_a_file_the_server_fails_to_give_is_not_told_as_a_new_version(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    (site_copy.folder / "js" / "data.js").unlink()
+
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_hidden(NOTE)
+
+
+def test_a_page_is_told_of_a_new_version_that_another_page_has_already_loaded(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+    other_page = game.page.context.new_page()
+    other_page.goto(f"{site_copy.base_url}/index.html")
+    other_page.wait_for_function(NEW_VERSION_RUNS)
+
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_visible(RELOAD)
+
+
+def test_a_new_version_told_but_not_yet_loaded_leaves_the_old_one_whole_for_offline(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    # The new version has a module the old one never asked for, so only a page load can fetch it.
+    site_copy.deploy("js/added.js", MARK_NEW_VERSION)
+    site_copy.deploy("js/main.js", "import './added.js';")
+    game.js(LOOK_FOR_NEWER_CODE)
+    assert game.page.is_visible(RELOAD)
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert not game.js(NEW_VERSION_RUNS)
+
+
+def test_the_installed_game_fetches_every_picture_ahead_and_plays_its_last_stage_with_no_network(new_game, site_copy):
+    game = new_game(
+        played(), site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP
+    )
+    game.wait_until_kept_offline()
+
+    game.page.context.set_offline(True)
+    game.reload()
+    game.start_battle(LAST_STAGE)
+
+    game.wait_for(BATTLE_PICTURES_ARE_DRAWN)
+    # Every effect the battle plays asks for its texture: one that is missing fails this test as a problem.
+    game.run_bot()
+
+
+def test_the_installed_game_fetches_no_picture_ahead_while_its_page_is_out_of_sight(new_game, site_copy):
+    game = new_game(
+        site_url=site_copy.base_url, service_workers="allow", before_load_js=INSTALLED_AND_OUT_OF_SIGHT
+    )
+    game.js(CODE_COPY_TAKEN)
+    asked_while_loading = site_copy.pictures_asked_for()
+
+    # Nothing to wait for: what is looked for is the absence of a request. Unpaused, twenty would have gone by.
+    game.page.wait_for_timeout(LONG_ENOUGH_FOR_MANY_PICTURES_MS)
+    assert site_copy.pictures_asked_for() == asked_while_loading
+
+    game.return_to_tab()
+    game.wait_until_kept_offline()
+    assert site_copy.pictures_asked_for() > asked_while_loading
+
+
+def test_the_installed_game_fetches_no_picture_ahead_during_a_battle(new_game, site_copy):
+    game = new_game(site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP)
+    # At the pace a player gets, so that the battle starts before the pictures have all been fetched.
+    game.set_speed(PLAYER_SPEED)
+    game.page.click("#go")
+    game.start_battle("G.stageCfg(0)")
+    asked_before_the_battle = site_copy.pictures_asked_for()
+
+    # Nothing to wait for here either. Unpaused, at this pace, three more would have been fetched.
+    game.page.wait_for_timeout(LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS)
+    assert site_copy.pictures_asked_for() == asked_before_the_battle
+
+    game.set_speed(FAST_SPEED)
+    _retreat_to_the_map(game)
+    game.wait_until_kept_offline()
+    assert site_copy.pictures_asked_for() > asked_before_the_battle
+
+
+def test_a_game_in_a_browser_tab_keeps_only_the_pictures_it_has_shown(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    never_shown = game.js(A_FOE_OF_THE_LAST_STAGE)
+
+    game.page.context.set_offline(True)
+
+    assert not game.js(PICTURE_ARRIVES_AND_DECODES, never_shown)
+    # The picture that was never fetched: the failure this test is about.
+    game.forgive(never_shown)

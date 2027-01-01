@@ -4,6 +4,7 @@ import { loadLocal, persist, save, setSave } from './save.js';
 import { S, setUpBattles, special, startBattle, trySwap } from './battle.js';
 import { battleView, initBattleView, setSpeed } from './ui/battle-view.js';
 import { battleOver, initScreens, intro, preCard, show, startTower } from './ui/screens.js';
+import { initAppShell } from './ui/app-shell.js';
 
 function start() {
   loadLocal();
@@ -53,3 +54,5 @@ setUpBattles({
   onOver: battleOver,
 });
 start();
+/* Last, so that whatever goes wrong in what makes the page an app, the game has started. */
+initAppShell();

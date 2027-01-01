@@ -8,7 +8,14 @@ web fonts, so titles show in the fallback serif unless --web-fonts lets the page
 import sys
 from pathlib import Path
 
-from tools.harness import game_session, played
+from tools.harness import (
+    BROWSER_IS_READY_TO_INSTALL,
+    LOOK_FOR_NEWER_CODE,
+    SAFARI_ON_IPHONE,
+    SERVER_ONLY_HEADER,
+    game_session,
+    played,
+)
 
 VIEWPORTS = [{"width": 412, "height": 915}, {"width": 360, "height": 640}]
 # Banners, halos and the card's focus ring are CSS animations on the wall clock: a shot waits them out.
@@ -197,18 +204,46 @@ def shoot_tower_climb(shooter: Shooter) -> None:
     shooter.card("39-card-climb-over")
 
 
+def shoot_install_offer(shooter: Shooter) -> None:
+    shooter.game.js(BROWSER_IS_READY_TO_INSTALL)
+    shooter.shot("40-note-install-offer")
+
+
+def shoot_ios_hint(shooter: Shooter) -> None:
+    shooter.shot("41-note-ios-hint")
+
+
+def _answer_with_a_newer_script(route) -> None:
+    """Give the page's question to the server another text than the one the page was given."""
+    if SERVER_ONLY_HEADER.lower() in route.request.headers:
+        route.fulfill(content_type="text/javascript", body="// a newer version")
+    else:
+        route.continue_()
+
+
+def shoot_new_version(shooter: Shooter) -> None:
+    game = shooter.game
+    game.page.route("**/js/data.js", _answer_with_a_newer_script)
+    game.js(LOOK_FOR_NEWER_CODE)
+    shooter.shot("42-note-new-version")
+
+
 def shoot_viewport(open_game, viewport: dict, folder: Path) -> None:
     midway = played(cleared_stages=7, hero_level=5, gold=4000, shards=40)
     late = played(
         cleared_stages=31, hero_level=10, all_recruited=True, gold=90000, shards=90, tower={"best": 12, "ms": 10, "runs": 7, "auto": 1}
     )
+    in_a_browser, in_safari_on_an_iphone = {}, {"user_agent": SAFARI_ON_IPHONE}
     walks = [
-        (None, [shoot_first_visit]),
-        (midway, [shoot_home_screens, shoot_stage_battle, shoot_battle_line_ups]),
-        (late, [shoot_late_game_screens, shoot_tower_climb]),
+        (None, in_a_browser, [shoot_first_visit]),
+        (midway, in_a_browser, [shoot_home_screens, shoot_stage_battle, shoot_battle_line_ups]),
+        (late, in_a_browser, [shoot_late_game_screens, shoot_tower_climb]),
+        (midway, in_a_browser, [shoot_install_offer]),
+        (midway, in_safari_on_an_iphone, [shoot_ios_hint]),
+        (midway, in_a_browser, [shoot_new_version]),
     ]
-    for save, scenes in walks:
-        with open_game(save, viewport) as game:
+    for save, browser, scenes in walks:
+        with open_game(save, viewport, **browser) as game:
             shooter = Shooter(game, folder)
             for scene in scenes:
                 scene(shooter)

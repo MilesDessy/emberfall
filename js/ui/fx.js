@@ -1,5 +1,5 @@
 import { $ } from './dom.js';
-import { MOTIONS, POINTS_DEG, RECIPES, texturesFor } from './fx-recipes.js';
+import { MOTIONS, POINTS_DEG, RECIPES, everyTexture, texturesFor } from './fx-recipes.js';
 import { isMotionReduced, scaled, wait } from './pace.js';
 
 /* Plays the recipes of fx-recipes.js on a layer laid over the battle. Only `transform` and `opacity` are ever
@@ -154,6 +154,7 @@ function playEffect(name, places) {
 function preloadEffects(skills, moves) {
   for (const texture of texturesFor(skills, moves)) new Image().src = textureURL(texture);
 }
+const everyEffectPicture = () => everyTexture().map(textureURL);
 /* A number pops where a blow landed. Numbers that follow on the same place while it still shows one would hide
    each other, so each takes the next of three spots: on the place, then up to one side and to the other. A
    spot that would leave the screen is taken on the opposite side. */
@@ -192,4 +193,4 @@ function playMotion(el, name) {
     el.animate(frames, { duration: scaled(ms), easing: 'ease-out', fill: holds ? 'forwards' : 'none' });
   return wait(ms);
 }
-export { playEffect, playMotion, preloadEffects, showNumber };
+export { everyEffectPicture, playEffect, playMotion, preloadEffects, showNumber };
