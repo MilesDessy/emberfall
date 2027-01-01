@@ -2,8 +2,11 @@
 // turns a buff or a curse lasts. Every expected figure is worked out from the game's own tables.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FOES, HEROES, LIGHT, MOVES, TUNING } from '../../js/data.js';
-import { STARTING_TEAM, cast, clock, fight, holdFoes, lastTold, settled, slotOf } from './battle-kit.mjs';
+import { COLS, DARK, ELEMENTS, FOES, HEROES, LIGHT, MOVES, TIER, TUNING } from '../../js/data.js';
+import * as battle from '../../js/battle.js';
+import { findMatches } from '../../js/rules.js';
+import { STARTING_TEAM, cast, clock, dice, fight, holdFoes, lastTold, settled, slotOf } from './battle-kit.mjs';
+import { CELL_COUNT, cellAt, colOf, deadBoard } from './boards.mjs';
 
 const heroWith = (skill) => HEROES.findIndex((hero) => hero.skill === skill);
 // fight() fields heroes that have not evolved, who cast the first of a special's two powers.
@@ -164,4 +167,91 @@ test('a reap is doubled against a foe below its finishing threshold, and not at 
 
   foe.hp = lowestUnfinishedHp - 1;
   assert.equal(await healthTakenBy(S, 'reap'), specialDamage(S, 'reap', TUNING.reapFinishMultiplier));
+});
+
+// The shortest run that matches: a longer one would leave a power gem behind.
+const RUN_LENGTH = 3;
+const run = (row, fromCol) => Array.from({ length: RUN_LENGTH }, (_, k) => [row, fromCol + k]);
+// `runCount` runs, one to a row and alternately at its left and right end, so that no two touch.
+const separateRuns = (runCount) => Array.from({ length: runCount }, (_, row) => run(row, row % 2 ? COLS - RUN_LENGTH : 0)).flat();
+const darkRuns = (runCount) => [[DARK, separateRuns(runCount)]];
+// A square of one colour, three gems a side: three runs across and three down.
+const block = (fromRow, fromCol) => Array.from({ length: RUN_LENGTH }, (_, k) => run(fromRow + k, fromCol)).flat();
+
+// Lays a board on which only the gems given can match: every other cell holds a gem like no other.
+function layRuns(S, gemsByColour) {
+  S.board = deadBoard();
+  for (const [colour, cells] of gemsByColour) for (const [row, col] of cells) S.board[cellAt(row, col)] = colour;
+}
+
+// Queues the colours of the gems that fall in once the laid runs are cleared, so that no three line up: the
+// new gem at (row, col) is given a colour that differs from its neighbours along the row and down the column.
+function queueQuietRefill(S) {
+  const cleared = [...findMatches(S.board).cells];
+  for (let col = 0; col < COLS; col++) {
+    const gemCount = cleared.filter((cell) => colOf(cell) === col).length;
+    // A column fills from its lowest empty cell upwards.
+    for (let row = gemCount - 1; row >= 0; row--) dice.thenRoll([(row + 2 * col) % ELEMENTS.length]);
+  }
+}
+
+// Clears the runs laid on the board and returns the health that takes off the first foe. The runs already
+// stand, so any swap sets them all off at once, and nothing that falls in matches: a combo of exactly as many
+// runs as were laid, without scripting a cascade.
+async function clearRuns(S, gemsByColour) {
+  const healthBefore = S.foes[0].hp;
+  layRuns(S, gemsByColour);
+  queueQuietRefill(S);
+  await battle.trySwap(CELL_COUNT - 2, CELL_COUNT - 1);
+  return healthBefore - S.foes[0].hp;
+}
+
+function gemDamage(S, colour, gemCount, multiplier = 1) {
+  const slot = S.team.findIndex((hero) => HEROES[hero].e === colour);
+  return Math.round(S.atk[slot] * gemCount * TUNING.gemDamageFraction * multiplier);
+}
+
+test("each run more in a combo adds a step to the gems' damage", async () => {
+  const S = await fightDummy();
+
+  for (const runCount of [1, 2, 3]) {
+    const comboMultiplier = 1 + TUNING.comboDamageStepFraction * (runCount - 1);
+    assert.equal(await clearRuns(S, darkRuns(runCount)), gemDamage(S, DARK, runCount * RUN_LENGTH, comboMultiplier), `${runCount} runs`);
+  }
+});
+
+test('the combo bonus stops growing at its cap', async () => {
+  // A shockwave would take health off the foe as well.
+  TIER.shock = Infinity;
+  const S = await fightDummy();
+  // Four blocks are twenty-four runs, more than the bonus needs to reach its cap.
+  const blocks = [[DARK, [...block(0, 0), ...block(0, 4)]], [LIGHT, [...block(3, 0), ...block(3, 4)]]];
+
+  const healthTaken = await clearRuns(S, blocks);
+
+  const capped = ([colour, cells]) => gemDamage(S, colour, cells.length, TUNING.comboDamageMaxMultiplier);
+  assert.equal(healthTaken, capped(blocks[0]) + capped(blocks[1]));
+});
+
+test('a combo as long as a surge charges every hero; one run shorter charges only the hero whose gems were cleared', async () => {
+  for (const [runCount, surgePct] of [[TIER.surge - 1, 0], [TIER.surge, TUNING.surgeChargePct]]) {
+    const S = await fightDummy();
+
+    await clearRuns(S, darkRuns(runCount));
+
+    const gemsChargePct = runCount * RUN_LENGTH * TUNING.chargePerGemPct;
+    const charges = S.team.map((hero) => Math.min(100, (HEROES[hero].e === DARK ? gemsChargePct : 0) + surgePct));
+    assert.deepEqual(S.charges, charges, `${runCount} runs`);
+  }
+});
+
+test('every light gem cleared heals the team by its share of full health', async () => {
+  for (const runCount of [1, 2]) {
+    const S = await fightDummy();
+    S.hp = 1;
+
+    await clearRuns(S, [[LIGHT, separateRuns(runCount)]]);
+
+    assert.equal(S.hp, 1 + Math.round(S.maxHp * TUNING.lightGemHealFraction * runCount * RUN_LENGTH), `${runCount} runs`);
+  }
 });
