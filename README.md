@@ -20,11 +20,11 @@ Progress saves in your own browser, so each device keeps its own save.
   - `save.js`: the save in the browser's localStorage, the only place progress is kept
   - `battle.js`: a battle, from its first turn to its last. It never touches the page: it tells a *view* what has just happened (`VIEW_EVENTS`) and waits for it
   - `ui/dom.js`: element lookup
-  - `art.js`: every picture (hero portraits, foes, gems, icons, backgrounds)
+  - `art.js`: where the picture of each hero, foe, gem and stage background is found under `art/`, and the few icons drawn in the page
   - `ui/battle-view.js`: the view the battle is given in the browser (what each event looks like and how long it takes) and the player's input
   - `ui/screens.js`: the map, heroes and tower screens and the cards
   - `main.js`: wires the battle to its view, the clock and the dice, then starts the game
-- `art/`: background, gems and two enemy pictures
+- `art/`: the painted pictures, each named after what it shows: `heroes/<name>.webp`, `foes/<key>.webp`, `gems/<element>.webp`, `backgrounds/<stage look>.webp`
 - `tools/`: the test suite and the development reports (see below)
 
 ## Development tools
@@ -70,4 +70,4 @@ GitHub Actions runs the checks and both test suites on every push. `CLAUDE.md` h
 .venv/bin/python -m tools.dev.perf                          # frame pacing and idle drawing
 ```
 
-The code under `js/` is laid out by [Prettier](https://prettier.io) with the settings in `.prettierrc.json` (`npx prettier --write js`); `data.js` and `art.js` are tables kept one entry to a line by hand and are left alone.
+The code under `js/` is laid out by [Prettier](https://prettier.io) with the settings in `.prettierrc.json` (`npx prettier --write js`); `data.js` is a table kept one entry to a line by hand and is left alone.
