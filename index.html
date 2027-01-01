@@ -1429,7 +1429,7 @@ async function attack(counts,combo){
   for(let s=0;s<5;s++){
     const H=HEROES[S.team[s]],n=counts[H.e];if(!n)continue;
     S.ch[s]=Math.min(100,Math.round(S.ch[s]+n*6));
-    const t=target();if(t<0)break;
+    const t=target();if(t<0)continue;
     const el=teamEl.children[s];el.classList.add('atk');
     hit(t,Math.round(S.atk[s]*n*.45*mult*adv(H.e,FOES[S.foes[t].k].e)),H.e);
     await sleep(240);el.classList.remove('atk');

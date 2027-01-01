@@ -43,6 +43,21 @@ CASCADE_SWAP = (3 * 7 + 2, 3 * 7 + 3)
 CASCADE_REFILL = [1, 1, 0, 1, 4, 1]
 CASCADE_RUN_OF_FOUR = [5 * 7 + column for column in range(4)]
 
+# A board with no match on it. Swapping the third and fourth gems of the fourth
+# row lines up three water gems (1) in the third column and three dark gems (4)
+# in the fourth, in one move.
+TWO_COLOUR_BOARD = [
+    [2, 3, 4, 2, 3, 4, 2],
+    [3, 4, 2, 4, 4, 2, 3],
+    [4, 2, 0, 4, 2, 3, 4],
+    [2, 3, 4, 1, 3, 4, 2],
+    [3, 4, 1, 2, 4, 2, 3],
+    [0, 3, 1, 0, 2, 1, 2],
+]
+TWO_COLOUR_SWAP = (3 * 7 + 2, 3 * 7 + 3)
+# Mira and Isolde (both water) with Vex (dark) between them, then Brann and Thorn.
+WATER_DARK_WATER_TEAM = [1, 4, 6, 0, 2]
+
 # The next gems to fall in take these colours; after them the draw is random again.
 QUEUE_NEXT_GEM_COLOURS = """colours => {
     const queue = [...colours], random = Math.random, COLOURS = 5;
@@ -155,6 +170,20 @@ def test_line_gem_made_by_falling_gems_appears_in_the_run_that_made_it(new_game)
     power_gem_cells = [cell for cell, kind in enumerate(game.js("G.S.pw")) if kind]
     assert len(power_gem_cells) == 1
     assert power_gem_cells[0] in CASCADE_RUN_OF_FOUR
+
+
+def test_heroes_after_the_killing_blow_still_charge_from_their_gems(new_game):
+    game = new_game(played(all_recruited=True, team=WATER_DARK_WATER_TEAM))
+    _start_fight(game, ["goblin"])
+    _lay_board(game, TWO_COLOUR_BOARD)
+    game.js("G.S.foes[0].hp = 1")
+
+    game.js("([a, b]) => G.trySwap(a, b)", TWO_COLOUR_SWAP)
+
+    first_water, _, second_water, *_ = game.js("G.S.ch")
+    assert game.js("G.S.foes[0].hp") == 0
+    assert first_water > 0
+    assert second_water == first_water
 
 
 def test_poison_hurts_every_turn_until_regrowth_cures_it(new_game):
