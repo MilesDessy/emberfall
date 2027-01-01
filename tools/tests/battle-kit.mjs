@@ -108,5 +108,5 @@ async function cast(S, skill) {
 
 export {
   HELD_COOLDOWN, LAST_STAGE, STARTING_TEAM, cast, clock, dice, disarm, fight, firstMatchingSwap, holdFoes, lastTold,
-  layBoard, noBonusMoves, playMove, playToTheEnd, recordingView, seededDice, seen, settled, told,
+  layBoard, noBonusMoves, playMove, playToTheEnd, recordingView, seededDice, seen, settled, slotOf, told,
 };
