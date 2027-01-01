@@ -1,0 +1,316 @@
+{
+  "model": {
+    "command": "mflux-generate-z-image-turbo",
+    "name": "z-image-turbo",
+    "quantizeBits": 6,
+    "steps": 9
+  },
+  "mattingModel": "birefnet-general",
+  "style": "Dark fantasy collectible card game illustration, richly hand-painted digital oil painting, visible confident brushwork, dramatic cinematic rim lighting, deep shadows, glowing magical highlights, intricate ornate detail, saturated jewel colours, epic heroic mood, masterpiece quality, sharp focus",
+  "kinds": {
+    "hero": {
+      "prompt": "Head and shoulders portrait of {name}, {subject}. Three-quarter view, looking at the viewer, face centred in the frame. {style}",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 400,
+      "heightPx": 400,
+      "webpQuality": 84
+    },
+    "foe": {
+      "prompt": "Full body of {name}, {subject}. Facing the viewer, the whole creature small enough to fit entirely inside the central three quarters of the picture, nothing touching the picture edges, isolated on a plain flat dark charcoal studio background. {style}",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 640,
+      "heightPx": 640,
+      "webpQuality": 86
+    },
+    "gem": {
+      "prompt": "Game icon of a single large loose cut gemstone, {name}, {subject}. No ring, no jewellery, no metal, no setting, just the stone. Seen straight from the front, centred, the whole gem inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background. Crisp polished facets, brilliant inner light, bright specular highlights, richly hand-painted digital oil painting, saturated jewel colour, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 256,
+      "heightPx": 256,
+      "webpQuality": 88
+    },
+    "background": {
+      "prompt": "{name}, {subject}. Wide establishing landscape, no people, no creatures, no text, an empty flat stretch of dark ground across the bottom third of the picture, the edges falling into shadow. {style}",
+      "paintWidthPx": 1344,
+      "paintHeightPx": 736,
+      "isCutOut": false,
+      "widthPx": 1200,
+      "heightPx": 660,
+      "webpQuality": 80
+    }
+  },
+  "pictures": [
+    {
+      "id": "heroes/brann",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Brann the Ember Knight",
+      "subject": "a battle-worn human knight in his thirties with a short beard and a scar on his cheek, polished steel plate armour with gold trim, open-faced steel helm with a flowing crimson plume, crimson tabard, stern determined gaze, drifting embers, blazing red and orange firelit background"
+    },
+    {
+      "id": "heroes/mira",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Mira the Tide Mage",
+      "subject": "a serene woman with long silver-white hair under a deep blue hood, a thin gold circlet set with a sapphire on her brow, flowing ocean-blue robes with a gold pendant, calm knowing gaze, swirling water and sea spray around her, deep glowing blue ocean background"
+    },
+    {
+      "id": "heroes/thorn",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Thorn the Grove Warden",
+      "subject": "a broad-shouldered man with warm brown skin and a thick braided brown beard, a crown of stag antlers wound with green leaves, a fur mantle over a mossy green cloak, a wooden staff across his shoulder, kind steady green eyes, drifting leaves, sunlit emerald forest background"
+    },
+    {
+      "id": "heroes/solene",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Solene the Dawn Cleric",
+      "subject": "a gentle young woman with long golden braids, a golden sun circlet on her brow, ivory robes with a golden sun medallion, a soft radiant halo of light behind her head, compassionate gaze, warm golden sunrise background with rays of light"
+    },
+    {
+      "id": "heroes/vex",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Vex the Shade Rogue",
+      "subject": "a lean rogue in a deep violet hood, the lower face covered by a dark cloth mask, faintly glowing violet eyes, dark leather armour with crossed straps and a silver buckle, a dagger hilt at the shoulder, wisps of living shadow, deep purple moonless night background"
+    },
+    {
+      "id": "heroes/kael",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Kael the Pyre Herald",
+      "subject": "a fierce young warrior with a wild swept-back mane of flame-red hair, bronze skin, a scar through one eyebrow, brown leather armour with one golden pauldron bearing a flame emblem, an ivory war horn slung at his shoulder, defiant shout-ready expression, flying sparks, burning orange war-camp background"
+    },
+    {
+      "id": "heroes/isolde",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Isolde the Frost Oracle",
+      "subject": "a pale regal woman with ice-white hair under a sheer frost veil, a tall crown of clear ice crystals, a deep blue gown with a white fur collar and an ice-crystal pendant, distant far-seeing pale blue eyes, falling snow, cold glowing blue glacier background"
+    },
+    {
+      "id": "heroes/aurelia",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Aurelia the Sun Paladin",
+      "subject": "a noble woman paladin with long golden braids, a winged silver and gold helm, polished silver plate armour with a golden sun emblem on the breastplate, a white cloak, calm resolute gaze, radiant golden light streaming from behind her"
+    },
+    {
+      "id": "heroes/morrow",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Morrow the Grave Reaper",
+      "subject": "a gaunt pale figure with long silver hair under a dark violet hood, eerie glowing pale-blue eyes, carved bone pauldrons over dark purple robes with an amethyst clasp, the curved steel blade of a great scythe rising behind one shoulder, cold violet graveyard mist background"
+    },
+    {
+      "id": "foes/goblin",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Bog Goblin",
+      "subject": "a hunched swamp goblin with mottled green skin, huge pointed ears, yellow eyes and a scarred brow, crooked fangs, a ragged brown hooded cloak, clutching a rusty jagged dagger, moss and mud dripping from it"
+    },
+    {
+      "id": "foes/imp",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Cinder Imp",
+      "subject": "a small wiry fire imp with glowing red skin, curved bone horns, tattered crimson bat wings, burning yellow eyes, needle teeth in a wicked grin, a barbed tail, embers trailing from its claws"
+    },
+    {
+      "id": "foes/wisp",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Mire Wisp",
+      "subject": "a floating will-o'-the-wisp spirit, a teardrop of pale blue ghost-flame with a skull-like face of dark hollow eyes inside it, trailing misty tendrils, small sparks of light orbiting it"
+    },
+    {
+      "id": "foes/golem",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Rune Golem",
+      "subject": "a hulking golem built of cracked mossy stone blocks, a glowing golden rune carved into its chest, glowing golden eyes in a square stone head, massive stone fists, golden light leaking from the cracks between its blocks"
+    },
+    {
+      "id": "foes/wolf",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Dusk Wolf",
+      "subject": "a huge snarling shadow wolf with shaggy dark violet fur, glowing red eyes, bared fangs, hackles raised, wisps of darkness rising off its pelt, prowling toward the viewer"
+    },
+    {
+      "id": "foes/wyrm",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Ashen Wyrm",
+      "subject": "a colossal horned dragon whose black volcanic-rock hide is split by glowing molten lava cracks, huge wings spread wide, rearing up and roaring, fire in its throat"
+    },
+    {
+      "id": "foes/troll",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Frost Troll",
+      "subject": "a massive frost troll with pale blue-grey skin, a heavy brow, yellowed tusks, shaggy white fur over its shoulders, icicles hanging from its arms, a crude ice-crusted stone club in one fist"
+    },
+    {
+      "id": "foes/shard",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Shardling",
+      "subject": "a living cluster of sharp pale-blue ice crystals floating upright, a single glowing golden eye inside its tall central crystal, smaller shards orbiting it, glittering frost"
+    },
+    {
+      "id": "foes/wraith",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Hollow Wraith",
+      "subject": "a floating wraith, an empty tattered purple hooded robe with only darkness inside and two glowing violet eyes, skeletal clawed hands reaching out, its ragged hem dissolving into smoke"
+    },
+    {
+      "id": "foes/lich",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Rime Lich",
+      "subject": "an undead sorcerer king, a bare skull face with glowing icy blue eye sockets, a crown of jagged ice, royal dark-blue robes with gold trim and ice pauldrons, raising a staff topped with a glowing frost crystal, swirling snow"
+    },
+    {
+      "id": "foes/ogre",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Cinder Ogre",
+      "subject": "a towering brutish ogre with scorched red-orange skin cracked by glowing lava veins, short horns, huge lower tusks, iron-studded shoulder plates, a massive smouldering club resting on its shoulder"
+    },
+    {
+      "id": "foes/witch",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Ash Witch",
+      "subject": "a sinister witch with ashen grey-green skin, glowing orange eyes, long lank grey hair under a dark purple hood and robes, holding a crooked staff topped with a burning orb, ash and cinders swirling around her"
+    },
+    {
+      "id": "foes/yeti",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Frost Yeti",
+      "subject": "a colossal yeti with thick white fur, a pale blue face, curved ram horns, roaring with fangs bared, enormous clawed arms raised, snow flying off its fur"
+    },
+    {
+      "id": "foes/knight",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Glacier Knight",
+      "subject": "a towering faceless knight in polished silver plate armour encrusted with ice spikes, a closed great helm with a glowing golden visor slit and an ice-crystal crest, a white and gold tabard, a great frozen sword held point down in both gauntlets"
+    },
+    {
+      "id": "foes/thorn",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Thornling",
+      "subject": "a small malicious plant creature, a round green bulb body with a fanged grin and glowing yellow eyes, a sprout of leaves on its head, whipping thorny vine arms, stubby root feet"
+    },
+    {
+      "id": "foes/weaver",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Venom Weaver",
+      "subject": "a giant dark purple spider with a glowing green marking on its bloated abdomen, many glowing green eyes, long fangs dripping green venom, long spindly legs spread wide"
+    },
+    {
+      "id": "foes/beetle",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Sunshell Beetle",
+      "subject": "a giant scarab beetle with a gleaming polished golden domed shell, dark bronze legs and a curved horn, small glowing amber eyes, warm light radiating from the shell"
+    },
+    {
+      "id": "foes/bloom",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Corpse Bloom",
+      "subject": "a monstrous carnivorous flower, fleshy crimson and pink petals around a gaping round maw ringed with teeth, thick thorned stalks and grasping roots, glowing green spores drifting around it"
+    },
+    {
+      "id": "foes/viper",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Nightfang Viper",
+      "subject": "a giant coiled cobra with dark purple-black scales, a flared hood marked with a glowing green ring, slit glowing green eyes, long venomous fangs, rearing up to strike"
+    },
+    {
+      "id": "foes/treant",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Elder Treant",
+      "subject": "an ancient towering tree giant, a gnarled bark body with a scowling face and glowing green eyes, a crown of leafy branches, massive root legs and long branch arms, moss and hanging vines"
+    },
+    {
+      "id": "gems/fire",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a fire ruby",
+      "subject": "a deep red hexagon-shaped ruby with six straight sides and an ember glowing at its heart"
+    },
+    {
+      "id": "gems/water",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a water sapphire",
+      "subject": "a bright blue teardrop-shaped sapphire, the point at the top and the round end at the bottom, with a ripple of light inside"
+    },
+    {
+      "id": "gems/nature",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a nature emerald",
+      "subject": "a vivid green tall rectangular emerald-cut emerald with cut corners and a soft leaf-green glow inside"
+    },
+    {
+      "id": "gems/light",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a light topaz",
+      "subject": "a radiant golden yellow perfectly round brilliant-cut topaz with a sunburst of star-like facets, shining like a small sun"
+    },
+    {
+      "id": "gems/dark",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a dark amethyst",
+      "subject": "a deep violet triangle-shaped trillion-cut amethyst with three straight sides, one point at the top, and a dim purple glow inside"
+    },
+    {
+      "id": "backgrounds/ashen-vale",
+      "kind": "background",
+      "seed": 41,
+      "name": "The Ashen Vale at dusk",
+      "subject": "a scorched volcanic valley under a crimson and purple sky, a ruined black castle with lit windows on a far ridge, a pale full moon, rivers of dim lava in the distance, drifting embers and ash"
+    },
+    {
+      "id": "backgrounds/frostfang-peaks",
+      "kind": "background",
+      "seed": 43,
+      "name": "The Frostfang Peaks at night",
+      "subject": "jagged ice mountains under a deep blue sky with a green aurora, a frozen fortress carved into a far cliff, glowing blue glaciers, falling snow"
+    },
+    {
+      "id": "backgrounds/thornwild",
+      "kind": "background",
+      "seed": 41,
+      "name": "The Thornwild",
+      "subject": "an ancient overgrown jungle of giant twisted trees and thorned vines, shafts of green-gold light through the canopy, a ruined mossy stone temple in the distance, glowing spores in the air"
+    },
+    {
+      "id": "backgrounds/endless-tower",
+      "kind": "background",
+      "seed": 41,
+      "name": "The Endless Tower",
+      "subject": "the interior of an impossibly tall dark stone tower, a vast circular hall with a spiral stair climbing into violet mist, arcane purple runes glowing on the walls, tall arched windows showing a starry night"
+    }
+  ]
+}
