@@ -1,5 +1,4 @@
 import { CHAPTERS, COL, FOES, HEROES, NAME, NH, RCOL, STAGES, TEAM_SIZE, TIER, TUNING, asPct } from '../data.js';
-import { $ } from '../util.js';
 import {
   adv,
   avgAdv,
@@ -32,8 +31,8 @@ import {
 } from '../rules.js';
 import { persist, save } from '../save.js';
 import { CHEST_SVG, COIN, LOCK, SHARD, TOWERART, foeURL, gemURL, heroPortrait, star } from '../art.js';
-import { S, startBattle } from '../battle.js';
-import { startTimer, stopTimer } from './battle-view.js';
+import { S, abandonBattle, pauseTurnTimer, resumeTurnTimer, startBattle } from '../battle.js';
+import { $ } from './dom.js';
 const mainEl = $('main');
 let screen = '';
 const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].tr ? ', ' + FOES[k].tr : ''})`;
@@ -355,17 +354,19 @@ function hideOv() {
 }
 function closeAndResume() {
   hideOv();
-  if (S.phase === 'player') startTimer();
+  resumeTurnTimer();
 }
 const chestHTML = (ch) =>
   `<div class="chest">${CHEST_SVG}<div>${ch.sh ? `${SHARD}+${ch.sh} shard${ch.sh > 1 ? 's' : ''}` : `${COIN}+${ch.gold}`}<small>Treasure chest${ch.lucky ? ' · lucky streak' : ''}</small></div></div>`;
-function victory() {
-  S.phase = 'over';
-  stopTimer();
-  if (S.mode === 'tower') return towerWin();
-  const pct = S.hp / S.maxHp,
+function battleOver(result) {
+  if (!result.isWon) defeat(result);
+  else if (result.mode === 'tower') towerWin(result);
+  else victory(result);
+}
+function victory(result) {
+  const pct = result.hp / result.maxHp,
     stars = starsFor(pct),
-    i = S.stage,
+    i = result.stage,
     r = reward(save, i, stars, Math.random),
     s = STAGES[i],
     c = s.ch | 0;
@@ -379,7 +380,7 @@ function victory() {
   else if (r.first && i + 1 < CHAPTERS[c].b) extra = `<p>Next stage unlocked: ${STAGES[i + 1].n}</p>`;
   card(`<h2>Victory</h2><div class="bigstars">${[0, 1, 2].map((k) => star(k < stars)).join('')}</div>
 <div class="rw"><span>${COIN}+${r.gold}</span>${r.shards ? `<span>${SHARD}+${r.shards}</span>` : ''}</div>
-${r.first ? '<p>First clear bonus</p>' : ''}${chestHTML(r.chest)}${extra}<p class="note">Moves ${S.turns} · Best combo ×${S.best} · Health left ${Math.round(pct * 100)}%</p>
+${r.first ? '<p>First clear bonus</p>' : ''}${chestHTML(r.chest)}${extra}<p class="note">Moves ${result.turns} · Best combo ×${result.bestCombo} · Health left ${Math.round(pct * 100)}%</p>
 <button class="btn" id="cont">Continue</button><button class="btn alt" id="again">Fight again</button>`);
   $('cont').onclick = () => {
     hideOv();
@@ -391,8 +392,8 @@ ${r.first ? '<p>First clear bonus</p>' : ''}${chestHTML(r.chest)}${extra}<p clas
     startBattle(stageCfg(i));
   };
 }
-function towerWin() {
-  const n = S.floor,
+function towerWin(result) {
+  const n = result.floor,
     t = save.tower,
     ms = n % TUNING.towerMilestoneFloors === 0;
   let gold = 0,
@@ -414,11 +415,11 @@ function towerWin() {
   save.gold += gold + (chest ? chest.gold : 0);
   save.shards += shards + (chest ? chest.sh : 0);
   persist();
-  const hpFrac = Math.min(1, S.hp / S.maxHp + TUNING.towerRestHealthFraction),
-    ch = S.ch.slice(),
+  const hpFrac = Math.min(1, result.hp / result.maxHp + TUNING.towerRestHealthFraction),
+    ch = result.charges,
     nx = n + 1,
     nm = Math.ceil(nx / TUNING.towerMilestoneFloors) * TUNING.towerMilestoneFloors,
-    carry = { board: S.board.slice(), pw: S.pw.slice(), fever: { m: S.fever.m, t: S.fever.t } };
+    carry = { board: result.board, pw: result.powerGems, fever: result.fever };
   const go = () => {
     clearTimeout(climbT);
     climbT = 0;
@@ -429,7 +430,7 @@ function towerWin() {
   };
   if (t.auto) {
     const el = $('clr');
-    el.innerHTML = `<h3>Floor ${n} cleared</h3>${rec ? '<p style="color:var(--gold);font-weight:800">New best floor!</p>' : ''}${ms ? `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+${shards}</span>` : ''}</div>${chestHTML(chest)}` : ''}<p>Health ${Math.round((S.hp / S.maxHp) * 100)}% → ${Math.round(hpFrac * 100)}%</p><div class="cbar"><b style="animation-duration:${TUNING.towerAutoClimbSeconds}s"></b></div><button class="btn" id="cnow" type="button">Climb now ›</button><p class="note">Floor ${nx} starts in ${TUNING.towerAutoClimbSeconds} seconds. Tap Pause to stop.</p>`;
+    el.innerHTML = `<h3>Floor ${n} cleared</h3>${rec ? '<p style="color:var(--gold);font-weight:800">New best floor!</p>' : ''}${ms ? `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+${shards}</span>` : ''}</div>${chestHTML(chest)}` : ''}<p>Health ${Math.round((result.hp / result.maxHp) * 100)}% → ${Math.round(hpFrac * 100)}%</p><div class="cbar"><b style="animation-duration:${TUNING.towerAutoClimbSeconds}s"></b></div><button class="btn" id="cnow" type="button">Climb now ›</button><p class="note">Floor ${nx} starts in ${TUNING.towerAutoClimbSeconds} seconds. Tap Pause to stop.</p>`;
     $('combo').classList.remove('on');
     el.hidden = false;
     climbGo = go;
@@ -439,7 +440,7 @@ function towerWin() {
   }
   card(`<h2>Floor ${n} cleared</h2>${rec ? '<p><b style="color:var(--gold)">New best floor!</b></p>' : `<p>Best floor: ${t.best}</p>`}
 ${ms ? `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+${shards}</span>` : ''}</div>${chestHTML(chest)}<p class="note">Milestone reward for floor ${n}.${shards ? '' : ' Shards are paid the first time you reach a milestone.'}</p>` : `<p class="note">Next reward at floor ${nm}: ${msGold(nm)} gold${nm > t.ms ? ` and ${msShards(nm)} shards` : ''}</p>`}
-<p>Health ${Math.round((S.hp / S.maxHp) * 100)}%, back to ${Math.round(hpFrac * 100)}% after a short rest. Special charges carry over.</p>
+<p>Health ${Math.round((result.hp / result.maxHp) * 100)}%, back to ${Math.round(hpFrac * 100)}% after a short rest. Special charges carry over.</p>
 <button class="btn" id="tnext">Climb to floor ${nx}</button><button class="btn alt" id="tleave">Leave the tower</button>`);
   $('tnext').onclick = go;
   $('tleave').onclick = () => {
@@ -447,11 +448,9 @@ ${ms ? `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+$
     show('tower');
   };
 }
-function defeat() {
-  S.phase = 'over';
-  stopTimer();
-  if (S.mode === 'tower') {
-    const n = S.floor,
+function defeat(result) {
+  if (result.mode === 'tower') {
+    const n = result.floor,
       t = save.tower,
       cp = towerCheckpoint(t.best);
     card(`<h2>Climb over</h2><p>Your team fell on floor ${n}.</p><p>Best floor: <b>${t.best}</b></p><p class="note">Level up and evolve your heroes, then climb again.${cp > 1 ? ` You can restart from the floor ${cp} checkpoint.` : ''}</p>
@@ -466,8 +465,8 @@ function defeat() {
     };
     return;
   }
-  const i = S.stage;
-  card(`<h2>Defeated</h2><p>Your team fell on wave ${S.wave + 1} of ${S.waves.length}.</p><p>Level up your heroes with gold from earlier stages, or try a different team.</p>
+  const i = result.stage;
+  card(`<h2>Defeated</h2><p>Your team fell on wave ${result.wavesCleared + 1} of ${result.waveCount}.</p><p>Level up your heroes with gold from earlier stages, or try a different team.</p>
 <button class="btn" id="again">Try again</button><button class="btn alt" id="heroes">Go to heroes</button>`);
   $('again').onclick = () => {
     show('map');
@@ -618,7 +617,7 @@ function initScreens() {
   $('shardv').addEventListener('click', () => curHint('shards'));
   $('elh').addEventListener('click', () => {
     if (!S) return;
-    if (S.phase === 'player') stopTimer();
+    pauseTurnTimer();
     card(`<h2>Elements</h2>${elemChart()}<button class="btn" id="ok">Back to battle</button>`);
     $('ok').onclick = closeAndResume;
   });
@@ -643,14 +642,14 @@ function initScreens() {
       return;
     }
     if (S.phase !== 'player') return;
-    stopTimer();
+    pauseTurnTimer();
     if (tw) {
       card(
         `<h2>Paused</h2><p>Floor ${S.floor} · Health ${Math.round((S.hp / S.maxHp) * 100)}%</p><button class="btn" id="stay">Resume</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`,
       );
       $('stay').onclick = closeAndResume;
       $('leave').onclick = () => {
-        S.phase = 'over';
+        abandonBattle();
         hideOv();
         show('tower');
       };
@@ -661,10 +660,10 @@ function initScreens() {
     );
     $('stay').onclick = closeAndResume;
     $('leave').onclick = () => {
-      S.phase = 'over';
+      abandonBattle();
       hideOv();
       show('map');
     };
   });
 }
-export { defeat, initScreens, intro, preCard, screen, show, startTower, victory };
+export { battleOver, initScreens, intro, preCard, show, startTower };

@@ -176,6 +176,20 @@ function planClear(grid, matches, movedCells) {
   for (const cell of cleared) counts[grid.board[cell]] += reached.has(cell) ? 0.5 : 1;
   return { made, fired, cleared, reached, counts };
 }
+/* `count` of the candidates, picked at random. */
+function drawCells(candidates, count, random) {
+  const pool = candidates.slice();
+  for (let last = pool.length - 1; last > 0; last--) {
+    const other = (random() * (last + 1)) | 0;
+    [pool[last], pool[other]] = [pool[other], pool[last]];
+  }
+  return pool.slice(0, count);
+}
+/* The move a foe makes next: the next one of its pattern, or a plain attack if it has none. */
+function foeMoveKey(foe) {
+  const pattern = FOES[foe.k].pat;
+  return pattern ? pattern[foe.pi % pattern.length] : 'attack';
+}
 /* Roots snap when a gem beside them is cleared. */
 function brokenRoots(clearedCells, vine) {
   const broken = new Set();
@@ -390,8 +404,10 @@ export {
   chUnlocked,
   clearCell,
   collapse,
+  drawCells,
   findMatches,
   firePowerGems,
+  foeMoveKey,
   goalFoes,
   hasMove,
   heroAtk,

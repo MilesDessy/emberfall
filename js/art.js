@@ -1,5 +1,5 @@
 import {CHAPTERS,HEROES,STAGES} from './data.js';
-import {$} from './util.js';
+import {$} from './ui/dom.js';
 import {chUnlocked,own,towerOpen} from './rules.js';
 import {save} from './save.js';
 /* A picture drawn from a blob cannot see the page's gradients and filters, so art() copies them into each one; the icons drawn in the page need them there. */

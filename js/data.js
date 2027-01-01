@@ -83,21 +83,42 @@ golem:{n:'Rune Golem',e:3,hp:2400,atk:400,cd:3},
 wolf:{n:'Dusk Wolf',e:4,hp:2200,atk:460,cd:3},
 wyrm:{n:'Ashen Wyrm',e:0,hp:9000,atk:780,cd:3,boss:1},
 troll:{n:'Frost Troll',e:1,hp:2900,atk:430,cd:3,regen:.06,tr:'regenerates'},
-shard:{n:'Shardling',e:3,hp:1700,atk:360,cd:2,frz:2,tr:'freezes gems'},
+shard:{n:'Shardling',e:3,hp:1700,atk:360,cd:2,frozenGemCount:2,tr:'freezes gems'},
 wraith:{n:'Hollow Wraith',e:4,hp:2000,atk:540,cd:3,tr:'hits hard'},
 lich:{n:'Rime Lich',e:1,hp:11000,atk:720,cd:2,boss:1,pat:['bolt','freeze','nova'],tr:'Freeze, then Glacial Nova'},
 ogre:{is:.86,n:'Cinder Ogre',e:0,hp:10500,atk:700,cd:2,boss:1,pat:['smash','smash','erupt'],tr:'Eruption every third move'},
 witch:{is:.86,n:'Ash Witch',e:4,hp:10000,atk:740,cd:2,boss:1,pat:['hex','drain'],tr:'drains your health'},
 yeti:{is:.86,n:'Frost Yeti',e:1,hp:11000,atk:740,cd:2,boss:1,pat:['smash','freeze','smash'],tr:'Freeze'},
 knight:{is:.86,n:'Glacier Knight',e:3,hp:10000,atk:720,cd:2,boss:1,pat:['smash','guard','cleave'],tr:'Ice Guard, then Glacial Cleave'},
-thorn:{n:'Thornling',e:2,hp:2200,atk:440,cd:2,tangle:2,tr:'tangles gems'},
-weaver:{is:.78,n:'Venom Weaver',e:4,hp:2100,atk:480,cd:3,poison:.35,tr:'poisons'},
+thorn:{n:'Thornling',e:2,hp:2200,atk:440,cd:2,rootedGemCount:2,tr:'tangles gems'},
+weaver:{is:.78,n:'Venom Weaver',e:4,hp:2100,atk:480,cd:3,poisonMultiplier:.35,tr:'poisons'},
 beetle:{n:'Sunshell Beetle',e:3,hp:3400,atk:380,cd:3,mend:.08,tr:'heals allies'},
 bloom:{is:.74,n:'Corpse Bloom',e:2,hp:8000,atk:600,cd:2,boss:1,pat:['bite','spores','roots'],tr:'Spores and roots'},
 viper:{is:.8,n:'Nightfang Viper',e:4,hp:7600,atk:700,cd:2,boss:1,pat:['bite','bite','venom'],tr:'Venom Strike'},
 treant:{is:.7,n:'Elder Treant',e:2,hp:14000,atk:760,cd:2,boss:1,pat:['slam','roots','quake','spores'],tr:'Roots, Earthquake, spores'}
 };
-const MOVE={smash:'Crushing Blow',erupt:'Eruption',hex:'Hex Bolt',drain:'Life Drain',guard:'Ice Guard',cleave:'Glacial Cleave',bolt:'Frost Bolt',freeze:'Freeze',nova:'Glacial Nova',bite:'Bite',spores:'Spore Cloud',roots:'Strangling Roots',venom:'Venom Strike',slam:'Branch Slam',quake:'Earthquake'};
+/* What each foe move does. damageMultiplier scales the foe's attack (0: the move does not hit); where there is
+   an `enraged` twin of a value, a boss below half health uses it. `banner` is the colour the move's name is
+   announced in ('element': the foe's own); a move without one lands unannounced. A foe with no pattern of
+   moves only ever uses `attack`. */
+const MOVES={
+attack:{damageMultiplier:1},
+bolt:{name:'Frost Bolt',damageMultiplier:1},
+bite:{name:'Bite',damageMultiplier:1},
+slam:{name:'Branch Slam',damageMultiplier:1},
+smash:{name:'Crushing Blow',damageMultiplier:1,banner:'element'},
+hex:{name:'Hex Bolt',damageMultiplier:1,banner:'element'},
+nova:{name:'Glacial Nova',damageMultiplier:1.6,enragedDamageMultiplier:1.9,banner:'#9fdcff'},
+erupt:{name:'Eruption',damageMultiplier:1.6,enragedDamageMultiplier:1.9,banner:'#ff8a4a'},
+cleave:{name:'Glacial Cleave',damageMultiplier:1.6,enragedDamageMultiplier:1.9,banner:'#bfe8ff'},
+quake:{name:'Earthquake',damageMultiplier:1.6,enragedDamageMultiplier:1.9,banner:'#d8b070'},
+freeze:{name:'Freeze',damageMultiplier:.4,frozenGemCount:5,enragedFrozenGemCount:7,banner:'#bfe8ff'},
+roots:{name:'Strangling Roots',damageMultiplier:.4,rootedGemCount:6,enragedRootedGemCount:8,banner:'#8ad13a'},
+spores:{name:'Spore Cloud',damageMultiplier:.5,poisonMultiplier:.3,enragedPoisonMultiplier:.4,banner:'#c8ff6a'},
+venom:{name:'Venom Strike',damageMultiplier:1.3,poisonMultiplier:.4,banner:'#c8ff6a'},
+drain:{name:'Life Drain',damageMultiplier:1,drainFraction:.6,banner:'#c890ff'},
+guard:{name:'Ice Guard',damageMultiplier:0,guardTurns:2,banner:'#bfe8ff'}
+};
 const STAGES=[
 {n:'Mossy Trail',m:.55,w:[['goblin'],['goblin','goblin']],x:50},
 {n:'Cinder Path',m:.6,w:[['imp'],['imp','goblin']],x:24},
@@ -147,9 +168,10 @@ const STAGES=[
 ];
 const CHAPTERS=[{n:'Ashen Vale',a:0,b:15,goal:'Climb to the Wyrm',bg:0,g0:80,gk:15},{n:'Frostfang Peaks',a:15,b:30,goal:'Climb to the Rime Lich',frost:1,bg:1,g0:320,gk:15},{n:'Thornwild',a:30,b:45,goal:'Reach the Elder Treant',jungle:1,bg:3,g0:560,gk:30}];
 const NH=HEROES.length;
+const ELEMENTS=NAME.map((_,element)=>element),DARK=4,LIGHT=3;
 const ROLE={strike:'Damage',wave:'Damage',night:'Damage',reap:'Damage',heal:'Healer',seal:'Control',shatter:'Control',rally:'Support',aegis:'Support'};
 const RCOL={Damage:'#ff9a6a',Healer:'#7dffaa',Control:'#9fdcff',Support:'#ffd86b'};
 const TPOOL=['goblin','imp','wisp','golem','wolf','troll','shard','wraith','thorn','weaver','beetle'];
 /* The combo sizes that pay a reward. */
 const TIER={surge:4,bonus:6,shock:8};
-export {CHAPTERS,COL,COLS,FOES,HEROES,MOVE,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};
+export {CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};

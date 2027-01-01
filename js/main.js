@@ -1,17 +1,18 @@
 import { FOES, HEROES, STAGES, TIER } from './data.js';
-import { setSpeed } from './util.js';
 import { adv, findMatches, stageCfg, towerCfg } from './rules.js';
 import { loadLocal, persist, save, setSave } from './save.js';
 import { warm } from './art.js';
-import { S, setBattleHooks, special, startBattle, trySwap } from './battle.js';
-import { initBattleView } from './ui/battle-view.js';
-import { defeat, initScreens, intro, preCard, show, startTower, victory } from './ui/screens.js';
+import { S, setUpBattles, special, startBattle, trySwap } from './battle.js';
+import { battleView, initBattleView, setSpeed } from './ui/battle-view.js';
+import { battleOver, initScreens, intro, preCard, show, startTower } from './ui/screens.js';
+
 function start() {
   loadLocal();
   warm();
   show('map');
   if (!save.seen) intro();
 }
+/* The handle the tests and the bot drive the game by. */
 window.G = {
   TIER,
   get S() {
@@ -41,5 +42,16 @@ window.G = {
 };
 initScreens();
 initBattleView();
-setBattleHooks({ onStart: () => show('battle'), onVictory: victory, onDefeat: defeat });
+setUpBattles({
+  view: battleView,
+  /* Each is looked up when it is used, so that a test can stand in for the page's clock or dice. */
+  clock: {
+    now: () => performance.now(),
+    setInterval: (tick, ms) => setInterval(tick, ms),
+    clearInterval: (id) => clearInterval(id),
+  },
+  random: () => Math.random(),
+  onStart: () => show('battle'),
+  onOver: battleOver,
+});
 start();
