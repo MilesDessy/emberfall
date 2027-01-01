@@ -362,18 +362,18 @@ function persist(){
   try{localStorage.setItem(KEY,JSON.stringify(save));}catch(_){}
 }
 
-const lvMult=i=>(1+.08*(save.heroes[i].lv-1))*(save.heroes[i].ev?1.3:1);
-const heroAtk=i=>Math.round(HEROES[i].atk*lvMult(i));
-const heroHp=i=>Math.round(HEROES[i].hp*lvMult(i));
-const maxLv=i=>save.heroes[i].ev?20:10;
+const lvMult=(save,i)=>(1+.08*(save.heroes[i].lv-1))*(save.heroes[i].ev?1.3:1);
+const heroAtk=(save,i)=>Math.round(HEROES[i].atk*lvMult(save,i));
+const heroHp=(save,i)=>Math.round(HEROES[i].hp*lvMult(save,i));
+const maxLv=(save,i)=>save.heroes[i].ev?20:10;
 const upCost=lv=>Math.round(25*lv**1.3);
-const own=i=>!!(save.heroes[i]&&save.heroes[i].own);
-function planAll(){
+const own=(save,i)=>!!(save.heroes[i]&&save.heroes[i].own);
+function planAll(save){
   const lv=save.heroes.map(h=>h.lv),gains=HEROES.map(()=>0);let gold=save.gold,spent=0,n=0;
   for(const pool of [save.team,HEROES.map((_,i)=>i)]){
     for(;;){
       let b=-1;
-      for(const i of pool){if(!own(i)||lv[i]>=maxLv(i))continue;if(b<0||lv[i]<lv[b]||(lv[i]===lv[b]&&upCost(lv[i])<upCost(lv[b])))b=i;}
+      for(const i of pool){if(!own(save,i)||lv[i]>=maxLv(save,i))continue;if(b<0||lv[i]<lv[b]||(lv[i]===lv[b]&&upCost(lv[i])<upCost(lv[b])))b=i;}
       if(b<0)break;
       const c=upCost(lv[b]);if(c>gold)break;
       gold-=c;spent+=c;lv[b]++;gains[b]++;n++;
@@ -381,10 +381,10 @@ function planAll(){
   }
   return {lv,gains,spent,n};
 }
-function planOne(i){let lv=save.heroes[i].lv,g=save.gold,c=0,n=0;while(lv<maxLv(i)&&upCost(lv)<=g){g-=upCost(lv);c+=upCost(lv);lv++;n++;}return {n,c,lv};}
-const unlocked=i=>i===0||save.stages[i-1].c>0||save.stages[i].c>0;
-const chUnlocked=c=>unlocked(CHAPTERS[c].a);
-const towerOpen=()=>save.stages[CHAPTERS[0].b-1].c>0;
+function planOne(save,i){let lv=save.heroes[i].lv,g=save.gold,c=0,n=0;while(lv<maxLv(save,i)&&upCost(lv)<=g){g-=upCost(lv);c+=upCost(lv);lv++;n++;}return {n,c,lv};}
+const unlocked=(save,i)=>i===0||save.stages[i-1].c>0||save.stages[i].c>0;
+const chUnlocked=(save,c)=>unlocked(save,CHAPTERS[c].a);
+const towerOpen=save=>save.stages[CHAPTERS[0].b-1].c>0;
 const spDesc=(i,ev)=>HEROES[i].d(HEROES[i].px[ev?1:0]);
 const chOf=i=>STAGES[i].ch|0;
 const stageGold=i=>{const C=CHAPTERS[chOf(i)];return C.g0+C.gk*(i-C.a);};
@@ -404,19 +404,19 @@ function show(s){
 }
 function renderMap(keep){
   const prevTop=mainEl.scrollTop;
-  if(!chUnlocked(save.ch))save.ch=0;
+  if(!chUnlocked(save,save.ch))save.ch=0;
   const C=CHAPTERS[save.ch],fr=C.frost,jg=C.jungle,idx=[];for(let i=C.a;i<C.b;i++)idx.push(i);
   const top=72,steps=idx.map((i,k)=>k?(STAGES[i].boss||STAGES[i].mini?178:120):0),span=steps.reduce((a,b)=>a+b,0),H=top*2+span;
   const ys=[];idx.forEach((i,k)=>ys.push(k?ys[k-1]-steps[k]:H-top));
   const y=k=>ys[k];
-  const next=idx.find(i=>unlocked(i)&&save.stages[i].c===0)??-1;
+  const next=idx.find(i=>unlocked(save,i)&&save.stages[i].c===0)??-1;
   const done=save.stages[C.b-1].c>0;
   const lastDone=idx.reduce((m,i,k)=>save.stages[i].c?k:m,-1);
   const pts=idx.map((i,k)=>`${STAGES[i].x},${y(k)}`);
-  mainEl.innerHTML=`<div class="chtabs">${CHAPTERS.map((c,k)=>{const ok=chUnlocked(k);return `<button data-ch="${k}" aria-pressed="${k===save.ch}"${ok?'':' disabled'}><small>Chapter ${k+1}</small><b>${c.n}</b>${ok?'':`<small>Beat ${k?CHAPTERS[k-1].n:''} first</small>`}</button>`;}).join('')}</div>
+  mainEl.innerHTML=`<div class="chtabs">${CHAPTERS.map((c,k)=>{const ok=chUnlocked(save,k);return `<button data-ch="${k}" aria-pressed="${k===save.ch}"${ok?'':' disabled'}><small>Chapter ${k+1}</small><b>${c.n}</b>${ok?'':`<small>Beat ${k?CHAPTERS[k-1].n:''} first</small>`}</button>`;}).join('')}</div>
 <div class="chap"><div><h2${fr?' style="color:#bfe8ff"':jg?' style="color:#c8f58a"':''}>${C.n}</h2><p>${done?'Chapter cleared. Replay stages for gold and shards.':`Chapter ${save.ch+1} · ${C.goal}`}</p></div><button class="btn alt" id="help">How to play</button></div>
 <div id="mapwrap" class="panel${fr?' frost':jg?' jungle':''}" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${fr?'#2a3a5a':jg?'#2a4a2a':'#4a2636'}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${lastDone>=0?`<polyline points="${pts.slice(0,lastDone+2).join(' ')}" fill="none" stroke="${fr?'#9fdcff':jg?'#8ad13a':'#e6ae42'}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:''}</svg>
-${idx.map((i,k)=>{const s=STAGES[i],sv=save.stages[i],lk=!unlocked(i),last=s.w[s.w.length-1],ico=s.boss||s.mini?last[last.length-1]:s.w[0][0];const icon=lk?LOCK:`<img src="${sprURL(ico)}" alt=""${FOES[ico].is?` style="width:${FOES[ico].is*100}%;height:${FOES[ico].is*100}%"`:''}>`;
+${idx.map((i,k)=>{const s=STAGES[i],sv=save.stages[i],lk=!unlocked(save,i),last=s.w[s.w.length-1],ico=s.boss||s.mini?last[last.length-1]:s.w[0][0];const icon=lk?LOCK:`<img src="${sprURL(ico)}" alt=""${FOES[ico].is?` style="width:${FOES[ico].is*100}%;height:${FOES[ico].is*100}%"`:''}>`;
 return `<button class="node${s.boss||s.mini?' boss':''}${lk?' lock':''}${sv.c?' done':''}${i===next?' next':''}" data-i="${i}" style="left:${s.x}%;top:${y(k)}px" aria-label="Stage ${k+1}, ${s.n}${lk?', locked':`, ${sv.s} stars`}"${lk?' aria-disabled="true"':''}>${i===next?'<span class="halo"></span>':''}<span class="disc">${icon}</span><span class="lbl">${k+1}. ${s.n}</span><span class="stars">${[0,1,2].map(q=>star(q<sv.s)).join('')}</span></button>`;}).join('')}</div>`;
   if(keep){mainEl.scrollTop=prevTop;return;}
   const tgt=mainEl.querySelector('.node.next')||mainEl.querySelector('.node');
@@ -456,16 +456,16 @@ function teamSummary(team,keys){
   }
   return `<div class="tcov">${[0,1,2,3,4].map(e=>`<span class="${cov[e]?'':'off'}" aria-label="${cov[e]} ${NAME[e]}"><i style="background:${COL[e]}"></i>${cov[e]}</span>`).join('')}<span class="troles">${['Damage','Healer','Control','Support'].filter(r=>roles[r]).map(r=>`${roles[r]} ${r}`).join(' · ')||'Pick 5 heroes'}</span></div>${tips.slice(0,3).map(([c,t])=>`<p class="${c}">${t}</p>`).join('')}`;
 }
-function goalFoes(){
+function goalFoes(save){
   for(let c=0;c<CHAPTERS.length;c++){
-    const C=CHAPTERS[c];if(!chUnlocked(c))break;
+    const C=CHAPTERS[c];if(!chUnlocked(save,c))break;
     if(save.stages.slice(C.a,C.b).some(x=>!x.c))return {name:C.n,keys:STAGES.slice(C.a,C.b).flatMap(s=>s.w.flat().flatMap(f=>FOES[f].boss?[f,f,f]:[f]))};
   }
   return {name:'the Endless Tower',keys:[...TPOOL,'wyrm','wyrm','lich','lich']};
 }
 function advise(){
-  const cand=HEROES.map((_,i)=>i).filter(i=>!own(i));if(!cand.length)return null;
-  const g=goalFoes(),els=g.keys.map(k=>FOES[k].e),have=new Set(HEROES.map((_,i)=>i).filter(own).map(role));
+  const cand=HEROES.map((_,i)=>i).filter(i=>!own(save,i));if(!cand.length)return null;
+  const g=goalFoes(save),els=g.keys.map(k=>FOES[k].e),have=new Set(HEROES.map((_,i)=>i).filter(i=>own(save,i)).map(role));
   const sc=i=>(HEROES[i].atk+HEROES[i].hp*.12)*avgAdv(i,els)/avgHurt(i,els)*(have.has(role(i))?1:1.35);
   const i=cand.sort((a,b)=>sc(b)-sc(a))[0],H=HEROES[i],r=[];
   if(avgAdv(i,els)>=1.1){const beat=[...new Set(els)].filter(e=>adv(H.e,e)>1).map(e=>NAME[e]);r.push(`strong against the ${names(beat)} enemies in ${g.name}`);}
@@ -477,10 +477,10 @@ function advise(){
 /* ---------- pre-battle card with team picker ---------- */
 let pickT=[],pickCfg=null;
 function cfgFoes(cfg){return cfg.mode==='tower'?towerFoes(cfg.floor):STAGES[cfg.stage].w.flat();}
-function suggest(keys){
+function suggest(save,keys){
   const els=keys.map(k=>FOES[k].e),avg=f=>els.reduce((s,e)=>s+f(e),0)/els.length;
-  const base=i=>heroAtk(i)*avg(e=>adv(HEROES[i].e,e))/avg(e=>adv(e,HEROES[i].e))+heroHp(i)*.12;
-  const left=HEROES.map((_,i)=>i).filter(own),out=[],used=[0,0,0,0,0];
+  const base=i=>heroAtk(save,i)*avg(e=>adv(HEROES[i].e,e))/avg(e=>adv(e,HEROES[i].e))+heroHp(save,i)*.12;
+  const left=HEROES.map((_,i)=>i).filter(i=>own(save,i)),out=[],used=[0,0,0,0,0];
   while(out.length<5&&left.length){
     let b=0;const sc=i=>base(i)*(used[HEROES[i].e]?.7:1);
     for(let k=1;k<left.length;k++)if(sc(left[k])>sc(left[b]))b=k;
@@ -489,7 +489,7 @@ function suggest(keys){
   return out;
 }
 function pickHTML(){
-  const ids=HEROES.map((_,i)=>i).filter(own);
+  const ids=HEROES.map((_,i)=>i).filter(i=>own(save,i));
   return `<div class="pick"><div class="pickh"><b>Choose 5 heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${ids.map(i=>`<button class="ph" data-h="${i}" type="button" aria-pressed="false" aria-label="${HEROES[i].n}, ${NAME[HEROES[i].e]}, ${role(i)}">${heroSVG(i,save.heroes[i].ev)}<i style="background:${COL[HEROES[i].e]}"></i><span class="no"></span>${HEROES[i].n}</button>`).join('')}</div><div class="tsum" id="tsum"></div>${ids.length<NH?'<p class="note" style="margin-top:6px">Recruit more heroes with shards on the Heroes screen.</p>':''}</div>`;
 }
 function updPick(){
@@ -500,8 +500,8 @@ function updPick(){
 }
 function preCard(cfg){
   pickCfg=cfg;
-  pickT=save.team.filter(own).slice(0,5);
-  for(let i=0;pickT.length<5&&i<NH;i++)if(own(i)&&!pickT.includes(i))pickT.push(i);
+  pickT=save.team.filter(i=>own(save,i)).slice(0,5);
+  for(let i=0;pickT.length<5&&i<NH;i++)if(own(save,i)&&!pickT.includes(i))pickT.push(i);
   const foes=[...new Set(cfgFoes(cfg))];
   let head;
   if(cfg.mode==='stage'){
@@ -529,33 +529,33 @@ function preCard(cfg){
 $('card').addEventListener('click',e=>{
   const b=e.target.closest('.ph');
   if(b){const i=+b.dataset.h,k=pickT.indexOf(i);if(k>=0)pickT.splice(k,1);else if(pickT.length<5)pickT.push(i);updPick();return;}
-  if(e.target.closest('#psug')&&pickCfg){pickT=suggest(cfgFoes(pickCfg));updPick();}
+  if(e.target.closest('#psug')&&pickCfg){pickT=suggest(save,cfgFoes(pickCfg));updPick();}
 });
 
 /* ---------- heroes screen ---------- */
 function allBtn(){
-  const p=planAll();
+  const p=planAll(save);
   if(p.n)return `<div class="allbox panel"><button class="btn" id="upall">Level up all · +${p.n} level${p.n>1?'s':''} · ${COIN}${p.spent}</button><div class="need">Spreads your gold over your team first, then your other heroes, lowest level first. Evolutions stay manual.</div></div>`;
-  const left=save.heroes.some((h,i)=>own(i)&&h.lv<maxLv(i));
+  const left=save.heroes.some((h,i)=>own(save,i)&&h.lv<maxLv(save,i));
   return `<div class="allbox panel"><button class="btn" disabled>Level up all</button><div class="need">${left?'Not enough gold for another level yet.':'Every hero is at max level. Evolve them to go further.'}</div></div>`;
 }
 function renderHeroes(){
-  const n=HEROES.filter((_,i)=>own(i)).length,ad=advise();
+  const n=HEROES.filter((_,i)=>own(save,i)).length,ad=advise();
   let adv1='';
   if(ad){const H=HEROES[ad.i],ok=save.shards>=H.cost;adv1=`<div class="advp panel">${heroSVG(ad.i,0)}<div><h3>RECRUIT ADVICE</h3><p>${ad.why}</p><div class="need">${ok?`You have enough shards: recruit ${H.n} below for ${H.cost}.`:`${H.cost-save.shards} more shards to go. Shards come from first clears, 3-star clears and tower milestones.`}</div></div></div>`;}
   mainEl.innerHTML=`<div class="hhead"><h2>Heroes · ${n} of ${NH}</h2>Level up with gold. At level 10, evolve a hero with ${EVO_SHARDS} shards and ${EVO_GOLD} gold into their Ultimate form: stronger stats, a stronger special and 10 more levels. Recruit new heroes with shards won in battle.</div>${adv1}${allBtn()}`+
   HEROES.map((h,i)=>{
-    const sv=save.heroes[i],mx=maxLv(i);
+    const sv=save.heroes[i],mx=maxLv(save,i);
     if(!sv.own){
       const ok=save.shards>=h.cost;
       const rec=ad&&ad.i===i;
       return `<div class="hc panel lockd${rec?' rec':''}">${heroSVG(i,0)}<div><h3>${h.n}${rec?'<span class="recb">RECOMMENDED</span>':'<span class="lk">NOT RECRUITED</span>'}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)}</div><div class="stats"><span>Attack ${h.atk}</span><span>Health ${h.hp}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i,0)}</div><button class="btn" data-rec="${i}"${ok?'':' disabled'}>Recruit · ${SHARD}${h.cost}</button>${ok?'':`<div class="need">Need ${h.cost-save.shards} more shards</div>`}</div></div>`;
     }
     let act='';
-    if(sv.lv<mx){const c=upCost(sv.lv),pm=planOne(i);act=`<button class="btn" data-up="${i}"${save.gold<c?' disabled':''}>Level up · ${COIN}${c}</button>${pm.n>=2?`<button class="btn alt mx" data-max="${i}">Max · +${pm.n} levels · ${COIN}${pm.c}</button>`:''}${save.gold<c?`<div class="need">Need ${c-save.gold} more gold</div>`:''}`;}
+    if(sv.lv<mx){const c=upCost(sv.lv),pm=planOne(save,i);act=`<button class="btn" data-up="${i}"${save.gold<c?' disabled':''}>Level up · ${COIN}${c}</button>${pm.n>=2?`<button class="btn alt mx" data-max="${i}">Max · +${pm.n} levels · ${COIN}${pm.c}</button>`:''}${save.gold<c?`<div class="need">Need ${c-save.gold} more gold</div>`:''}`;}
     else if(!sv.ev){const ok=save.gold>=EVO_GOLD&&save.shards>=EVO_SHARDS;act=`<button class="btn" data-evo="${i}"${ok?'':' disabled'}>Evolve · ${SHARD}${EVO_SHARDS} + ${COIN}${EVO_GOLD}</button>${ok?'':`<div class="need">Need ${[save.shards<EVO_SHARDS?`${EVO_SHARDS-save.shards} more shards`:'',save.gold<EVO_GOLD?`${EVO_GOLD-save.gold} more gold`:''].filter(Boolean).join(' and ')}</div>`}`;}
     else act='<button class="btn" disabled>Max level</button>';
-    return `<div class="hc panel${sv.ev?' ev':''}">${heroSVG(i,sv.ev)}<div><h3>${h.n}${sv.ev?'<span class="badge">ULTIMATE</span>':''}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)} · Level ${sv.lv} of ${mx}${save.team.includes(i)?' · In team':''}</div><div class="stats"><span>Attack ${heroAtk(i)}</span><span>Health ${heroHp(i)}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i,sv.ev)}${!sv.ev?` (Ultimate: ${spDesc(i,1).replace(/^./,c=>c.toLowerCase())})`:''}</div>${act}</div></div>`;
+    return `<div class="hc panel${sv.ev?' ev':''}">${heroSVG(i,sv.ev)}<div><h3>${h.n}${sv.ev?'<span class="badge">ULTIMATE</span>':''}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)} · Level ${sv.lv} of ${mx}${save.team.includes(i)?' · In team':''}</div><div class="stats"><span>Attack ${heroAtk(save,i)}</span><span>Health ${heroHp(save,i)}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i,sv.ev)}${!sv.ev?` (Ultimate: ${spDesc(i,1).replace(/^./,c=>c.toLowerCase())})`:''}</div>${act}</div></div>`;
   }).join('');
 }
 
@@ -574,7 +574,7 @@ function startTower(n){save.tower.runs=(save.tower.runs|0)+1;persist();startBatt
 const TOWERART=`<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="232" cy="30" r="14" fill="#f0e0ff" opacity=".85"/><circle cx="232" cy="30" r="24" fill="#c890ff" opacity=".15"/>${[[40,8],[80,22],[120,12],[200,16],[262,60],[24,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1" fill="#fff" opacity=".7"/>`).join('')}<path d="M0 120 L0 96 Q60 80 110 94 L190 94 Q240 82 300 98 L300 120Z" fill="#1a0c22"/><path d="M128 120 L132 40 L126 40 L150 8 L174 40 L168 40 L172 120Z" fill="#0c0612"/><path d="M137 46 L163 46 M136 64 L164 64 M135 82 L165 82 M134 100 L166 100" stroke="#3a2050" stroke-width="1.4"/>${[[150,30],[145,56],[155,74],[147,92],[153,110]].map(([x,y])=>`<rect x="${x-2}" y="${y-3}" width="4" height="6" rx="1" fill="#ffd9a0"/>`).join('')}<path d="M150 8 L150 0" stroke="#c890ff" stroke-width="1.4"/></svg>`;
 function renderTower(){
   const t=save.tower;
-  if(!towerOpen()){
+  if(!towerOpen(save)){
     mainEl.innerHTML=`<div class="hhead"><h2>Endless Tower</h2>Floors that never end, each one stronger than the last.</div><div class="tw panel"><div class="tart">${TOWERART}</div><h3>Locked</h3><p>Defeat the Ashen Wyrm at the end of Chapter 1 to open the tower.</p></div>`;
     return;
   }
@@ -589,7 +589,7 @@ function renderTower(){
 
 mainEl.addEventListener('click',e=>{
   const n=e.target.closest('.node');
-  if(n){const i=+n.dataset.i;if(unlocked(i))preCard({mode:'stage',stage:i});return;}
+  if(n){const i=+n.dataset.i;if(unlocked(save,i))preCard({mode:'stage',stage:i});return;}
   const ct=e.target.closest('[data-ch]');
   if(ct){if(!ct.disabled){save.ch=+ct.dataset.ch;renderMap(false);}return;}
   if(e.target.closest('[data-auto]')){save.tower.auto=save.tower.auto?0:1;persist();renderTower();return;}
@@ -597,7 +597,7 @@ mainEl.addEventListener('click',e=>{
   if(tf){preCard({mode:'tower',floor:+tf.dataset.f});return;}
   if(e.target.closest('#help')){intro();return;}
   if(e.target.closest('#upall')){
-    const p=planAll();if(!p.n)return;
+    const p=planAll(save);if(!p.n)return;
     save.gold-=p.spent;p.lv.forEach((l,i)=>save.heroes[i].lv=l);persist();show('heroes');
     card(`<h2>Team upgraded</h2><div class="roster">${HEROES.map((h,i)=>p.gains[i]?`<div>${heroSVG(i,save.heroes[i].ev)}<span><b>${h.n}</b> +${p.gains[i]} level${p.gains[i]>1?'s':''} · now level ${save.heroes[i].lv}</span></div>`:'').join('')}</div><p>Spent ${p.spent} gold. ${save.gold} gold left.</p><button class="btn" id="ok">Nice</button>`);$('ok').onclick=hideOv;
     return;
@@ -605,16 +605,16 @@ mainEl.addEventListener('click',e=>{
   const rc=e.target.closest('[data-rec]');
   if(rc&&!rc.disabled){
     const i=+rc.dataset.rec,h=HEROES[i];
-    if(!own(i)&&save.shards>=h.cost){
+    if(!own(save,i)&&save.shards>=h.cost){
       save.shards-=h.cost;save.heroes[i].own=1;persist();show('heroes');
       card(`<h2>${h.n} joins you</h2><div class="preview"><div style="width:130px;height:130px">${heroSVG(i,0)}</div></div><p>${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span></p><p>${h.sp}: ${spDesc(i,0)}.</p><p class="note">Pick ${h.n} in your team before your next battle.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;
     }
     return;
   }
   const mx=e.target.closest('[data-max]');
-  if(mx&&!mx.disabled){const i=+mx.dataset.max,pm=planOne(i);if(own(i)&&pm.n){save.gold-=pm.c;save.heroes[i].lv=pm.lv;persist();show('heroes');}return;}
+  if(mx&&!mx.disabled){const i=+mx.dataset.max,pm=planOne(save,i);if(own(save,i)&&pm.n){save.gold-=pm.c;save.heroes[i].lv=pm.lv;persist();show('heroes');}return;}
   const up=e.target.closest('[data-up]');
-  if(up&&!up.disabled){const i=+up.dataset.up,sv=save.heroes[i],c=upCost(sv.lv);if(save.gold>=c&&sv.lv<maxLv(i)){save.gold-=c;sv.lv++;persist();show('heroes');}return;}
+  if(up&&!up.disabled){const i=+up.dataset.up,sv=save.heroes[i],c=upCost(sv.lv);if(save.gold>=c&&sv.lv<maxLv(save,i)){save.gold-=c;sv.lv++;persist();show('heroes');}return;}
   const ev=e.target.closest('[data-evo]');
   if(ev&&!ev.disabled){const i=+ev.dataset.evo,sv=save.heroes[i];if(sv.lv>=10&&!sv.ev&&save.gold>=EVO_GOLD&&save.shards>=EVO_SHARDS){save.gold-=EVO_GOLD;save.shards-=EVO_SHARDS;sv.ev=1;persist();show('heroes');card(`<h2>${HEROES[i].n}</h2><div class="preview"><div style="width:130px;height:130px">${heroSVG(i,1)}</div></div><p>Ultimate form unlocked. ${HEROES[i].sp} now: ${spDesc(i,1)}.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;}}
 });
@@ -624,10 +624,10 @@ function curHint(kind){
   if(kind==='gold'){
     card(`<h2>Gold</h2><p>You have ${COIN}${save.gold}</p><ul><li><b>Win stages.</b> A first clear pays double.</li><li><b>Replay cleared stages.</b> Later stages pay more${best>=0?`: ${STAGES[best].n} pays ${stageGold(best)} gold`:''}.</li><li><b>Endless Tower.</b> Every 5th floor pays 60 gold × the floor number, every time you reach it.</li></ul><p class="note">Spend gold on the Heroes screen: Level up, Max, Level up all, and evolving (${EVO_GOLD} gold).</p><button class="btn" id="ok">Got it</button>`);
   }else{
-    const firsts=STAGES.map((_,i)=>i).filter(i=>unlocked(i)&&!save.stages[i].c),stars=cleared.filter(i=>save.stages[i].s<3),t=save.tower,nf=(Math.floor(t.ms/5)+1)*5,wait=[];
+    const firsts=STAGES.map((_,i)=>i).filter(i=>unlocked(save,i)&&!save.stages[i].c),stars=cleared.filter(i=>save.stages[i].s<3),t=save.tower,nf=(Math.floor(t.ms/5)+1)*5,wait=[];
     if(firsts.length)wait.push(`<li><b>${firsts.reduce((a,i)=>a+stageShards(i),0)}</b> for the first clear of ${names(firsts.slice(0,3).map(i=>STAGES[i].n))}${firsts.length>3?' and more':''}</li>`);
     if(stars.length)wait.push(`<li><b>${stars.length}</b> for 3 stars on ${names(stars.slice(0,3).map(i=>STAGES[i].n))}${stars.length>3?` and ${stars.length-3} more`:''}</li>`);
-    if(towerOpen())wait.push(`<li><b>${msShards(nf)}</b> for reaching tower floor ${nf}</li>`);
+    if(towerOpen(save))wait.push(`<li><b>${msShards(nf)}</b> for reaching tower floor ${nf}</li>`);
     card(`<h2>Shards</h2><p>You have ${SHARD}${save.shards}</p><ul><li><b>First clears</b> of stages: 1 in Chapter 1, 2 in Chapter 2, more for bosses.</li><li><b>3 stars</b> (finish with 60% health or more): +1 the first time.</li><li><b>Treasure chests:</b> every win opens one. It often holds a shard, and you're guaranteed one after 5 wins without.</li><li><b>Endless Tower:</b> every 5th floor, the first time you reach it, plus a chest every time.</li></ul>${wait.length?`<p><b>Waiting for you:</b></p><ul>${wait.join('')}</ul>`:''}<p class="note">Spend shards on the Heroes screen: recruiting heroes and evolving (${EVO_SHARDS} shards).</p><button class="btn" id="ok">Got it</button>`);
   }
   $('ok').onclick=hideOv;
@@ -660,13 +660,13 @@ function hasMove(b,ice){
   }
   return false;
 }
-function newBoard(){
+function newBoard(random){
   let b;
   do{
     b=[];
     for(let i=0;i<ROWS*COLS;i++){
       const r=i/COLS|0,c=i%COLS;let t;
-      do{t=rnd(5);}while((c>=2&&b[i-1]===t&&b[i-2]===t)||(r>=2&&b[i-COLS]===t&&b[i-2*COLS]===t));
+      do{t=random()*5|0;}while((c>=2&&b[i-1]===t&&b[i-2]===t)||(r>=2&&b[i-COLS]===t&&b[i-2*COLS]===t));
       b.push(t);
     }
   }while(!hasMove(b));
@@ -994,7 +994,7 @@ async function afterPlayer(){
 }
 async function shuffle(){
   infoEl.textContent='No moves left, shuffling';
-  S.board=newBoard();S.ice.fill(0);S.pw.fill(0);S.vine.fill(0);
+  S.board=newBoard(Math.random);S.ice.fill(0);S.pw.fill(0);S.vine.fill(0);
   gemEl.forEach(d=>d&&d.classList.add('pop'));await sleep(250);
   buildGems();await sleep(200);
 }
@@ -1182,28 +1182,28 @@ function hideOv(){$('ov').hidden=true;}
 function closeAndResume(){hideOv();if(S.phase==='player')startTimer();}
 const CHEST_SVG='<svg viewBox="0 0 46 40" aria-hidden="true"><path d="M4 18 H42 V36 Q42 38 40 38 H6 Q4 38 4 36Z" fill="#8a4a1c" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 Q4 4 23 4 Q42 4 42 18Z" fill="#b0642a" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 H42 M13 5 V38 M33 5 V38" stroke="#ffcf6b" stroke-width="2.4"/><rect x="19" y="15" width="8" height="9" rx="1.5" fill="#ffcf6b" stroke="#6a3e0a"/><path d="M9 10 Q14 7 18 8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>';
 /* Treasure chest: usually bonus gold, sometimes shards. Bad-luck protection: a shard is guaranteed after 5 wins without one. */
-function rollChest(stars,goldBase){
-  const c=save.chest;
+function rollChest(chest,stars,goldBase,random){
   const p=.2+.05*Math.max(0,stars-1);let sh=0,gold=0,lucky=false;
-  if(c.dry>=5||Math.random()<p){lucky=c.dry>=5;sh=Math.random()<.12?2:1;c.dry=0;}
-  else{c.dry++;gold=Math.round(goldBase*(.2+Math.random()*.3));}
+  if(chest.dry>=5||random()<p){lucky=chest.dry>=5;sh=random()<.12?2:1;chest.dry=0;}
+  else{chest.dry++;gold=Math.round(goldBase*(.2+random()*.3));}
   return {sh,gold,lucky};
 }
 const chestHTML=ch=>`<div class="chest">${CHEST_SVG}<div>${ch.sh?`${SHARD}+${ch.sh} shard${ch.sh>1?'s':''}`:`${COIN}+${ch.gold}`}<small>Treasure chest${ch.lucky?' · lucky streak':''}</small></div></div>`;
-function reward(stars){
-  const i=S.stage,sv=save.stages[i],first=sv.c===0;
+function reward(save,i,stars,random){
+  const sv=save.stages[i],first=sv.c===0;
   let gold=stageGold(i)*(first?2:1),shards=0;
   if(first)shards+=stageShards(i);
   if(stars===3&&sv.s<3)shards++;
-  const chest=rollChest(stars,stageGold(i));
+  const chest=rollChest(save.chest,stars,stageGold(i),random);
   sv.c++;sv.s=Math.max(sv.s,stars);
-  save.gold+=gold+chest.gold;save.shards+=shards+chest.sh;persist();
+  save.gold+=gold+chest.gold;save.shards+=shards+chest.sh;
   return {gold,shards,first,chest};
 }
 function victory(){
   S.phase='over';stopTimer();
   if(S.mode==='tower')return towerWin();
-  const pct=S.hp/S.maxHp,stars=pct>=.6?3:pct>=.3?2:1,r=reward(stars),i=S.stage,s=STAGES[i],c=s.ch|0;
+  const pct=S.hp/S.maxHp,stars=pct>=.6?3:pct>=.3?2:1,i=S.stage,r=reward(save,i,stars,Math.random),s=STAGES[i],c=s.ch|0;
+  persist();
   let extra='';
   if(r.first&&s.boss)extra=c+1<CHAPTERS.length?`<p><b style="color:#bfe8ff">Chapter ${c+2} unlocked: ${CHAPTERS[c+1].n}.</b>${c===0?' The Endless Tower is open too.':''}</p>`:'<p>Chapter cleared! Replay any stage for more gold and shards.</p>';
   else if(r.first&&i+1<CHAPTERS[c].b)extra=`<p>Next stage unlocked: ${STAGES[i+1].n}</p>`;
@@ -1218,7 +1218,7 @@ function towerWin(){
   const n=S.floor,t=save.tower,ms=n%5===0;let gold=0,shards=0,rec=false;
   if(n>t.best){t.best=n;rec=true;}
   let chest=null;
-  if(ms){gold=msGold(n);if(n>t.ms){shards=msShards(n);t.ms=n;}chest=rollChest(3,msGold(n)/2);}
+  if(ms){gold=msGold(n);if(n>t.ms){shards=msShards(n);t.ms=n;}chest=rollChest(save.chest,3,msGold(n)/2,Math.random);}
   save.gold+=gold+(chest?chest.gold:0);save.shards+=shards+(chest?chest.sh:0);persist();
   const hpFrac=Math.min(1,S.hp/S.maxHp+.25),ch=S.ch.slice(),nx=n+1,nm=Math.ceil(nx/5)*5,carry={board:S.board.slice(),pw:S.pw.slice(),fever:{m:S.fever.m,t:S.fever.t}};
   const go=()=>{clearTimeout(climbT);climbT=0;climbGo=null;$('clr').hidden=true;hideOv();startBattle(towerCfg(nx,hpFrac,ch,carry));};
@@ -1254,7 +1254,7 @@ function defeat(){
   $('heroes').onclick=()=>{hideOv();show('heroes');};
 }
 function intro(){
-  const ids=HEROES.map((_,i)=>i).filter(own);
+  const ids=HEROES.map((_,i)=>i).filter(i=>own(save,i));
   card(`<h2>Emberfall</h2><p>The Ashen Wyrm has woken. Climb the Ashen Vale with your heroes.</p>
 <ul><li>Swipe a gem onto any neighbor, diagonals included, to make a line of 3 or more.</li><li>Each color powers the heroes of that color. Chains and combos hit harder.</li><li>Light gems also heal your team.</li><li>Tap an enemy to target it. Tap a glowing hero to use their special.</li><li>You have 10 seconds per move.</li><li>Some enemies freeze gems: frozen gems can't move, but still shatter in a match. Rooted gems break free when you match next to them.</li><li>Big combos pay off: ×4 Surge charges every special, ×6 gives a bonus move, ×8 sends a Shockwave.</li><li>Match 4 for a line gem, 5 for a prism. Combos also fill the Fever meter: ×1.5 damage for 2 moves.</li><li>Pick 5 heroes before each battle. Recruit more with shards.</li><li>Win gold and shards, then level up and evolve your heroes.</li></ul>
 <div class="roster">${ids.map(i=>`<div>${heroSVG(i,save.heroes[i].ev)}<span><b>${HEROES[i].n}</b>, ${NAME[HEROES[i].e]}. ${HEROES[i].sp}: ${spDesc(i,save.heroes[i].ev)}</span></div>`).join('')}</div>
@@ -1263,9 +1263,9 @@ ${elemChart()}
   $('go').onclick=()=>{hideOv();if(!save.seen){save.seen=1;persist();}};
 }
 function startBattle(cfg){
-  const team=save.team.slice(),atk=team.map(heroAtk),max=team.reduce((s,h)=>s+heroHp(h),0);
+  const team=save.team.slice(),atk=team.map(h=>heroAtk(save,h)),max=team.reduce((s,h)=>s+heroHp(save,h),0);
   S={mode:cfg.mode,stage:cfg.stage??-1,floor:cfg.floor||0,name:cfg.name,waves:cfg.waves,m:cfg.m,bg:cfg.bg||0,team,
-     board:newBoard(),ice:Array(ROWS*COLS).fill(0),vine:Array(ROWS*COLS).fill(0),poison:{d:0,t:0},pw:Array(ROWS*COLS).fill(0),fever:{m:0,t:0,fresh:0},bonus:0,wave:0,maxHp:max,hp:max,atk,ev:team.map(h=>save.heroes[h].ev),foes:[],ch:[0,0,0,0,0],tgt:0,turns:0,best:0,phase:'idle',buf:{rally:0,rm:1,aegis:0,ap:0},frzMsg:0};
+     board:newBoard(Math.random),ice:Array(ROWS*COLS).fill(0),vine:Array(ROWS*COLS).fill(0),poison:{d:0,t:0},pw:Array(ROWS*COLS).fill(0),fever:{m:0,t:0,fresh:0},bonus:0,wave:0,maxHp:max,hp:max,atk,ev:team.map(h=>save.heroes[h].ev),foes:[],ch:[0,0,0,0,0],tgt:0,turns:0,best:0,phase:'idle',buf:{rally:0,rm:1,aegis:0,ap:0},frzMsg:0};
   if(cfg.hpFrac!=null)S.hp=Math.max(1,Math.round(max*cfg.hpFrac));
   if(cfg.ch)S.ch=cfg.ch.slice();
   const cy=cfg.carry;
@@ -1283,11 +1283,11 @@ function warm(){
   for(let t=0;t<5;t++)warmURL(`art/gem${t}.webp`);warmURL('art/bg.jpg');
   const C=CHAPTERS[save.ch]||CHAPTERS[0],now=new Set(STAGES.slice(C.a,C.b).flatMap(s=>s.w.flat()));
   now.forEach(k=>warmURL(sprURL(k)));
-  HEROES.forEach((_,i)=>{if(own(i))warmHero(i);});
+  HEROES.forEach((_,i)=>{if(own(save,i))warmHero(i);});
   setTimeout(()=>{
     Object.keys(SPR).forEach(k=>{if(!now.has(k))warmURL(sprURL(k));});
-    HEROES.forEach((_,i)=>{if(!own(i)){heroSVG(i,0);warmURL(ART.get('h'+i));}});
-    if(towerOpen()){makeBg(1);makeBg(2);}if(chUnlocked(2))makeBg(3);
+    HEROES.forEach((_,i)=>{if(!own(save,i)){heroSVG(i,0);warmURL(ART.get('h'+i));}});
+    if(towerOpen(save)){makeBg(1);makeBg(2);}if(chUnlocked(save,2))makeBg(3);
   },1500);
 }
 function start(){
