@@ -16,7 +16,11 @@ const NOTES = {
 };
 /* Made here and not written in index.html: for ten minutes after a deploy a browser can hold the old page
    beside the new scripts, and a script must not count on an element only the new page has. */
-const noteEl = Object.assign(document.createElement('div'), { id: 'appnote', className: 'appnote', hidden: true });
+const noteEl = Object.assign(document.createElement('div'), {
+  id: 'appnote',
+  className: 'appnote panel',
+  hidden: true,
+});
 let heldInstallPrompt = null;
 let isOfferAnswered = false;
 let isNewVersionReady = false;
@@ -36,12 +40,15 @@ const installFacts = () => ({
   isIosSafari: isIosSafari(navigator),
 });
 
-const buttonHTML = ([tap, label]) => `<button type="button" class="appnote-btn" data-note="${tap}">${label}</button>`;
+/* Brass for the thing to do, iron for turning it down: the theme's two plates (css/game.css). */
+const PLATES = { reload: 'btn', install: 'btn', dismiss: 'btn alt' };
+const buttonHTML = ([tap, label]) =>
+  `<button type="button" class="${PLATES[tap]}" data-note="${tap}">${label}</button>`;
 function drawNote() {
   const note = NOTES[isNewVersionReady ? 'reload' : installOffer(installFacts())];
   noteEl.hidden = !note;
   noteEl.innerHTML = note
-    ? `<span class="appnote-text">${note.text}</span>${Object.entries(note.buttons).map(buttonHTML).join('')}`
+    ? `<span class="appnote-text">${note.text}</span><span class="appnote-plates">${Object.entries(note.buttons).map(buttonHTML).join('')}</span>`
     : '';
 }
 

@@ -23,9 +23,8 @@ When a new version is released while the game is open, a note on the map says so
 
 ## Files
 
-- `index.html`: the page's markup; it loads `css/game.css`, `css/app.css` and `js/main.js`
+- `index.html`: the page's markup; it loads `css/game.css` and `js/main.js`
 - `css/game.css`: every style but the battle's effects, which are in `css/fx.css` (loaded by `js/ui/fx.js`, with the layer it plays them on). It opens with the interface's theme, an old treasure chest (oak panels in a thin metal frame with painted corner brackets, brass and iron plates, bars cut into metal, pictures set in a medallion), as a short list of tokens and components; the rest of the file places them, one screen after another, and ends with the rules an older battle view still reads
-- `css/app.css`: the style of the one note that offers to install the game or to reload it
 - `manifest.webmanifest`: what a browser reads to install the game (name, icons, colours, the address it opens)
 - `sw.js`: the service worker that lets the game open with no network (see "The service worker" below)
 - `js/`: the game, as ES modules the browser loads directly (there is no build step). Listed from the bottom up: each one imports only from those above it:
