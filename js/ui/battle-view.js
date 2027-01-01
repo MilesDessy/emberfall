@@ -1,10 +1,10 @@
-import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, POWER, ROWS, TUNING, asPct } from '../data.js';
+import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, POWER, ROWS, TIER, TUNING, asPct } from '../data.js';
 import { adv, beatBy, foeMoveKey, spDesc } from '../rules.js';
 import { persist, save } from '../save.js';
 import { foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
 import { $ } from './dom.js';
-import { playEffect, playMotion } from './fx.js';
+import { playEffect, playMotion, showNumber } from './fx.js';
 import { setSpeed, wait } from './pace.js';
 
 const boardEl = $('board'),
@@ -13,17 +13,15 @@ const boardEl = $('board'),
   teamEl = $('team'),
   infoEl = $('info'),
   timerEl = $('timer');
-const POWER_GEM_BLAST_MS = 120;
+/* How long the player is given to read what a blow did, once it has landed. */
+const HIT_READ_MS = 70,
+  MOVE_READ_MS = 260,
+  POWER_GEM_BLAST_MS = 120;
 const DEFAULT_INFO = 'Swipe gems to match 3 or more',
   STICKY = { sticky: true },
   TITLE_COLOUR = '#ffcf6b',
   HEAL_COLOUR = '#7dffaa';
 
-async function lunge(el, ms) {
-  el.classList.add('atk');
-  await wait(ms);
-  el.classList.remove('atk');
-}
 function replay(el, className) {
   el.classList.remove(className);
   /* Reading the size makes the browser forget the animation, so that adding the class starts it again. */
@@ -279,20 +277,8 @@ function updBuffs() {
   lastBuffs = html;
   $('buffs').innerHTML = html;
 }
+const figureOf = (foeIndex) => foesEl.children[foeIndex].querySelector('.spr img');
 const portraitOf = (slot) => teamEl.children[slot].querySelector('.ring');
-function float(parent, text, colour, caption) {
-  const number = document.createElement('div');
-  number.className = 'fl';
-  number.style.color = colour;
-  number.textContent = text;
-  if (caption) {
-    const small = document.createElement('small');
-    small.textContent = caption;
-    number.appendChild(small);
-  }
-  parent.appendChild(number);
-  setTimeout(() => number.remove(), 950);
-}
 function banner(text, colour) {
   const el = $('banner');
   el.textContent = text;
@@ -303,22 +289,35 @@ function hitCaption(hit) {
   if (hit.isStrong) return 'STRONG';
   return hit.isWeak ? 'WEAK' : '';
 }
+/* What a blow does to the foe it lands on: the number pops, the foe flinches, and a foe it killed dissolves. */
+function foeStruck({ foeIndex, damage, isStrong, isKilled }, colour, caption) {
+  const figure = figureOf(foeIndex);
+  showNumber(figure, { text: damage, colour, caption, isBig: isStrong });
+  if (isKilled) playEffect('kill', { target: figure });
+  playMotion(figure, isKilled ? 'dissolve' : isStrong ? 'bigRecoil' : 'recoil');
+}
 function showFoeHits(hits) {
-  for (const hit of hits) float(foesEl.children[hit.foeIndex], hit.damage, COL[hit.element], hitCaption(hit));
+  for (const hit of hits) foeStruck(hit, COL[hit.element], hitCaption(hit));
   updFoes();
 }
 function showFoeHeals(heals, caption) {
-  for (const { foeIndex, amount } of heals) float(foesEl.children[foeIndex], '+' + amount, HEAL_COLOUR, caption);
+  const healed = heals.filter((heal) => heal.amount > 0);
+  if (!healed.length) return;
+  playEffect('foeHeal', { target: healed.map((heal) => figureOf(heal.foeIndex)) });
+  for (const { foeIndex, amount } of healed)
+    showNumber(figureOf(foeIndex), { text: '+' + amount, colour: HEAL_COLOUR, caption });
 }
 function showTeamHealed({ amount }) {
-  float(document.querySelector('.hpwrap'), '+' + amount, HEAL_COLOUR);
+  playEffect('teamHeal', { target: teamEl });
+  showNumber(teamEl, { text: '+' + amount, colour: HEAL_COLOUR });
   updHp();
 }
 function showTeamHurt({ damage, isShielded }) {
   const hurtEl = $('hurt');
   updHp();
-  float(document.querySelector('.hpwrap'), '-' + damage, '#ff6a7a', isShielded ? 'AEGIS' : '');
-  replay($('app'), 'shake');
+  showNumber(teamEl, { text: '-' + damage, colour: '#ff6a7a', caption: isShielded ? 'AEGIS' : '' });
+  if (isShielded) playEffect('aegisBlock', { target: teamEl });
+  playMotion(teamEl, 'shake');
   hurtEl.classList.add('on');
   setTimeout(() => hurtEl.classList.remove('on'), 60);
 }
@@ -349,14 +348,17 @@ function buildAll() {
 const MOVE_SHOWS = {
   hurt: (hurt) => hurt && showTeamHurt(hurt),
   frozenCells(cells, foeName) {
+    playEffect('afflict.frozenCells', { target: cellBoxes(cells) });
     for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('ice');
     say(`${foeName} froze ${cells.length} gems for ${TUNING.freezeTurns} turns!`, STICKY);
   },
   rootedCells(cells, foeName) {
+    playEffect('afflict.rootedCells', { target: cellBoxes(cells) });
     for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('vine');
     say(`${foeName} rooted ${cells.length} gems! Match next to them to break free.`, STICKY);
   },
   poison({ turns }, foeName) {
+    playEffect('afflict.poison', { target: teamEl });
     updBuffs();
     say(`${foeName} poisoned your team for ${turns} turns. Thorn's Regrowth cures it.`, STICKY);
   },
@@ -395,6 +397,41 @@ const SPECIAL_SHOWS = {
     return wait(250);
   },
 };
+/* The places a special's recipe can name, for what the special did. */
+function specialPlaces(outcome) {
+  const { cells = [] } = outcome.recoloured || outcome.shattered || {},
+    alive = S.foes.flatMap((foe, foeIndex) => (foe.hp > 0 ? [figureOf(foeIndex)] : []));
+  return {
+    element: outcome.element,
+    source: portraitOf(outcome.slot),
+    target: (outcome.hits || []).map((hit) => figureOf(hit.foeIndex)),
+    foes: alive,
+    stage: $('stage'),
+    team: teamEl,
+    heroes: [...teamEl.children].map((_, slot) => portraitOf(slot)),
+    board: boardEl,
+    cells: cellBoxes(cells),
+  };
+}
+/* Chains are named as they grow: the word steps up at each combo size that pays a reward. */
+const COMBO_WORDS = [
+  [TIER.shock, 'Unstoppable'],
+  [TIER.bonus, 'Superb'],
+  [TIER.surge, 'Great'],
+  [0, 'Nice'],
+];
+const COMBO_LABEL_MS = 1100;
+function callOutCombo(combo, rewardsText) {
+  const label = $('combo'),
+    word = document.createElement('b'),
+    count = document.createElement('span');
+  word.textContent = COMBO_WORDS.find(([fromCombo]) => combo >= fromCombo)[1];
+  count.textContent = rewardsText || `×${combo} combo`;
+  label.textContent = '';
+  label.append(word, count);
+  label.classList.add('on');
+  playMotion(label, 'callout');
+}
 /* The gems of one colour that a match cleared: they flare and shatter, and their light goes to the heroes of
    that colour, shared out between them. */
 function showMatched(cells, colour) {
@@ -474,10 +511,7 @@ const battleView = {
     }
     return wait(POWER_GEM_BLAST_MS);
   },
-  comboGrew({ combo }) {
-    $('combo').textContent = `Combo ×${combo}`;
-    $('combo').classList.add('on');
-  },
+  comboGrew: ({ combo }) => callOutCombo(combo),
   powerGemsMade({ made }) {
     playEffect('powerMade', { target: cellBoxes(made.map((gem) => gem.cell)) });
     for (const { cell: i, kind } of made) {
@@ -529,24 +563,24 @@ const battleView = {
 
   teamHealed: showTeamHealed,
   async heroAttacks(hit) {
-    const heroEl = teamEl.children[hit.slot];
-    heroEl.classList.add('atk');
+    const target = figureOf(hit.foeIndex);
+    playMotion(teamEl.children[hit.slot], 'hop');
+    await playEffect('heroShot', { source: portraitOf(hit.slot), target, element: hit.element });
+    playEffect(hit.isStrong ? 'strongHit' : 'hit', { target, element: hit.element });
     showFoeHits([hit]);
-    await wait(240);
-    heroEl.classList.remove('atk');
+    await wait(HIT_READ_MS);
   },
   chargesChanged: () => renderTeam(),
-  shockwave({ hits }) {
+  async shockwave({ hits }) {
     banner('Shockwave!', '#ffe9b0');
-    for (const { foeIndex, damage } of hits) float(foesEl.children[foeIndex], damage, '#fff', 'SHOCKWAVE');
+    await playEffect('shockwave', { target: foesEl });
+    for (const hit of hits) foeStruck(hit, '#fff', 'SHOCKWAVE');
     updFoes();
-    return wait(450);
+    await wait(290);
   },
   comboRewarded({ combo, rewards }) {
-    const label = $('combo');
-    label.textContent = `×${combo} · ${rewards.map((reward) => REWARD_NAMES[reward]).join(' · ')}`;
-    label.classList.add('on');
-    setTimeout(() => label.classList.remove('on'), 1100);
+    callOutCombo(combo, `×${combo} · ${rewards.map((reward) => REWARD_NAMES[reward]).join(' · ')}`);
+    setTimeout(() => $('combo').classList.remove('on'), COMBO_LABEL_MS);
   },
   feverChanged({ hasStarted }) {
     if (hasStarted) banner('FEVER!', '#ffb347');
@@ -566,22 +600,25 @@ const battleView = {
   },
 
   enemyTurnStarts: () => wait(250),
-  foeWindsUp({ foeIndex }) {
+  foeWindsUp({ foeIndex, move }) {
     updFoes();
-    return lunge(foesEl.children[foeIndex], 220);
+    return playMotion(foesEl.children[foeIndex], MOVES[move].banner ? 'bigLunge' : 'lunge');
   },
   async foeActs(outcome) {
     const move = MOVES[outcome.move],
       foeSpec = FOES[S.foes[outcome.foeIndex].key];
     if (move.banner) banner(move.name, move.banner === 'element' ? COL[foeSpec.e] : move.banner);
+    await playEffect('move.' + outcome.move, { source: figureOf(outcome.foeIndex), target: teamEl });
+    if (move.banner && outcome.hurt) playMotion($('app'), 'quake');
     for (const [what, show] of Object.entries(MOVE_SHOWS))
       if (what in outcome) show(outcome[what], foeSpec.n, outcome.foeIndex);
     updFoes();
-    await wait(380);
+    await wait(MOVE_READ_MS);
   },
   foesRegenerate: ({ heals }) => showFoeHeals(heals, 'REGEN'),
   async poisonHurts(hurt) {
     await wait(200);
+    playEffect('afflict.poison', { target: teamEl });
     showTeamHurt(hurt);
   },
   enemyTurnOver() {
@@ -615,12 +652,14 @@ const battleView = {
     }
     say(`${hero.n} used ${hero.sp}!`, STICKY);
     banner(hero.sp, COL[hero.e]);
-    return lunge(teamEl.children[slot], 650);
+    playEffect('cast', { target: portraitOf(slot), element: hero.e });
+    return playMotion(teamEl.children[slot], 'surge');
   },
   async heroSpecial(outcome) {
+    await playEffect('skill.' + outcome.skill, specialPlaces(outcome));
     for (const [what, show] of Object.entries(SPECIAL_SHOWS)) if (what in outcome) await show(outcome[what], outcome);
   },
-  specialOver: () => wait(500),
+  specialOver: () => wait(400),
 };
 
 /* ---------- the player's input ---------- */

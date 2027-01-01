@@ -153,9 +153,6 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .foe .cd.now{color:#fff;background:linear-gradient(180deg,#ff6a7a,#c41d33);border-color:transparent;box-shadow:0 0 10px rgba(255,90,106,.6)}
 .foe.dead{opacity:0;transform:scale(.6)}
 .foe.atk{transform:translateY(14px) scale(1.08)}
-.fl{position:absolute;left:50%;top:28%;font-weight:800;font-size:24px;pointer-events:none;animation:fl .9s ease-out forwards;-webkit-text-stroke:4px #120910;paint-order:stroke fill;white-space:nowrap;font-variant-numeric:tabular-nums}
-.fl small{display:block;font-size:11px;text-align:center;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
-@keyframes fl{from{transform:translate(-50%,6px) scale(.8);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}to{transform:translate(-50%,-46px) scale(1);opacity:0}}
 #banner{position:absolute;left:0;right:0;top:32%;text-align:center;font-family:Cinzel,serif;font-size:32px;-webkit-text-stroke:5px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;padding:0 8px;letter-spacing:.03em}
 #banner.go{animation:ban 1.2s ease forwards}
 @keyframes ban{0%{opacity:0;transform:scale(.85);letter-spacing:.2em}15%{opacity:1;transform:scale(1);letter-spacing:.03em}80%{opacity:1}100%{opacity:0}}
@@ -193,7 +190,6 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .hpwrap .bar{max-width:none;height:18px;border-radius:9px;flex:1;min-width:110px}
 .hpwrap .bar b{background:linear-gradient(180deg,#9dffbe,#2fbf6a 60%,#1a8a48)}
 #hptxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9);font-variant-numeric:tabular-nums}
-.hpwrap .fl{top:-8px}
 #buffs{display:flex;gap:4px;flex:none}
 #buffs span{font:800 10px/1 Inter,sans-serif;letter-spacing:.04em;border-radius:999px;padding:4px 7px;white-space:nowrap}
 #buffs .ag{background:linear-gradient(180deg,#fff6c8,#e6c25a);color:#3a2a05}

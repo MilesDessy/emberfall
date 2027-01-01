@@ -23,3 +23,15 @@
 .gem.pw3 .held::before{left:0;top:0;right:0;bottom:0;background-image:url(../art/effects/star-burst.webp)}
 .gem.pop .held{opacity:0}
 @keyframes held{50%{opacity:.35}}
+
+#combo b{display:block;font-size:34px;line-height:1.05;letter-spacing:.04em}
+#combo span{display:block;font-size:17px;letter-spacing:.08em}
+
+/* A damage or healing number, placed on the layer where the blow landed. */
+.fl{position:absolute;transform:translate(-50%,0);font-weight:800;font-size:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-text-stroke:4px #120910;paint-order:stroke fill}
+.fl.big{font-size:32px}
+.fl small{display:block;font-size:11px;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
+
+/* A foe that falls dissolves where it stands, and its labels fade without closing in on the number of the
+   blow that felled it. */
+.foe.dead{transform:none}
