@@ -1,4 +1,5 @@
-import {CHAPTERS,COL,COLS,EVO_GOLD,EVO_SHARDS,FEV_PER,FOES,HEROES,MOVE,NAME,NH,RCOL,ROLE,ROWS,STAGES,TIER,TPOOL,TURN_MS} from './data.js';
+import {CHAPTERS,COL,COLS,EVO_GOLD,EVO_SHARDS,FEV_PER,FOES,HEROES,MOVE,NAME,NH,RCOL,ROWS,STAGES,TIER,TURN_MS} from './data.js';
+import {adv,avgAdv,avgHurt,beatBy,cfgFoes,chUnlocked,findMatches,goalFoes,hasMove,heroAtk,heroHp,maxLv,msGold,msShards,newBoard,own,planAll,planOne,reward,role,rollChest,spDesc,stageCfg,stageGold,stageShards,suggest,towerCfg,towerOpen,unlocked,upCost} from './rules.js';
 const ART=new Map();let DEFS=null;
 function art(key,inner){let u=ART.get(key);if(u)return u;if(DEFS===null)DEFS=document.querySelector('svg defs').outerHTML;u=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${DEFS}${inner}</svg>`],{type:'image/svg+xml'}));ART.set(key,u);return u;}
 const GEMURL=[0,1,2,3,4].map(t=>`art/gem${t}.webp`);
@@ -362,33 +363,6 @@ function persist(){
   try{localStorage.setItem(KEY,JSON.stringify(save));}catch(_){}
 }
 
-const lvMult=(save,i)=>(1+.08*(save.heroes[i].lv-1))*(save.heroes[i].ev?1.3:1);
-const heroAtk=(save,i)=>Math.round(HEROES[i].atk*lvMult(save,i));
-const heroHp=(save,i)=>Math.round(HEROES[i].hp*lvMult(save,i));
-const maxLv=(save,i)=>save.heroes[i].ev?20:10;
-const upCost=lv=>Math.round(25*lv**1.3);
-const own=(save,i)=>!!(save.heroes[i]&&save.heroes[i].own);
-function planAll(save){
-  const lv=save.heroes.map(h=>h.lv),gains=HEROES.map(()=>0);let gold=save.gold,spent=0,n=0;
-  for(const pool of [save.team,HEROES.map((_,i)=>i)]){
-    for(;;){
-      let b=-1;
-      for(const i of pool){if(!own(save,i)||lv[i]>=maxLv(save,i))continue;if(b<0||lv[i]<lv[b]||(lv[i]===lv[b]&&upCost(lv[i])<upCost(lv[b])))b=i;}
-      if(b<0)break;
-      const c=upCost(lv[b]);if(c>gold)break;
-      gold-=c;spent+=c;lv[b]++;gains[b]++;n++;
-    }
-  }
-  return {lv,gains,spent,n};
-}
-function planOne(save,i){let lv=save.heroes[i].lv,g=save.gold,c=0,n=0;while(lv<maxLv(save,i)&&upCost(lv)<=g){g-=upCost(lv);c+=upCost(lv);lv++;n++;}return {n,c,lv};}
-const unlocked=(save,i)=>i===0||save.stages[i-1].c>0||save.stages[i].c>0;
-const chUnlocked=(save,c)=>unlocked(save,CHAPTERS[c].a);
-const towerOpen=save=>save.stages[CHAPTERS[0].b-1].c>0;
-const spDesc=(i,ev)=>HEROES[i].d(HEROES[i].px[ev?1:0]);
-const chOf=i=>STAGES[i].ch|0;
-const stageGold=i=>{const C=CHAPTERS[chOf(i)];return C.g0+C.gk*(i-C.a);};
-const stageShards=i=>STAGES[i].fs||(STAGES[i].boss?3:1);
 const foeTxt=k=>`${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].tr?', '+FOES[k].tr:''})`;
 function updCur(){$('goldv').innerHTML=COIN+save.gold;$('shardv').innerHTML=SHARD+save.shards;$('goldv').setAttribute('aria-label',save.gold+' gold, tap for where to earn more');$('shardv').setAttribute('aria-label',save.shards+' shards, tap for where to earn more');}
 
@@ -424,8 +398,6 @@ return `<button class="node${s.boss||s.mini?' boss':''}${lk?' lock':''}${sv.c?' 
 }
 
 /* ---------- roles, team summary, recruit advice ---------- */
-const role=i=>ROLE[HEROES[i].k];
-const beatBy=e=>[0,1,2,3,4].find(a=>adv(a,e)>1);
 function elemChart(){
   const g=(e,x,y)=>`<image href="${GEMURL[e]}" x="${x-27}" y="${y-27}" width="54" height="54"/><text class="nmx" x="${x}" y="${y+38}" text-anchor="middle">${NAME[e]}</text>`;
   const ar=(x1,y1,x2,y2,lx,ly)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffcf6b" stroke-width="2.5" marker-end="url(#ah)"/><text x="${lx}" y="${ly}" text-anchor="middle">×1.5</text>`;
@@ -438,8 +410,6 @@ ${g(3,70,262)}${g(4,230,262)}
 </svg><p>An arrow means that color hits the next one <b>×1.5</b>. Against the arrow it only hits <b>×0.75</b>.</p><p class="note">Heroes attack with gems of their own color, so a Nature hero is strong against Water enemies. The small gem badge on each enemy shows the color that beats it.</p>`;
 }
 const roleTag=i=>`<span class="role" style="color:${RCOL[role(i)]}">${role(i)}</span>`;
-const avgAdv=(i,els)=>els.reduce((s,e)=>s+adv(HEROES[i].e,e),0)/els.length;
-const avgHurt=(i,els)=>els.reduce((s,e)=>s+adv(e,HEROES[i].e),0)/els.length;
 const names=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 function teamSummary(team,keys){
   const roles={},cov=[0,0,0,0,0],tips=[];
@@ -456,13 +426,6 @@ function teamSummary(team,keys){
   }
   return `<div class="tcov">${[0,1,2,3,4].map(e=>`<span class="${cov[e]?'':'off'}" aria-label="${cov[e]} ${NAME[e]}"><i style="background:${COL[e]}"></i>${cov[e]}</span>`).join('')}<span class="troles">${['Damage','Healer','Control','Support'].filter(r=>roles[r]).map(r=>`${roles[r]} ${r}`).join(' · ')||'Pick 5 heroes'}</span></div>${tips.slice(0,3).map(([c,t])=>`<p class="${c}">${t}</p>`).join('')}`;
 }
-function goalFoes(save){
-  for(let c=0;c<CHAPTERS.length;c++){
-    const C=CHAPTERS[c];if(!chUnlocked(save,c))break;
-    if(save.stages.slice(C.a,C.b).some(x=>!x.c))return {name:C.n,keys:STAGES.slice(C.a,C.b).flatMap(s=>s.w.flat().flatMap(f=>FOES[f].boss?[f,f,f]:[f]))};
-  }
-  return {name:'the Endless Tower',keys:[...TPOOL,'wyrm','wyrm','lich','lich']};
-}
 function advise(){
   const cand=HEROES.map((_,i)=>i).filter(i=>!own(save,i));if(!cand.length)return null;
   const g=goalFoes(save),els=g.keys.map(k=>FOES[k].e),have=new Set(HEROES.map((_,i)=>i).filter(i=>own(save,i)).map(role));
@@ -476,18 +439,6 @@ function advise(){
 
 /* ---------- pre-battle card with team picker ---------- */
 let pickT=[],pickCfg=null;
-function cfgFoes(cfg){return cfg.mode==='tower'?towerFoes(cfg.floor):STAGES[cfg.stage].w.flat();}
-function suggest(save,keys){
-  const els=keys.map(k=>FOES[k].e),avg=f=>els.reduce((s,e)=>s+f(e),0)/els.length;
-  const base=i=>heroAtk(save,i)*avg(e=>adv(HEROES[i].e,e))/avg(e=>adv(e,HEROES[i].e))+heroHp(save,i)*.12;
-  const left=HEROES.map((_,i)=>i).filter(i=>own(save,i)),out=[],used=[0,0,0,0,0];
-  while(out.length<5&&left.length){
-    let b=0;const sc=i=>base(i)*(used[HEROES[i].e]?.7:1);
-    for(let k=1;k<left.length;k++)if(sc(left[k])>sc(left[b]))b=k;
-    const i=left.splice(b,1)[0];out.push(i);used[HEROES[i].e]++;
-  }
-  return out;
-}
 function pickHTML(){
   const ids=HEROES.map((_,i)=>i).filter(i=>own(save,i));
   return `<div class="pick"><div class="pickh"><b>Choose 5 heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${ids.map(i=>`<button class="ph" data-h="${i}" type="button" aria-pressed="false" aria-label="${HEROES[i].n}, ${NAME[HEROES[i].e]}, ${role(i)}">${heroSVG(i,save.heroes[i].ev)}<i style="background:${COL[HEROES[i].e]}"></i><span class="no"></span>${HEROES[i].n}</button>`).join('')}</div><div class="tsum" id="tsum"></div>${ids.length<NH?'<p class="note" style="margin-top:6px">Recruit more heroes with shards on the Heroes screen.</p>':''}</div>`;
@@ -560,16 +511,6 @@ function renderHeroes(){
 }
 
 /* ---------- tower ---------- */
-function prng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
-const towerM=n=>+(.6*1.085**(n-1)).toFixed(3);
-function towerFoes(n){
-  const r=prng(n*7919+17),tier=Math.min(TPOOL.length,3+(n/3|0)),pick=()=>TPOOL[r()*tier|0];
-  if(n%5===0){const boss=['wyrm','lich','treant'][(n/5-1)%3];return n>=15?[pick(),boss]:[boss];}
-  const cnt=Math.min(3,(n<3?1:n<9?2:3)+(n>=3&&r()<.25?1:0));
-  return Array.from({length:cnt},pick);
-}
-function towerCfg(n,hpFrac,ch,carry){return {mode:'tower',floor:n,name:'Endless Tower',waves:[towerFoes(n)],m:towerM(n),bg:2,hpFrac,ch,carry};}
-const msGold=n=>60*n,msShards=n=>3+(n/20|0);
 function startTower(n){save.tower.runs=(save.tower.runs|0)+1;persist();startBattle(towerCfg(n));}
 const TOWERART=`<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="232" cy="30" r="14" fill="#f0e0ff" opacity=".85"/><circle cx="232" cy="30" r="24" fill="#c890ff" opacity=".15"/>${[[40,8],[80,22],[120,12],[200,16],[262,60],[24,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1" fill="#fff" opacity=".7"/>`).join('')}<path d="M0 120 L0 96 Q60 80 110 94 L190 94 Q240 82 300 98 L300 120Z" fill="#1a0c22"/><path d="M128 120 L132 40 L126 40 L150 8 L174 40 L168 40 L172 120Z" fill="#0c0612"/><path d="M137 46 L163 46 M136 64 L164 64 M135 82 L165 82 M134 100 L166 100" stroke="#3a2050" stroke-width="1.4"/>${[[150,30],[145,56],[155,74],[147,92],[153,110]].map(([x,y])=>`<rect x="${x-2}" y="${y-3}" width="4" height="6" rx="1" fill="#ffd9a0"/>`).join('')}<path d="M150 8 L150 0" stroke="#c890ff" stroke-width="1.4"/></svg>`;
 function renderTower(){
@@ -635,43 +576,6 @@ function curHint(kind){
 $('goldv').addEventListener('click',()=>curHint('gold'));
 $('shardv').addEventListener('click',()=>curHint('shards'));
 
-/* ---------- board ---------- */
-function adv(a,d){
-  if((a===0&&d===2)||(a===2&&d===1)||(a===1&&d===0)||(a===3&&d===4)||(a===4&&d===3))return 1.5;
-  if((d===0&&a===2)||(d===2&&a===1)||(d===1&&a===0))return .75;
-  return 1;
-}
-function findMatches(b){
-  const cells=new Set(),groups=[],runs=[];
-  for(let r=0;r<ROWS;r++){let c=0;while(c<COLS){const t=b[r*COLS+c];let e=c+1;while(e<COLS&&b[r*COLS+e]===t)e++;if(t>=0&&e-c>=3){groups.push(e-c);const rc=[];for(let k=c;k<e;k++){cells.add(r*COLS+k);rc.push(r*COLS+k);}runs.push({c:rc,d:'h'});}c=e;}}
-  for(let c=0;c<COLS;c++){let r=0;while(r<ROWS){const t=b[r*COLS+c];let e=r+1;while(e<ROWS&&b[e*COLS+c]===t)e++;if(t>=0&&e-r>=3){groups.push(e-r);const rc=[];for(let k=r;k<e;k++){cells.add(k*COLS+c);rc.push(k*COLS+c);}runs.push({c:rc,d:'v'});}r=e;}}
-  return {cells,groups,runs};
-}
-function hasMove(b,ice){
-  const x=b.slice();
-  for(let i=0;i<x.length;i++){
-    if(ice&&ice[i])continue;
-    const r=i/COLS|0,c=i%COLS;
-    for(const j of [c<COLS-1?i+1:-1,r<ROWS-1?i+COLS:-1,r<ROWS-1&&c<COLS-1?i+COLS+1:-1,r<ROWS-1&&c>0?i+COLS-1:-1]){
-      if(j<0||(ice&&ice[j]))continue;
-      [x[i],x[j]]=[x[j],x[i]];const ok=findMatches(x).cells.size>0;[x[i],x[j]]=[x[j],x[i]];
-      if(ok)return true;
-    }
-  }
-  return false;
-}
-function newBoard(random){
-  let b;
-  do{
-    b=[];
-    for(let i=0;i<ROWS*COLS;i++){
-      const r=i/COLS|0,c=i%COLS;let t;
-      do{t=random()*5|0;}while((c>=2&&b[i-1]===t&&b[i-2]===t)||(r>=2&&b[i-COLS]===t&&b[i-2*COLS]===t));
-      b.push(t);
-    }
-  }while(!hasMove(b));
-  return b;
-}
 const pos=i=>`translate(${(i%COLS)*cell}px,${(i/COLS|0)*cell}px)`;
 function placeRC(d,r,c){d.style.transform=`translate(${c*cell}px,${r*cell}px)`;}
 function place(d,i){if(d)placeRC(d,i/COLS|0,i%COLS);}
@@ -725,7 +629,6 @@ function stageLook(){
 }
 
 /* ---------- battle ---------- */
-function stageCfg(i){const s=STAGES[i];return {mode:'stage',stage:i,name:s.n,waves:s.w,m:s.m,bg:CHAPTERS[s.ch|0].bg};}
 function makeWave(){
   S.foes=S.waves[S.wave].map(k=>{const F=FOES[k],hp=Math.round(F.hp*S.m*1.35);return {k,hp,max:hp,cd:F.cd,atk:Math.round(F.atk*S.m*1.1),pi:0};});
   S.tgt=0;
@@ -1181,24 +1084,7 @@ function card(html){$('card').innerHTML=html;$('ov').hidden=false;$('ov').scroll
 function hideOv(){$('ov').hidden=true;}
 function closeAndResume(){hideOv();if(S.phase==='player')startTimer();}
 const CHEST_SVG='<svg viewBox="0 0 46 40" aria-hidden="true"><path d="M4 18 H42 V36 Q42 38 40 38 H6 Q4 38 4 36Z" fill="#8a4a1c" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 Q4 4 23 4 Q42 4 42 18Z" fill="#b0642a" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 H42 M13 5 V38 M33 5 V38" stroke="#ffcf6b" stroke-width="2.4"/><rect x="19" y="15" width="8" height="9" rx="1.5" fill="#ffcf6b" stroke="#6a3e0a"/><path d="M9 10 Q14 7 18 8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>';
-/* Treasure chest: usually bonus gold, sometimes shards. Bad-luck protection: a shard is guaranteed after 5 wins without one. */
-function rollChest(chest,stars,goldBase,random){
-  const p=.2+.05*Math.max(0,stars-1);let sh=0,gold=0,lucky=false;
-  if(chest.dry>=5||random()<p){lucky=chest.dry>=5;sh=random()<.12?2:1;chest.dry=0;}
-  else{chest.dry++;gold=Math.round(goldBase*(.2+random()*.3));}
-  return {sh,gold,lucky};
-}
 const chestHTML=ch=>`<div class="chest">${CHEST_SVG}<div>${ch.sh?`${SHARD}+${ch.sh} shard${ch.sh>1?'s':''}`:`${COIN}+${ch.gold}`}<small>Treasure chest${ch.lucky?' · lucky streak':''}</small></div></div>`;
-function reward(save,i,stars,random){
-  const sv=save.stages[i],first=sv.c===0;
-  let gold=stageGold(i)*(first?2:1),shards=0;
-  if(first)shards+=stageShards(i);
-  if(stars===3&&sv.s<3)shards++;
-  const chest=rollChest(save.chest,stars,stageGold(i),random);
-  sv.c++;sv.s=Math.max(sv.s,stars);
-  save.gold+=gold+chest.gold;save.shards+=shards+chest.sh;
-  return {gold,shards,first,chest};
-}
 function victory(){
   S.phase='over';stopTimer();
   if(S.mode==='tower')return towerWin();
