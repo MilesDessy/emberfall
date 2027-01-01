@@ -13,9 +13,9 @@ VIEWPORTS = [
 ]
 SCREENS = ["map", "heroes", "tower"]
 BATTLES = {
-    "one boss": "G.towerCfg(10, {start: 10})",
-    "boss with an add": "G.towerCfg(15, {start: 15})",
-    "three foes": "G.towerCfg(12, {start: 12})",
+    "one boss": "G.towerCfg(10)",
+    "boss with an add": "G.towerCfg(15)",
+    "three foes": "G.towerCfg(12)",
     "long foe names": "Object.assign(G.stageCfg(0), {waves: [['wraith', 'troll', 'shard']]})",
 }
 

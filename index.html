@@ -377,31 +377,8 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 const COLS=7,ROWS=6,TURN_MS=10000,KEY='emberfall-save-v1',EVO_GOLD=500,EVO_SHARDS=5;
 const COL=['#ff5a3c','#3d8bff','#3cc46a','#ffd23f','#a45cf0'];
 const NAME=['Fire','Water','Nature','Light','Dark'];
-function gemArt(t,outer,inner,stroke){
-  const P=a=>a.map(p=>p.join(',')).join(' ');
-  const cx=outer.reduce((s,p)=>s+p[0],0)/outer.length,cy=outer.reduce((s,p)=>s+p[1],0)/outer.length;
-  let f='';
-  for(let i=0;i<outer.length;i++){
-    const j=(i+1)%outer.length,mx=(outer[i][0]+outer[j][0])/2-cx,my=(outer[i][1]+outer[j][1])/2-cy,l=Math.hypot(mx,my)||1;
-    const d=(-.6*mx-.8*my)/l;
-    f+=`<polygon points="${P([outer[i],outer[j],inner[j],inner[i]])}" fill="${d>0?'#fff':'#000'}" fill-opacity="${(Math.abs(d)*(d>0?.38:.32)).toFixed(2)}"/>`;
-  }
-  return `<polygon points="${P(outer)}" fill="url(#g${t})" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"/>${f}<polygon points="${P(inner)}" fill="url(#g${t})" opacity=".55"/><polygon points="${P(inner)}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".35" stroke-width=".6"/><ellipse cx="${(cx-6).toFixed(1)}" cy="${(cy-7).toFixed(1)}" rx="4.5" ry="2" fill="#fff" opacity=".85" transform="rotate(-35 ${(cx-6).toFixed(1)} ${(cy-7).toFixed(1)})"/><circle cx="${(cx+6).toFixed(1)}" cy="${(cy+6).toFixed(1)}" r=".9" fill="#fff" opacity=".7"/>`;
-}
-const ring=(n,r,cx,cy,rot)=>Array.from({length:n},(_,k)=>{const a=rot+k*2*Math.PI/n;return [+(cx+r*Math.cos(a)).toFixed(2),+(cy+r*Math.sin(a)).toFixed(2)];});
-const scaleIn=(a,s,cx,cy)=>a.map(p=>[+(cx+(p[0]-cx)*s).toFixed(2),+(cy+(p[1]-cy)*s).toFixed(2)]);
-const GSHAPE=[
- [[20,2.5],[32.5,7.5],[37.5,20],[32.5,32.5],[20,37.5],[7.5,32.5],[2.5,20],[7.5,7.5]],
- [[20,2],[26.5,11],[32,19],[33.5,27],[29.5,34],[20,38],[10.5,34],[6.5,27],[8,19],[13.5,11]],
- [[13,2.5],[27,2.5],[34,9.5],[34,30.5],[27,37.5],[13,37.5],[6,30.5],[6,9.5]],
- ring(12,17.5,20,20,-Math.PI/2),
- [[20,3],[28,14],[37.5,31],[30,36],[10,36],[2.5,31],[12,14]]
-];
-const GSTROKE=['#4a0308','#071c55','#033018','#6a3a00','#26054a'];
-const GEM=GSHAPE.map((o,t)=>{const cx=o.reduce((s,p)=>s+p[0],0)/o.length,cy=o.reduce((s,p)=>s+p[1],0)/o.length;return gemArt(t,o,scaleIn(o,t===3?.52:.56,cx,cy),GSTROKE[t]);});
 const ART=new Map();let DEFS=null;
-function art(key,inner,vb){let u=ART.get(key);if(u)return u;if(DEFS===null)DEFS=document.querySelector('svg defs').outerHTML;u=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb||'0 0 100 100'}">${DEFS}${inner}</svg>`],{type:'image/svg+xml'}));ART.set(key,u);return u;}
-const GEMSH=GSHAPE.map(o=>`<polygon points="${o.map(p=>p[0]+','+(p[1]+1.8)).join(' ')}" fill="#000" opacity=".5" filter="url(#soft1)"/>`);
+function art(key,inner){let u=ART.get(key);if(u)return u;if(DEFS===null)DEFS=document.querySelector('svg defs').outerHTML;u=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${DEFS}${inner}</svg>`],{type:'image/svg+xml'}));ART.set(key,u);return u;}
 const GEMURL=[0,1,2,3,4].map(t=>`art/gem${t}.webp`);
 const gemSVG=t=>`<img src="${GEMURL[t]}" alt="" draggable="false">`;
 /* Each gem picture carries a faint square shadow out to its edges. Fade it out once at load
@@ -543,7 +520,7 @@ function eyes(i){
   }
   return one+MIR(one);
 }
-function heroSVG(i,ev,cls){
+function heroSVG(i,ev){
   const h=HEROES[i],F=h.f?'F':'M',sk=`url(#sk${h.sk??i})`;
   const neck=`<path d="M44.6 50 L44 64.5 Q50 68.5 56 64.5 L55.4 50Z" fill="${sk}"/><ellipse cx="50.5" cy="58" rx="7.5" ry="3.6" fill="#2a0e06" opacity=".45" ${SOFT}/><path d="M45.5 60 L48.5 65 M54.5 60 L51.5 65" stroke="#2a0e06" stroke-opacity=".18" stroke-width=".8" ${SOFT1}/>`;
   const ears=`<path d="M38.8 34.8 Q35.2 34.2 35.3 39 Q35.7 43.6 39.2 44.6Z" fill="${sk}"/><path d="M38 37 Q36.6 37.4 37 40.4" stroke="#2a0e06" stroke-opacity=".35" stroke-width=".6" fill="none"/>`+MIR(`<path d="M38.8 34.8 Q35.2 34.2 35.3 39 Q35.7 43.6 39.2 44.6Z" fill="${sk}"/><path d="M38 37 Q36.6 37.4 37 40.4" stroke="#2a0e06" stroke-opacity=".45" stroke-width=".6" fill="none"/>`);
@@ -553,7 +530,7 @@ function heroSVG(i,ev,cls){
   const evo=ev?'<circle cx="50" cy="50" r="47.5" fill="none" stroke="#ffcf6b" stroke-width="1.6" opacity=".75"/><path d="M80 8l2.6 5.4 5.9.8-4.3 4.1 1 5.9L80 21.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="url(#gold)" stroke="#6a3e0a" stroke-width=".8"/>':'';
   const ey=eyes(i);
   const inner=`<rect width="100" height="100" fill="url(#b${h.e})"/>${h.back||''}${h.body}${neck}${ears}<use href="#face${F}" fill="${sk}"/>${shade}${nose}${lips}${h.glow?'':ey}${h.face||''}${h.front||''}${h.glow?ey:''}<rect width="100" height="100" fill="url(#vig)"/><rect width="100" height="100" filter="url(#grain)" opacity=".07"/>${evo}`;
-  return `<span class="ring${ev?' ev':''}${cls?' '+cls:''}"><img src="${art('h'+i+(ev?'e':''),inner)}" alt="" draggable="false"></span>`;
+  return `<span class="ring${ev?' ev':''}"><img src="${art('h'+i+(ev?'e':''),inner)}" alt="" draggable="false"></span>`;
 }
 const FOES={
 goblin:{n:'Bog Goblin',e:2,hp:1500,atk:320,cd:2},
@@ -805,7 +782,7 @@ const boardEl=$('board'),wrapEl=$('wrap'),foesEl=$('foes'),teamEl=$('team'),info
 let SPEED=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms*SPEED));
 const rnd=n=>Math.random()*n|0;
-let S=null,gemEl=[],cell=50,sel=-1,st=null,tStart=0,raf=0,screen='',wasReady=[0,0,0,0,0];
+let S=null,gemEl=[],cell=50,sel=-1,st=null,tStart=0,screen='',wasReady=[0,0,0,0,0];
 $('embers').innerHTML=Array.from({length:12},(_,k)=>`<span class="ember" style="left:${(k*8.3+3)%100}%;animation-delay:${(k*.53)%6}s;animation-duration:${5+k%4}s"></span>`).join('');
 
 const NH=HEROES.length;
@@ -1043,9 +1020,9 @@ function towerFoes(n){
   const cnt=Math.min(3,(n<3?1:n<9?2:3)+(n>=3&&r()<.25?1:0));
   return Array.from({length:cnt},pick);
 }
-function towerCfg(n,run,hpFrac,ch,carry){return {mode:'tower',floor:n,run,name:'Endless Tower',waves:[towerFoes(n)],m:towerM(n),bg:2,hpFrac,ch,carry};}
+function towerCfg(n,hpFrac,ch,carry){return {mode:'tower',floor:n,name:'Endless Tower',waves:[towerFoes(n)],m:towerM(n),bg:2,hpFrac,ch,carry};}
 const msGold=n=>60*n,msShards=n=>3+(n/20|0);
-function startTower(n){save.tower.runs=(save.tower.runs|0)+1;persist();startBattle(towerCfg(n,{start:n}));}
+function startTower(n){save.tower.runs=(save.tower.runs|0)+1;persist();startBattle(towerCfg(n));}
 const TOWERART=`<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="232" cy="30" r="14" fill="#f0e0ff" opacity=".85"/><circle cx="232" cy="30" r="24" fill="#c890ff" opacity=".15"/>${[[40,8],[80,22],[120,12],[200,16],[262,60],[24,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1" fill="#fff" opacity=".7"/>`).join('')}<path d="M0 120 L0 96 Q60 80 110 94 L190 94 Q240 82 300 98 L300 120Z" fill="#1a0c22"/><path d="M128 120 L132 40 L126 40 L150 8 L174 40 L168 40 L172 120Z" fill="#0c0612"/><path d="M137 46 L163 46 M136 64 L164 64 M135 82 L165 82 M134 100 L166 100" stroke="#3a2050" stroke-width="1.4"/>${[[150,30],[145,56],[155,74],[147,92],[153,110]].map(([x,y])=>`<rect x="${x-2}" y="${y-3}" width="4" height="6" rx="1" fill="#ffd9a0"/>`).join('')}<path d="M150 8 L150 0" stroke="#c890ff" stroke-width="1.4"/></svg>`;
 function renderTower(){
   const t=save.tower;
@@ -1260,9 +1237,9 @@ function updHp(){
   $('hptxt').textContent=`${S.hp} / ${S.maxHp}`;
 }
 let lastBuffs='';
-function updBuffs(){const b=S.buf,p=[],fv=S.fever||{m:0,t:0};p.push(fv.t>0?`<span class="fv on"><em>FEVER ${fv.t}</em></span>`:`<span class="fv"><b style="transform:scaleX(${fv.m/100})"></b><em>FEVER</em></span>`);$('wrap').classList.toggle('fever',fv.t>0);if(b.aegis>0)p.push(`<span class="ag">AEGIS ${b.aegis}</span>`);if(S.poison&&S.poison.t>0)p.push(`<span class="ps">POISON ${S.poison.t}</span>`);if(b.rally>0)p.push(`<span class="rl">WARCRY ${b.rally}</span>`);const h=p.join('');if(h!==lastBuffs){lastBuffs=h;$('buffs').innerHTML=h;}}
+function updBuffs(){const b=S.buf,p=[],fv=S.fever;p.push(fv.t>0?`<span class="fv on"><em>FEVER ${fv.t}</em></span>`:`<span class="fv"><b style="transform:scaleX(${fv.m/100})"></b><em>FEVER</em></span>`);$('wrap').classList.toggle('fever',fv.t>0);if(b.aegis>0)p.push(`<span class="ag">AEGIS ${b.aegis}</span>`);if(S.poison.t>0)p.push(`<span class="ps">POISON ${S.poison.t}</span>`);if(b.rally>0)p.push(`<span class="rl">WARCRY ${b.rally}</span>`);const h=p.join('');if(h!==lastBuffs){lastBuffs=h;$('buffs').innerHTML=h;}}
 const rallyM=()=>S.buf.rally>0?S.buf.rm:1;
-const feverM=()=>S.fever&&S.fever.t>0?1.5:1;
+const feverM=()=>S.fever.t>0?1.5:1;
 const TIER={surge:4,bonus:6,shock:8},FEV_PER=8;
 async function comboRewards(combo,move){
   const cb=$('combo'),got=[];
@@ -1633,9 +1610,9 @@ $('retreat').addEventListener('click',()=>{
     $('leave').onclick=()=>{S.phase='over';hideOv();show('tower');};
     return;
   }
-  card(`<h2>Retreat?</h2><p>${tw?"You'll leave the tower. Milestone rewards you already earned are kept.":"You'll leave this battle and earn no rewards."}</p><button class="btn" id="stay">Keep fighting</button><button class="btn alt" id="leave">Retreat</button>`);
+  card(`<h2>Retreat?</h2><p>You'll leave this battle and earn no rewards.</p><button class="btn" id="stay">Keep fighting</button><button class="btn alt" id="leave">Retreat</button>`);
   $('stay').onclick=closeAndResume;
-  $('leave').onclick=()=>{S.phase='over';hideOv();show(tw?'tower':'map');};
+  $('leave').onclick=()=>{S.phase='over';hideOv();show('map');};
 });
 let redraw=false;
 function repaint(){
@@ -1659,7 +1636,7 @@ function closeAndResume(){hideOv();if(S.phase==='player')startTimer();}
 const CHEST_SVG='<svg viewBox="0 0 46 40" aria-hidden="true"><path d="M4 18 H42 V36 Q42 38 40 38 H6 Q4 38 4 36Z" fill="#8a4a1c" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 Q4 4 23 4 Q42 4 42 18Z" fill="#b0642a" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 H42 M13 5 V38 M33 5 V38" stroke="#ffcf6b" stroke-width="2.4"/><rect x="19" y="15" width="8" height="9" rx="1.5" fill="#ffcf6b" stroke="#6a3e0a"/><path d="M9 10 Q14 7 18 8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>';
 /* Treasure chest: usually bonus gold, sometimes shards. Bad-luck protection: a shard is guaranteed after 5 wins without one. */
 function rollChest(stars,goldBase){
-  const c=save.chest||(save.chest={dry:0});
+  const c=save.chest;
   const p=.2+.05*Math.max(0,stars-1);let sh=0,gold=0,lucky=false;
   if(c.dry>=5||Math.random()<p){lucky=c.dry>=5;sh=Math.random()<.12?2:1;c.dry=0;}
   else{c.dry++;gold=Math.round(goldBase*(.2+Math.random()*.3));}
@@ -1696,8 +1673,8 @@ function towerWin(){
   let chest=null;
   if(ms){gold=msGold(n);if(n>t.ms){shards=msShards(n);t.ms=n;}chest=rollChest(3,msGold(n)/2);}
   save.gold+=gold+(chest?chest.gold:0);save.shards+=shards+(chest?chest.sh:0);persist();
-  const hpFrac=Math.min(1,S.hp/S.maxHp+.25),ch=S.ch.slice(),nx=n+1,nm=Math.ceil(nx/5)*5,run=S.run,carry={board:S.board.slice(),pw:S.pw.slice(),fever:{m:S.fever.m,t:S.fever.t}};
-  const go=()=>{clearTimeout(climbT);climbT=0;climbGo=null;$('clr').hidden=true;hideOv();startBattle(towerCfg(nx,run,hpFrac,ch,carry));};
+  const hpFrac=Math.min(1,S.hp/S.maxHp+.25),ch=S.ch.slice(),nx=n+1,nm=Math.ceil(nx/5)*5,carry={board:S.board.slice(),pw:S.pw.slice(),fever:{m:S.fever.m,t:S.fever.t}};
+  const go=()=>{clearTimeout(climbT);climbT=0;climbGo=null;$('clr').hidden=true;hideOv();startBattle(towerCfg(nx,hpFrac,ch,carry));};
   if(t.auto){
     const el=$('clr');
     el.innerHTML=`<h3>Floor ${n} cleared</h3>${rec?'<p style="color:var(--gold);font-weight:800">New best floor!</p>':''}${ms?`<div class="rw"><span>${COIN}+${gold}</span>${shards?`<span>${SHARD}+${shards}</span>`:''}</div>${chestHTML(chest)}`:''}<p>Health ${Math.round(S.hp/S.maxHp*100)}% → ${Math.round(hpFrac*100)}%</p><div class="cbar"><b></b></div><button class="btn" id="cnow" type="button">Climb now ›</button><p class="note">Floor ${nx} starts in 3 seconds. Tap Pause to stop.</p>`;
@@ -1740,15 +1717,12 @@ ${elemChart()}
 }
 function startBattle(cfg){
   const team=save.team.slice(),atk=team.map(heroAtk),max=team.reduce((s,h)=>s+heroHp(h),0);
-  S={mode:cfg.mode,stage:cfg.stage??-1,floor:cfg.floor||0,run:cfg.run||null,name:cfg.name,waves:cfg.waves,m:cfg.m,bg:cfg.bg||0,team,
+  S={mode:cfg.mode,stage:cfg.stage??-1,floor:cfg.floor||0,name:cfg.name,waves:cfg.waves,m:cfg.m,bg:cfg.bg||0,team,
      board:newBoard(),ice:Array(ROWS*COLS).fill(0),vine:Array(ROWS*COLS).fill(0),poison:{d:0,t:0},pw:Array(ROWS*COLS).fill(0),fever:{m:0,t:0,fresh:0},bonus:0,wave:0,maxHp:max,hp:max,atk,ev:team.map(h=>save.heroes[h].ev),foes:[],ch:[0,0,0,0,0],tgt:0,turns:0,best:0,phase:'idle',buf:{rally:0,rm:1,aegis:0,ap:0},frzMsg:0};
   if(cfg.hpFrac!=null)S.hp=Math.max(1,Math.round(max*cfg.hpFrac));
   if(cfg.ch)S.ch=cfg.ch.slice();
   const cy=cfg.carry;
-  if(cy&&Array.isArray(cy.board)&&cy.board.length===ROWS*COLS&&cy.board.every(t=>t>=0&&t<5)&&hasMove(cy.board)&&!findMatches(cy.board).cells.size){
-    S.board=cy.board.slice();S.pw=Array.isArray(cy.pw)&&cy.pw.length===ROWS*COLS?cy.pw.slice():Array(ROWS*COLS).fill(0);
-    S.fever={m:cy.fever?cy.fever.m|0:0,t:cy.fever?cy.fever.t|0:0,fresh:0};
-  }
+  if(cy){S.board=cy.board.slice();S.pw=cy.pw.slice();S.fever={m:cy.fever.m,t:cy.fever.t,fresh:0};}
   makeWave();show('battle');buildAll();infoEl.textContent='Swipe gems to match 3 or more';
   banner(S.mode==='tower'?`Floor ${S.floor}`:S.name,'#ffcf6b');
   const tok=S;setTimeout(()=>{if(S===tok&&S.phase==='idle')playerTurn();},900*SPEED);
@@ -1768,7 +1742,6 @@ function warm(){
     HEROES.forEach((_,i)=>{if(!own(i)){heroSVG(i,0);warmURL(ART.get('h'+i));}});
     if(towerOpen()){makeBg(1);makeBg(2);}if(chUnlocked(2))makeBg(3);
   },1500);
-  window.__warm=keepArt;
 }
 function start(){
   loadLocal();
@@ -1777,7 +1750,7 @@ function start(){
   show('map');
   if(!save.seen)intro();
 }
-window.G={TIER,updBuffs:()=>updBuffs(),get S(){return S;},get save(){return save;},set save(v){save=v;},setSpeed(v){SPEED=v;},trySwap,special,findMatches,hasMove,startBattle,stageCfg,towerCfg,towerFoes,startTower,preCard,show,adv,FOES,HEROES,STAGES,persist};
+window.G={TIER,get S(){return S;},get save(){return save;},set save(v){save=v;},setSpeed(v){SPEED=v;},trySwap,special,findMatches,startBattle,stageCfg,towerCfg,startTower,preCard,show,adv,FOES,HEROES,STAGES,persist};
 start();
 }
 </script>
