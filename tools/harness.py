@@ -20,6 +20,7 @@ BOT_JS = Path(__file__).with_name("bot.js")
 PHONE_VIEWPORT = {"width": 412, "height": 915}
 # Nothing in the game takes this long, except the waits that name their own limit.
 WAIT_TIMEOUT_MS = 10_000
+FONT_HOST = "**/fonts.googleapis.com/**"
 # A page that waits for the font host takes as long to load as that host takes to answer.
 WEB_FONT_TIMEOUT_MS = 90_000
 # Battle animations sleep for `ms * speed`; 1 is what a player sees.
@@ -105,9 +106,10 @@ def played(
 class Game:
     """One open game page, plus every problem the page reported."""
 
-    def __init__(self, page: Page, base_url: str):
+    def __init__(self, page: Page, base_url: str, loaded_when: str = "load"):
         self.page = page
         self.base_url = base_url
+        self.loaded_when = loaded_when
         self.problems: list[str] = []
         page.on("pageerror", lambda error: self.problems.append(f"pageerror: {error}"))
         page.on("requestfailed", self._note_failed_request)
@@ -126,7 +128,7 @@ class Game:
 
     def open(self, save: SaveEdit | None = None) -> None:
         """Boot the game, on a fresh profile or on `save` laid over one."""
-        self.page.goto(f"{self.base_url}/index.html")
+        self.page.goto(f"{self.base_url}/index.html", wait_until=self.loaded_when)
         self._wait_ready()
         if save:
             self._boot_from(save)
@@ -205,19 +207,24 @@ def open_game(
     save: SaveEdit | None = None,
     viewport: dict = PHONE_VIEWPORT,
     web_fonts: bool = False,
+    font_host_hangs: bool = False,
 ) -> Iterator[Game]:
     context = browser.new_context(
         viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True
     )
     # The page must work offline: the web font is decoration, not a dependency. Only a screenshot
     # meant to show the real lettering lets it through.
-    if not web_fonts:
-        context.route("**/fonts.googleapis.com/**", lambda route: route.abort())
+    if font_host_hangs:
+        # A network that lets the request out and nothing back: it is held, and never answered. The page's
+        # load event waits for it for ever, so the page counts as open as soon as it has been fetched.
+        context.route(FONT_HOST, lambda route: None)
+    elif not web_fonts:
+        context.route(FONT_HOST, lambda route: route.abort())
     context.set_default_timeout(WAIT_TIMEOUT_MS)
     if web_fonts:
         context.set_default_navigation_timeout(WEB_FONT_TIMEOUT_MS)
     try:
-        game = Game(context.new_page(), base_url)
+        game = Game(context.new_page(), base_url, loaded_when="commit" if font_host_hangs else "load")
         game.open(save)
         yield game
     finally:
