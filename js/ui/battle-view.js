@@ -172,30 +172,6 @@ function setSel(i) {
   sel = i;
   gemEl[i].classList.add('sel');
 }
-let redraw = false;
-function redrawIfDue() {
-  if (!redraw) return;
-  redraw = false;
-  clearSel();
-  buildGems();
-}
-/* A phone can drop the pictures of a tab it put to sleep; on the way back everything is drawn afresh, at
-   once if the board is still and otherwise when the move in progress is over. */
-function repaint() {
-  if (!S || $('app').hidden) return;
-  if (!['player', 'idle', 'over'].includes(S.phase)) {
-    redraw = true;
-    return;
-  }
-  clearSel();
-  buildGems();
-  for (const img of [...foesEl.querySelectorAll('img'), ...teamEl.querySelectorAll('img')]) {
-    const url = img.src;
-    img.src = '';
-    img.src = url;
-  }
-  redraw = false;
-}
 
 /* ---------- foes, team and bars ---------- */
 function buildFoes() {
@@ -407,7 +383,6 @@ const battleView = {
     return wait(900);
   },
   playerTurnStarts({ readySlot }) {
-    redrawIfDue();
     updFoes();
     renderTeam();
     updHp();
@@ -675,7 +650,6 @@ function onHeroTap(e) {
   say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${spDesc(S.team[s], S.ev[s])} (${S.charges[s]}%)`));
 }
 function onTabShownOrHidden() {
-  if (!document.hidden) requestAnimationFrame(repaint);
   if (!S || $('app').hidden || !$('ov').hidden) return;
   if (document.hidden) pauseTurnTimer();
   else resumeTurnTimer();
@@ -693,7 +667,6 @@ function initBattleView() {
   foesEl.addEventListener('click', onFoeTap);
   teamEl.addEventListener('click', onHeroTap);
   document.addEventListener('visibilitychange', onTabShownOrHidden);
-  addEventListener('pageshow', (e) => e.persisted && requestAnimationFrame(repaint));
   addEventListener('resize', size);
 }
 export { battleView, initBattleView, setSpeed };

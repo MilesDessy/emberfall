@@ -9,6 +9,10 @@
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gold" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff2b8"/><stop offset=".5" stop-color="#e6ae42"/><stop offset="1" stop-color="#7a4a0c"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".45" stop-color="#a6b0c0"/><stop offset="1" stop-color="#434c5a"/></linearGradient>
+</defs></svg>
 <div id="home">
 <header id="hbar"><h1>Emberfall</h1><div class="cur"><button id="goldv" type="button"></button><button id="shardv" type="button"></button></div></header>
 <main id="main"><p class="boot">Loading… If this stays, reload the page.</p></main>
@@ -17,7 +21,7 @@
 <div id="app" hidden>
 <header id="top"><button id="retreat">Retreat</button><span id="sname"></span><button id="elh" type="button" aria-label="Element chart">?</button><span id="wave"></span></header>
 <section id="stage" class="panel" aria-label="Enemies">
-<img id="bgart" src="art/bg.jpg" alt="" draggable="false">
+<img id="bgart" alt="" draggable="false">
 <div id="embers" aria-hidden="true"></div>
 <div id="foes"></div>
 <div id="banner" aria-live="polite"></div>

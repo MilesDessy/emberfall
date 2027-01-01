@@ -1,14 +1,12 @@
 import { FOES, HEROES, STAGES, TIER } from './data.js';
 import { adv, findMatches, stageCfg, towerCfg } from './rules.js';
 import { loadLocal, persist, save, setSave } from './save.js';
-import { warm } from './art.js';
 import { S, setUpBattles, special, startBattle, trySwap } from './battle.js';
 import { battleView, initBattleView, setSpeed } from './ui/battle-view.js';
 import { battleOver, initScreens, intro, preCard, show, startTower } from './ui/screens.js';
 
 function start() {
   loadLocal();
-  warm();
   show('map');
   if (!save.seen) intro();
 }

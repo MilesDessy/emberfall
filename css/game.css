@@ -42,9 +42,11 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .hhead h2{font-size:22px;color:var(--gold);margin-bottom:6px}
 .hc{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;padding:14px;margin-bottom:12px}
 .hc.ev{border-color:rgba(255,207,107,.5)}
-.ring{border-radius:50%;padding:2px;background:linear-gradient(180deg,#6a4656,#24121c);display:block}
+.ring{position:relative;border-radius:50%;padding:2px;background:linear-gradient(180deg,#6a4656,#24121c);display:block}
 .ring.ev{background:linear-gradient(180deg,#fff0b0,#c8902e 50%,#6a3e0a)}
-.ring svg,.ring img{width:100%;height:100%;display:block;border-radius:50%}
+.ring img{width:100%;height:100%;display:block;border-radius:50%}
+.ring .evo{position:absolute;z-index:2;right:-6%;top:-6%;width:34%;height:34%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.ring .evo svg{width:100%;height:100%;display:block}
 .hc .ring{width:78px;height:78px}
 .hc h3{font-size:18px}
 .hc .sub{font-size:12px;color:var(--mute);margin-top:2px}
@@ -64,7 +66,7 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 #mapwrap.frost .node .disc{background:radial-gradient(circle at 50% 35%,#24345a,#0c1020);box-shadow:0 0 0 2px #0b0d18,0 0 0 4px #2a3a5a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.frost .node.done .disc{box-shadow:0 0 0 2px #0b0d18,0 0 0 4px #7ab8e8,0 8px 18px rgba(0,0,0,.5)}#mapwrap.frost .node.next .disc{box-shadow:0 0 0 2px #0b0d18,0 0 0 4px var(--gold)}
  #mapwrap.jungle{background:radial-gradient(90% 40% at 50% 0%,rgba(150,230,90,.14),transparent),linear-gradient(180deg,#10201a,#07100c)}
 #mapwrap.jungle .node .disc{background:radial-gradient(circle at 50% 35%,#24422a,#0a160e);box-shadow:0 0 0 2px #07100c,0 0 0 4px #2a4a2a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.jungle .node.done .disc{box-shadow:0 0 0 2px #07100c,0 0 0 4px #8ad13a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.jungle .node.next .disc{box-shadow:0 0 0 2px #07100c,0 0 0 4px var(--gold)}
-#stage.jungle .ember{background:#e4ff8a;box-shadow:0 0 6px #b8ff4a}
+#stage.thornwild .ember{background:#e4ff8a;box-shadow:0 0 6px #b8ff4a}
 .chest{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 2px;font-weight:800;font-size:16px}
 .chest svg{width:46px;height:40px;animation:chp .6s ease-out 1}
 @keyframes chp{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
@@ -158,8 +160,8 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 #banner{position:absolute;left:0;right:0;top:32%;text-align:center;font-family:Cinzel,serif;font-size:32px;-webkit-text-stroke:5px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;padding:0 8px;letter-spacing:.03em}
 #banner.go{animation:ban 1.2s ease forwards}
 @keyframes ban{0%{opacity:0;transform:scale(.85);letter-spacing:.2em}15%{opacity:1;transform:scale(1);letter-spacing:.03em}80%{opacity:1}100%{opacity:0}}
-#stage.frost .ember{bottom:auto;top:-6px;background:#e8f6ff;box-shadow:0 0 6px #9fdcff;animation-name:fall}
-#stage.tower .ember{background:#d8a8ff;box-shadow:0 0 6px #a050ff}
+#stage.frostfang-peaks .ember{bottom:auto;top:-6px;background:#e8f6ff;box-shadow:0 0 6px #9fdcff;animation-name:fall}
+#stage.endless-tower .ember{background:#d8a8ff;box-shadow:0 0 6px #a050ff}
 @keyframes fall{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(-18px,190px);opacity:0}}
 #app.shake{animation:sh .35s}
 @keyframes sh{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
@@ -179,7 +181,6 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .hero .rdy{position:absolute;top:-9px;left:50%;z-index:3;transform:translateX(-50%);font:800 9px/1 Inter,sans-serif;letter-spacing:.06em;color:#3a1a05;background:linear-gradient(180deg,#fff0b0,#f0b445);border-radius:999px;padding:3px 6px;box-shadow:0 2px 6px rgba(0,0,0,.5),0 0 10px rgba(255,207,107,.6);opacity:0;pointer-events:none;transition:opacity .2s}
 .hero.ready .rdy{opacity:1;animation:bob 1s ease-in-out 4}
 @keyframes bob{50%{transform:translate(-50%,-3px) scale(1.06)}}
-.hero .ring{position:relative}
 .hero .ring img{position:relative;z-index:1}
 .hero.ready .ring{padding:3px}
 .hero.ready .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#6a3e0a 0 55%,#fff6c8 75%,#ffcf6b 85%,#6a3e0a 100%);animation:spin 1.5s linear 3;will-change:transform}

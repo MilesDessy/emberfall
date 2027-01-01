@@ -185,10 +185,7 @@ function mapPathHTML(map) {
   return `<svg viewBox="0 0 100 ${map.heightPx}" preserveAspectRatio="none" aria-hidden="true">${line(points, map.look.path)}${walked}</svg>`;
 }
 function stageIconHTML(node) {
-  if (node.isLocked) return LOCK;
-  const scale = FOES[node.iconFoe].iconScale,
-    size = scale ? ` style="width:${scale * 100}%;height:${scale * 100}%"` : '';
-  return `<img src="${foeURL(node.iconFoe)}" alt=""${size}>`;
+  return node.isLocked ? LOCK : `<img src="${foeURL(node.iconFoe)}" alt="">`;
 }
 function mapNodeHTML(node) {
   const className = classes('node', { boss: node.isBoss, lock: node.isLocked, done: node.isDone, next: node.isNext }),

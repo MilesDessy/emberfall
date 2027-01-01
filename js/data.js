@@ -86,16 +86,16 @@ troll:{n:'Frost Troll',e:1,hp:2900,atk:430,cooldownTurns:3,regenFraction:.06,tra
 shard:{n:'Shardling',e:3,hp:1700,atk:360,cooldownTurns:2,frozenGemCount:2,trait:'freezes gems'},
 wraith:{n:'Hollow Wraith',e:4,hp:2000,atk:540,cooldownTurns:3,trait:'hits hard'},
 lich:{n:'Rime Lich',e:1,hp:11000,atk:720,cooldownTurns:2,isBoss:true,pattern:['bolt','freeze','nova'],trait:'Freeze, then Glacial Nova'},
-ogre:{iconScale:.86,n:'Cinder Ogre',e:0,hp:10500,atk:700,cooldownTurns:2,isBoss:true,pattern:['smash','smash','erupt'],trait:'Eruption every third move'},
-witch:{iconScale:.86,n:'Ash Witch',e:4,hp:10000,atk:740,cooldownTurns:2,isBoss:true,pattern:['hex','drain'],trait:'drains your health'},
-yeti:{iconScale:.86,n:'Frost Yeti',e:1,hp:11000,atk:740,cooldownTurns:2,isBoss:true,pattern:['smash','freeze','smash'],trait:'Freeze'},
-knight:{iconScale:.86,n:'Glacier Knight',e:3,hp:10000,atk:720,cooldownTurns:2,isBoss:true,pattern:['smash','guard','cleave'],trait:'Ice Guard, then Glacial Cleave'},
+ogre:{n:'Cinder Ogre',e:0,hp:10500,atk:700,cooldownTurns:2,isBoss:true,pattern:['smash','smash','erupt'],trait:'Eruption every third move'},
+witch:{n:'Ash Witch',e:4,hp:10000,atk:740,cooldownTurns:2,isBoss:true,pattern:['hex','drain'],trait:'drains your health'},
+yeti:{n:'Frost Yeti',e:1,hp:11000,atk:740,cooldownTurns:2,isBoss:true,pattern:['smash','freeze','smash'],trait:'Freeze'},
+knight:{n:'Glacier Knight',e:3,hp:10000,atk:720,cooldownTurns:2,isBoss:true,pattern:['smash','guard','cleave'],trait:'Ice Guard, then Glacial Cleave'},
 thorn:{n:'Thornling',e:2,hp:2200,atk:440,cooldownTurns:2,rootedGemCount:2,trait:'tangles gems'},
-weaver:{iconScale:.78,n:'Venom Weaver',e:4,hp:2100,atk:480,cooldownTurns:3,poisonMultiplier:.35,trait:'poisons'},
+weaver:{n:'Venom Weaver',e:4,hp:2100,atk:480,cooldownTurns:3,poisonMultiplier:.35,trait:'poisons'},
 beetle:{n:'Sunshell Beetle',e:3,hp:3400,atk:380,cooldownTurns:3,mendFraction:.08,trait:'heals allies'},
-bloom:{iconScale:.74,n:'Corpse Bloom',e:2,hp:8000,atk:600,cooldownTurns:2,isBoss:true,pattern:['bite','spores','roots'],trait:'Spores and roots'},
-viper:{iconScale:.8,n:'Nightfang Viper',e:4,hp:7600,atk:700,cooldownTurns:2,isBoss:true,pattern:['bite','bite','venom'],trait:'Venom Strike'},
-treant:{iconScale:.7,n:'Elder Treant',e:2,hp:14000,atk:760,cooldownTurns:2,isBoss:true,pattern:['slam','roots','quake','spores'],trait:'Roots, Earthquake, spores'}
+bloom:{n:'Corpse Bloom',e:2,hp:8000,atk:600,cooldownTurns:2,isBoss:true,pattern:['bite','spores','roots'],trait:'Spores and roots'},
+viper:{n:'Nightfang Viper',e:4,hp:7600,atk:700,cooldownTurns:2,isBoss:true,pattern:['bite','bite','venom'],trait:'Venom Strike'},
+treant:{n:'Elder Treant',e:2,hp:14000,atk:760,cooldownTurns:2,isBoss:true,pattern:['slam','roots','quake','spores'],trait:'Roots, Earthquake, spores'}
 };
 /* What each foe move does. damageMultiplier scales the foe's attack (0: the move does not hit); where there is
    an `enraged` twin of a value, a boss below half health uses it. `banner` is the colour the move's name is
