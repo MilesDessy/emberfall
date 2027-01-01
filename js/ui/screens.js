@@ -54,7 +54,7 @@ import {
   weightedByBoss,
 } from '../rules.js';
 import { persist, save } from '../save.js';
-import { CHEST_SVG, COIN, LOCK, SHARD, TOWERART, foeURL, gemURL, heroPortrait, preloadBattle, star } from '../art.js';
+import { CHEST_SVG, COIN, LOCK, SHARD, foeURL, gemURL, heroPortrait, preloadBattle, stageURL, star } from '../art.js';
 import { S, abandonBattle, pauseTurnTimer, resumeTurnTimer, startBattle } from '../battle.js';
 import { $ } from './dom.js';
 
@@ -440,8 +440,12 @@ function milestonesShown() {
     first = Math.max(every, Math.floor(save.tower.ms / every) * every - every);
   return Array.from({ length: MILESTONES_SHOWN }, (_, k) => first + k * every);
 }
+/* The tower screen is headed by the picture its battles are fought in front of. */
+function towerBannerHTML() {
+  return `<div class="tart"><img src="${stageURL(towerCfg(1).bg)}" alt=""></div>`;
+}
 function lockedTowerHTML() {
-  return `<div class="hhead"><h2>Endless Tower</h2>Floors that never end, each one stronger than the last.</div><div class="tw panel"><div class="tart">${TOWERART}</div><h3>Locked</h3><p>Defeat the Ashen Wyrm at the end of Chapter 1 to open the tower.</p></div>`;
+  return `<div class="hhead"><h2>Endless Tower</h2>Floors that never end, each one stronger than the last.</div><div class="tw panel">${towerBannerHTML()}<h3>Locked</h3><p>Defeat the Ashen Wyrm at the end of Chapter 1 to open the tower.</p></div>`;
 }
 function autoClimbToggleHTML(isOn) {
   const explanation = isOn
@@ -458,7 +462,7 @@ function openTowerHTML() {
         ? `<button class="btn alt" data-f="${checkpoint}">Start at checkpoint · floor ${checkpoint}</button>`
         : '';
   return `<div class="hhead"><h2>Endless Tower</h2>Each floor is one fight, and every floor is stronger than the last. Health and special charges carry over, with a short rest between floors. Every ${TUNING.towerMilestoneFloors}th floor has a boss and pays a reward.</div>
-<div class="tw panel"><div class="tart">${TOWERART}</div><p>Best floor</p><div class="tbig">${tower.best}</div><p>${climbs} climb${climbs === 1 ? '' : 's'} so far</p>
+<div class="tw panel">${towerBannerHTML()}<p>Best floor</p><div class="tbig">${tower.best}</div><p>${climbs} climb${climbs === 1 ? '' : 's'} so far</p>
 <button class="btn" data-f="1">Start at floor 1</button>${checkpointButton}
 ${autoClimbToggleHTML(tower.auto)}</div>
 <div class="tw panel"><h3>Milestones</h3><p>Every ${TUNING.towerMilestoneFloors} floors: gold each time you reach it, plus shards the first time.</p><div class="mls">${milestonesShown().map(milestoneHTML).join('')}</div></div>`;
