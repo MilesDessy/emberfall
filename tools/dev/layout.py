@@ -34,11 +34,11 @@ RICHES = {"gold": 987654, "shards": 987}
 
 EVERY_BUFF = "() => { G.S.buffs.aegisTurnsLeft = 3; G.S.buffs.rallyMovesLeft = 3; G.S.poison.turnsLeft = 3; G.S.foes.forEach(foe => { foe.hp = foe.max = 1e9; }); }"
 
-# What flies across the screen on purpose during a battle is not layout (#fx is the layer the battle's
-# effects play on, where there is one). A box counts with the text it holds: a sentence that does not wrap
+# What flies across the screen on purpose during a battle is not layout (#fx and #fx-numbers are the layers the battle's
+# effects play on). A box counts with the text it holds: a sentence that does not wrap
 # runs past its box without widening it, unless the box cuts it on purpose.
 OVERFLOW_PX = """() => {
-    const moving = '.ember, .fl, .burst, .beam, #hurt, #fx, #fx *';
+    const moving = '.ember, .fl, .burst, .beam, #hurt, #fx, #fx *, #fx-numbers, #fx-numbers *';
     const drawn = [...document.querySelectorAll('#home *, #app *, #card, #card *')]
         .filter(element => element.getClientRects().length && !element.matches(moving));
     const pastSidesPx = drawn.map(element => {
