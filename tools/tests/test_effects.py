@@ -62,3 +62,30 @@ def test_every_special_plays_out(new_game):
         _fight_one_sturdy_foe(game)
         game.fire_special(0)
         assert game.js("G.S.phase") == "player", skill
+
+
+# From now on, remembers the lowest the stage has stood.
+WATCH_STAGE_HEIGHT = """() => {
+    const stage = document.getElementById('stage');
+    window.lowestStagePx = stage.clientHeight;
+    const watch = () => {
+        window.lowestStagePx = Math.min(window.lowestStagePx, stage.clientHeight);
+        requestAnimationFrame(watch);
+    };
+    watch();
+}"""
+
+
+def test_effects_whose_stylesheet_never_arrived_do_not_push_the_battle_about(new_game):
+    game = new_game(played(hero_level=10))
+    # The stylesheet answers, empty: what the page has of it when the file is lost on the way.
+    game.page.context.route("**/css/fx.css", lambda route: route.fulfill(content_type="text/css", body=""))
+    game.reload()
+    _fight_one_sturdy_foe(game)
+    game.set_speed(PLAYER_SPEED)
+    stage_px = game.js("document.getElementById('stage').clientHeight")
+    game.js(WATCH_STAGE_HEIGHT)
+
+    game.play_best_move()
+
+    assert game.js("window.lowestStagePx") == stage_px

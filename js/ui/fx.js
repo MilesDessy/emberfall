@@ -8,10 +8,15 @@ import { isMotionReduced, scaled, wait } from './pace.js';
    The module brings what it draws on, two layers and its stylesheet, and index.html names neither: a copy of
    the page that a phone still holds from before the effects existed plays them all the same. The textures'
    layer blends with what is under it; the numbers have their own, or they would be blended away too. */
+/* What keeps a layer, a texture or a number out of the page's flow and out of the finger's way is written on
+   the element itself. If css/fx.css is lost on the way, the effects are plainer; they do not land between
+   the stage and the board and push the battle about. */
+const OUT_OF_THE_FLOW = 'position:absolute;pointer-events:none;';
 function addLayer(id) {
   const added = document.createElement('div');
   added.id = id;
   added.setAttribute('aria-hidden', 'true');
+  added.style.cssText = `${OUT_OF_THE_FLOW}left:0;top:0;right:0;bottom:0;overflow:hidden`;
   return $('app').appendChild(added);
 }
 const layer = addLayer('fx'),
@@ -99,7 +104,7 @@ function showTexture(part, shot) {
   picture.className = part.soft ? `fx soft-${part.soft}` : 'fx';
   picture.alt = '';
   picture.src = textureURL(texture);
-  picture.style.cssText = `width:${widthPx}px;height:${heightPx}px;margin:${-heightPx / 2}px 0 0 ${-widthPx / 2}px`;
+  picture.style.cssText = `${OUT_OF_THE_FLOW}left:0;top:0;width:${widthPx}px;height:${heightPx}px;margin:${-heightPx / 2}px 0 0 ${-widthPx / 2}px`;
   layer.appendChild(picture);
   texturesShown++;
   picture.animate(keyframes(part, texture, shot), {
@@ -172,7 +177,7 @@ function showNumber(place, { text, colour, caption, isBig }) {
   numbersOn.set(place, { showing: shown.showing + 1, sinceEmpty: shown.sinceEmpty + 1 });
   number.className = isBig ? 'fx-number big' : 'fx-number';
   number.textContent = text;
-  number.style.cssText = `color:${colour};left:${leftPx}px;top:${topPx}px`;
+  number.style.cssText = `${OUT_OF_THE_FLOW}color:${colour};left:${leftPx}px;top:${topPx}px`;
   if (caption) number.appendChild(document.createElement('small')).textContent = caption;
   numbersLayer.appendChild(number);
   playMotion(number, 'number').then(() => {
