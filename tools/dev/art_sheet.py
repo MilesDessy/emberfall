@@ -7,12 +7,11 @@ from tools.harness import REPO_ROOT, game_session, played
 SHEET_PATH = REPO_ROOT / "shots" / "art_sheet.png"
 SHEET_VIEWPORT = {"width": 1000, "height": 800}
 
-# The team picker draws every recruited hero in its current form.
-HERO_PICTURES = """form => {
-    G.save.heroes.forEach(hero => { hero.ev = form; });
+# The team picker draws every recruited hero. An Ultimate hero keeps its portrait, so one pass shows them all.
+HERO_PICTURES = """() => {
     G.preCard({mode: 'tower', floor: 1});
     return [...document.querySelectorAll('.ph')].map(button => ({
-        label: G.HEROES[button.dataset.h].n + (form ? ' (ultimate)' : ''),
+        label: G.HEROES[button.dataset.h].n,
         src: button.querySelector('img').src,
     }));
 }"""
@@ -42,9 +41,7 @@ DRAW_SHEET = """pictures => {
 
 
 def collect_pictures(game):
-    normal_heroes = game.js(HERO_PICTURES, 0)
-    ultimate_heroes = game.js(HERO_PICTURES, 1)
-    return normal_heroes + ultimate_heroes + game.js(FOE_PICTURES)
+    return game.js(HERO_PICTURES) + game.js(FOE_PICTURES)
 
 
 def main():
