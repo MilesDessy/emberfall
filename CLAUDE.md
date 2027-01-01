@@ -116,7 +116,35 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 5. Animate only `transform` and `opacity`. `playEffect` and `playMotion` already honour `prefers-reduced-motion` and the game speed; an animation made any other way must do both itself.
 6. Measure before and after: the length of a plain move at speed 1 must not grow, and `tools.dev.perf` must show no frame over 50 ms. Then watch it at normal speed in a browser.
 
-## 9. Skills worth using, if your setup has them
+## 9. The look: one theme, and how to stay inside it
+
+The game has one visual language and every screen speaks it. If you add a hero, a foe, a stage, a chapter, a card or a screen, it must look as if it had always been there. These are rules, with the check that proves each.
+
+**Pictures are painted, never drawn.** Every picture comes from `tools/art/`: a written description in `tools/art/art.json`, painted by an image model with the one shared style sentence, cut and sized by `tools/art/generate.py`. Read `tools/art/README.md` before you add or change one: it has the loop, how to write a description that works, and **the acceptance checks a picture must pass at game size before it is committed**. Do not hand-write SVG art, do not edit a picture in an editor, do not bring in a picture from anywhere else, and do not introduce a second style.
+
+**The interface is an old treasure chest.** Oak boards for surfaces, a thin bevelled metal frame, painted corner brackets as the only ornament, brass plates for the one thing to do next and iron plates for everything else, bars as channels cut into metal, gold lettering for titles. The tokens and components are listed at the top of `css/game.css`; build from them.
+
+| If you add… | You must also… | Check |
+|---|---|---|
+| a hero | add its entry at the END of `HEROES` (`js/data.js`); paint `heroes/<name in lower case>` with a background in its element's colour; give it a skill with a recipe in `js/ui/fx-recipes.js` | the portrait passes the hero checks in the gallery; `test_pictures.py` and the effects tests pass |
+| a foe | add it to `FOES`; paint `foes/<key>` with a `figureScale` between its neighbours'; copy that scale into `FOE_FIGURE_SCALE` in `js/art.js`, which frames the foe in its map bubble; give each of its moves a recipe | it stands beside its chapter's foes in the gallery at the right relative size, on the ground line |
+| a stage | add it at the END of `STAGES`; use foes that already exist or add them as above | the map shows its bubble with the foe readable; `tools.dev.sim` shows it is winnable at the level a player reaches it |
+| a chapter | paint a `backgrounds/<name>` (calm dark ground in the bottom third) and a `maps/<name>` (a road winding up to a landmark); name its look in `STAGE_LOOKS` (`js/art.js`) and in the map's rules in `css/game.css` | a battle and the map in that chapter, at 412×915 and 360×640, in the gallery and in `tools.dev.shots` |
+| an element effect or a special | paint an `effects/<name>` on pure black; add ONE recipe entry; never a new animation mechanism | it plays over a bright part of a stage without a glowing rectangle; the turn is not slower |
+| a card or a screen | build it from `card()` / `fillMain()` and the components (`.panel`, `.btn`, `.btn.alt`, `.well`, `.tag`, `.bar`, `.ring`); add it to `tools/dev/shots.py` | `tools.dev.layout` reports no overflow; contrast at least 4.5:1; every button at least 44 px; look at both phone sizes |
+
+**Rules of the eye** (each was a mistake made once; the long form is in `tools/art/README.md`):
+- Judge at the size the game draws it, next to its neighbours. Never at full size, never alone.
+- One frame per thing. A portrait in a ring needs no box around the ring.
+- An ornament must look like a made object lit from one side. If it reads as a CSS border, a row of dots or a blurred texture, remove it. When in doubt, use less.
+- A surface must still read as its material at the size it is used.
+- The board and the text are the most readable things on screen. Decoration never wins against them.
+- A colour or a surface is added to the tokens, never inside one screen's rules.
+- Never name a real game, film or living artist in a prompt, and never copy another game's look, names or wording. Mechanics are fair to learn from; the look is ours.
+
+**Before you call a visual change done:** run `python -m tools.dev.shots` and `python -m tools.dev.layout`, open `tools/art/gallery.html`, and attach what you looked at to the pull request. Say which checks you ran. "It looks good" is not a check.
+
+## 10. Skills worth using, if your setup has them
 
 | When you are about to… | Use |
 |---|---|
@@ -128,12 +156,14 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 | say a task is finished | `superpowers:verification-before-completion` |
 | ask for, or answer, a review | `superpowers:requesting-code-review`, `superpowers:receiving-code-review`; `/code-review` on the diff |
 | tidy a finished change | `/simplify` |
-| restyle a screen | `frontend-design` |
+| restyle a screen | `frontend-design`, inside the theme of section 9 |
 | see the page for real | a browser-automation tool (Claude in Chrome, or Playwright through `tools/harness.py`) |
 | use a library API you are not sure of | a documentation lookup (Context7) before guessing |
 
 None of these is required. Each one is a faster way to do something section 3 already asks for.
 
-## 10. History worth knowing
+## 11. History worth knowing
 
 The game began as one 187 KB `index.html` written in a Claude artifact. On 2027-01-01 it was reviewed by two independent agents and restructured in this order, which is the order to copy for any large change: a test suite first; then six bug fixes, each behind a failing test; then deletion of the cloud-save and legacy-save code; then the split into modules as pure moves; then the separation of battle rules from the page — the suite green after every commit, and win rates and screenshots compared before and after. Pull request #1 carries the details.
+
+The first art was SVG drawn path by path inside the code: about a third of the game's size, and stiff. Pull request #2 replaced the technique, not the drawings: every picture is now painted from a description by `tools/art/`, the interface was rebuilt as one treasure-chest theme from tokens and components, and battle events play painted effects from a table of recipes. What was learned while doing it is written where you will need it: the acceptance checks in `tools/art/README.md`, the theme rules in section 9, the animation steps in section 8.
