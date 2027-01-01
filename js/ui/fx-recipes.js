@@ -83,62 +83,46 @@ const RECIPES = {
 
   /* ---------- power gems: `source` the gems' cells, `target` the board or the stage ---------- */
   powerMade: { parts: [{ texture: 'star-burst', size: 2, ms: 340, ...SWELLS }] },
+  /* Both stay on the board: what the player reads above it is not covered, and no texture is stretched so far
+     that the edge of its picture shows. */
   powerSpent: {
     landsMs: 180,
     parts: [
       {
         texture: 'star-burst',
         over: 'source',
-        size: 5,
+        size: 2,
         ms: 480,
-        from: { scale: 0.15 },
+        from: { scale: 0.2 },
         to: { turns: 0.12 },
         fade: [0, 0.55],
       },
-      { texture: 'lightning', over: 'source', size: [7, 1.6], ms: 400, from: {}, to: { scale: 1.05 }, fade: [0, 0.55] },
-      {
-        texture: 'lightning',
-        over: 'source',
-        size: [6, 1.6],
-        ms: 400,
-        delayMs: 60,
-        from: { turns: 0.25 },
-        to: { turns: 0.25, scale: 1.05 },
-        fade: [0, 0.55],
-      },
+      { texture: 'impact', over: 'source', size: 1.8, ms: 380, delayMs: 60, ...SWELLS },
     ],
   },
   powerPair: {
     landsMs: 300,
     parts: [
-      { texture: 'impact', over: 'source', size: 3.2, ms: 380, ...SWELLS },
+      { texture: 'impact', over: 'source', size: 2.4, ms: 380, ...SWELLS },
       {
         texture: 'star-burst',
-        size: 1.5,
+        size: 1,
         ms: 700,
         delayMs: 80,
         from: { scale: 0.1 },
         to: { turns: 0.2 },
         fade: [0, 0.5],
       },
-      { texture: 'lightning', size: [1.1, 0.5], ms: 520, delayMs: 80, from: {}, to: { scale: 1.05 }, fade: [0, 0.5] },
+      { texture: 'lightning', size: [1, 0.4], ms: 520, delayMs: 80, from: {}, to: {}, fade: [0, 0.5], soft: 'sides' },
       {
         texture: 'lightning',
-        size: [1.1, 0.5],
+        size: [0.85, 0.4],
         ms: 520,
         delayMs: 160,
         from: { turns: 0.25 },
-        to: { turns: 0.25, scale: 1.05 },
+        to: { turns: 0.25 },
         fade: [0, 0.5],
-      },
-      {
-        texture: 'star-burst',
-        size: 1,
-        ms: 520,
-        delayMs: 260,
-        from: { scale: 0.3, turns: 0.1 },
-        to: { scale: 1.3, turns: 0.3 },
-        fade: [0, 0.6],
+        soft: 'sides',
       },
     ],
   },
