@@ -1,0 +1,11 @@
+# Tables and pictures kept one entry to a line by hand.
+js/data.js
+js/art.js
+# Not the game's code.
+css/
+docs/
+tools/
+*.md
+*.html
+*.json
+*.yml

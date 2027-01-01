@@ -1,0 +1,378 @@
+"""Battle rules: roots, poison, enemy moves, bonus moves, the turn timer, specials."""
+import json
+
+from tools.harness import FAST_SPEED, TIMER_BAR, played
+
+# The turn timer runs on the wall clock (10 s a turn), whatever the game speed.
+TURN_MS = 10_000
+TURN_TIMEOUT_MS = 15_000
+# A swap that matches nothing is undone in 0.4 s at this speed.
+PLAYER_SPEED = 1
+NEVER = float("inf")
+# Turns before a held foe would act: more than any test here plays.
+HELD_COOLDOWN = 9
+
+# A neighbour of the cells `swap` will match that is not itself part of the move.
+FIND_CELL_BESIDE_MATCH = """([a, b]) => {
+    const board = G.S.board.slice(), cols = BOT.boardCols();
+    [board[a], board[b]] = [board[b], board[a]];
+    const matched = G.findMatches(board).cells;
+    for (const cell of matched) {
+        const sameRow = [cell - 1, cell + 1].filter(n => Math.floor(n / cols) === Math.floor(cell / cols));
+        for (const n of [...sameRow, cell - cols, cell + cols]) {
+            if (n >= 0 && n < board.length && !matched.has(n) && n !== a && n !== b) return n;
+        }
+    }
+}"""
+
+
+# A board with no match on it. Swapping the third and fourth gems of the fourth
+# row lines up three water gems (1) in the third column; the fire gem (0) above
+# them then falls into the gap in the bottom row and makes a run of four there.
+CASCADE_BOARD = [
+    [2, 3, 4, 2, 3, 4, 2],
+    [3, 4, 2, 3, 4, 2, 3],
+    [4, 2, 0, 4, 2, 3, 4],
+    [2, 3, 4, 1, 3, 4, 2],
+    [3, 4, 1, 2, 4, 2, 3],
+    [0, 0, 1, 0, 2, 1, 2],
+]
+CASCADE_SWAP = (3 * 7 + 2, 3 * 7 + 3)
+# Colours of the gems that fall in, in the order the game draws them: none of
+# them makes a further match, so the cascade ends after the run of four.
+CASCADE_REFILL = [1, 1, 0, 1, 4, 1]
+CASCADE_RUN_OF_FOUR = [5 * 7 + column for column in range(4)]
+
+# A board with no match on it. Swapping the third and fourth gems of the fourth
+# row lines up three water gems (1) in the third column and three dark gems (4)
+# in the fourth, in one move.
+TWO_COLOUR_BOARD = [
+    [2, 3, 4, 2, 3, 4, 2],
+    [3, 4, 2, 4, 4, 2, 3],
+    [4, 2, 0, 4, 2, 3, 4],
+    [2, 3, 4, 1, 3, 4, 2],
+    [3, 4, 1, 2, 4, 2, 3],
+    [0, 3, 1, 0, 2, 1, 2],
+]
+TWO_COLOUR_SWAP = (3 * 7 + 2, 3 * 7 + 3)
+# Mira and Isolde (both water) with Vex (dark) between them, then Brann and Thorn.
+WATER_DARK_WATER_TEAM = [1, 4, 6, 0, 2]
+
+# The next gems to fall in take these colours; after them the draw is random again.
+QUEUE_NEXT_GEM_COLOURS = """colours => {
+    const queue = [...colours], random = Math.random, COLOURS = 5;
+    Math.random = () => queue.length ? (queue.shift() + 0.5) / COLOURS : random();
+}"""
+
+
+# Jumps the page's clock to `msBeforeEnd` before the end of the turn, then swaps.
+# The time left is read off the timer bar, which shrinks from full to nothing.
+SWAP_JUST_BEFORE_TIME_RUNS_OUT = f"""async ([a, b, turnMs, msBeforeEnd]) => {{
+    const barFraction = parseFloat(/scaleX\\(([\\d.]+)\\)/.exec({TIMER_BAR})[1]);
+    const skippedMs = barFraction * turnMs - msBeforeEnd, now = performance.now.bind(performance);
+    performance.now = () => now() + skippedMs;
+    await G.trySwap(a, b);
+}}"""
+
+
+def _fight(new_game, foes):
+    """Open a game in a one-wave battle against `foes`."""
+    game = new_game(played())
+    _start_fight(game, foes)
+    return game
+
+
+def _start_fight(game, foes):
+    game.start_battle(f"Object.assign(G.stageCfg(0), {{waves: [{json.dumps(foes)}]}})")
+    _set_bonus_move_combo(game, NEVER)
+
+
+def _set_bonus_move_combo(game, combo):
+    """Set the combo size that grants a bonus move.
+
+    About one bot move in twelve cascades far enough to earn one, and a bonus
+    move skips the enemy turn most of these tests are waiting for.
+    """
+    game.js("combo => { G.TIER.bonus = combo; }", combo)
+
+
+def _disarm_team(game):
+    """Keep the foes alive whatever the player matches."""
+    game.js("G.S.atk = G.S.atk.map(() => 0)")
+
+
+def _hold_foes(game):
+    """Keep the foes from attacking for the length of a test."""
+    game.js("turns => G.S.foes.forEach(foe => { foe.turnsUntilMove = turns; })", HELD_COOLDOWN)
+
+
+def _slot_of(game, special_kind):
+    return game.js("kind => G.S.team.findIndex(hero => G.HEROES[hero].skill === kind)", special_kind)
+
+
+def _move_position(game, move):
+    """Where `move` sits in the first foe's repeating pattern of moves."""
+    return game.js("move => G.FOES[G.S.foes[0].key].pattern.indexOf(move)", move)
+
+
+def _arm_foe_move(game, position):
+    """Make the first foe act on its next turn, with the move at `position`."""
+    game.js("position => { G.S.foes[0].patternIndex = position; G.S.foes[0].turnsUntilMove = 1; }", position)
+
+
+def _lay_board(game, rows):
+    game.js("board => { G.S.board = board; }", [colour for row in rows for colour in row])
+
+
+def _foe_hp(game, index=0):
+    return game.js("index => G.S.foes[index].hp", index)
+
+
+def _cooldowns(game):
+    return game.js("G.S.foes.map(foe => foe.turnsUntilMove)")
+
+
+def test_rooted_gem_cannot_be_swapped(new_game):
+    game = _fight(new_game, ["goblin"])
+    board_before = game.js("G.S.board")
+    rooted, neighbour = game.js("BOT.best()")
+    game.js("cell => { G.S.vine[cell] = 1; }", rooted)
+
+    game.js("([a, b]) => G.trySwap(a, b)", [rooted, neighbour])
+
+    assert game.js("G.S.board") == board_before
+    assert game.js("G.S.turns") == 0
+
+
+def test_match_next_to_a_rooted_gem_frees_it(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    swap = game.js("BOT.best()")
+    rooted = game.js(FIND_CELL_BESIDE_MATCH, swap)
+    # A gem of no colour can never be matched away in the cascade, so only
+    # the match beside it can be what clears its roots.
+    game.js("cell => { G.S.vine[cell] = 1; G.S.board[cell] = 5; }", rooted)
+
+    game.play_best_move()
+
+    assert not any(game.js("G.S.vine"))
+
+
+def test_line_gem_made_by_falling_gems_appears_in_the_run_that_made_it(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    _lay_board(game, CASCADE_BOARD)
+    game.js(QUEUE_NEXT_GEM_COLOURS, CASCADE_REFILL)
+
+    game.js("([a, b]) => G.trySwap(a, b)", CASCADE_SWAP)
+
+    power_gem_cells = [cell for cell, kind in enumerate(game.js("G.S.pw")) if kind]
+    assert len(power_gem_cells) == 1
+    assert power_gem_cells[0] in CASCADE_RUN_OF_FOUR
+
+
+def test_heroes_after_the_killing_blow_still_charge_from_their_gems(new_game):
+    game = new_game(played(all_recruited=True, team=WATER_DARK_WATER_TEAM))
+    _start_fight(game, ["goblin"])
+    _lay_board(game, TWO_COLOUR_BOARD)
+    game.js("G.S.foes[0].hp = 1")
+
+    game.js("([a, b]) => G.trySwap(a, b)", TWO_COLOUR_SWAP)
+
+    first_water, _, second_water, *_ = game.js("G.S.charges")
+    assert game.js("G.S.foes[0].hp") == 0
+    assert first_water > 0
+    assert second_water == first_water
+
+
+def test_poison_hurts_every_turn_until_regrowth_cures_it(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    game.js("G.S.poison = {damagePerTurn: 100, turnsLeft: 3}")
+    full_hp = game.js("G.S.hp")
+
+    game.play_best_move()
+    poisoned_hp = game.js("G.S.hp")
+    assert poisoned_hp == full_hp - 100
+    assert 0 < game.js("G.S.poison.turnsLeft") < 3
+
+    game.fire_special(_slot_of(game, "heal"))
+    assert game.js("G.S.poison.turnsLeft") == 0
+
+    cured_hp = game.js("G.S.hp")
+    game.play_best_move()
+    assert game.js("G.S.hp") >= cured_hp
+
+
+def test_knight_raises_its_guard(new_game):
+    game = _fight(new_game, ["knight"])
+    _disarm_team(game)
+    _arm_foe_move(game, _move_position(game, "guard"))
+
+    game.play_best_move()
+
+    assert game.js("G.S.foes[0].guardTurnsLeft") > 0
+
+
+def test_guarding_foe_takes_less_damage(new_game):
+    game = _fight(new_game, ["knight"])
+    strike = _slot_of(game, "strike")
+    hp_start = _foe_hp(game)
+    game.fire_special(strike)
+    open_damage = hp_start - _foe_hp(game)
+
+    game.js("G.S.foes[0].guardTurnsLeft = 2")
+    game.fire_special(strike)
+    guarded_damage = hp_start - open_damage - _foe_hp(game)
+
+    assert 0 < guarded_damage < open_damage
+
+
+def test_guarding_foe_takes_less_damage_from_a_shockwave(new_game):
+    # The goblin soaks up the heroes' own hits, so the knights only feel the
+    # shockwave, which strikes every foe with the same force.
+    game = _fight(new_game, ["goblin", "knight", "knight"])
+    _hold_foes(game)
+    game.js("() => { G.S.foes[0].hp = G.S.foes[0].max = 1e9; G.S.foes[2].guardTurnsLeft = 2; G.TIER.shock = 1; }")
+    open_knight_hp, guarding_knight_hp = _foe_hp(game, 1), _foe_hp(game, 2)
+
+    game.play_best_move()
+
+    open_damage = open_knight_hp - _foe_hp(game, 1)
+    guarded_damage = guarding_knight_hp - _foe_hp(game, 2)
+    assert 0 < guarded_damage < open_damage
+
+
+def test_life_drain_hurts_the_team_and_heals_the_witch(new_game):
+    game = _fight(new_game, ["witch"])
+    _disarm_team(game)
+    game.js("G.S.foes[0].hp = Math.round(G.S.foes[0].max * 0.6)")
+    _arm_foe_move(game, _move_position(game, "drain"))
+    witch_hp, team_hp = _foe_hp(game), game.js("G.S.hp")
+
+    game.play_best_move()
+
+    assert _foe_hp(game) > witch_hp
+    assert game.js("G.S.hp") < team_hp
+
+
+def test_enemies_count_down_after_a_move(new_game):
+    game = _fight(new_game, ["goblin", "goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    before = _cooldowns(game)
+
+    game.play_best_move()
+
+    assert _cooldowns(game) == [turns - 1 for turns in before]
+
+
+def test_bonus_move_skips_the_enemy_turn(new_game):
+    game = _fight(new_game, ["goblin", "goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    _set_bonus_move_combo(game, 1)
+    before = _cooldowns(game)
+
+    game.play_best_move()
+
+    assert _cooldowns(game) == before
+    assert game.js("G.S.phase") == "player"
+
+
+def test_turn_timer_warns_then_gives_the_enemies_their_turn(new_game):
+    game = _fight(new_game, ["goblin"])
+    _hold_foes(game)
+    before = _cooldowns(game)
+
+    game.wait_for("document.getElementById('timer').classList.contains('low')", TURN_TIMEOUT_MS)
+    assert _cooldowns(game) == before
+
+    game.wait_for(f"G.S.foes[0].turnsUntilMove < {HELD_COOLDOWN}", TURN_TIMEOUT_MS)
+    game.wait_player_turn()
+    assert game.js("G.S.turns") == 0
+
+
+def test_turn_still_ends_when_time_runs_out_during_a_swap_that_matches_nothing(new_game):
+    game = _fight(new_game, ["goblin"])
+    _hold_foes(game)
+    game.set_speed(PLAYER_SPEED)
+
+    game.js(SWAP_JUST_BEFORE_TIME_RUNS_OUT, [*game.swap_without_match(), TURN_MS, 150])
+
+    game.set_speed(FAST_SPEED)
+    game.wait_for(f"G.S.foes[0].turnsUntilMove < {HELD_COOLDOWN}", 3_000)
+    assert game.js("G.S.turns") == 0
+
+
+def test_turn_timer_pauses_while_the_element_chart_is_open(new_game):
+    game = _fight(new_game, ["goblin"])
+
+    game.page.click("#elh")
+    assert not game.turn_timer_is_running()
+
+    game.page.click("#ok")
+    assert game.turn_timer_is_running()
+
+
+def test_turn_timer_runs_after_closing_a_chart_opened_during_the_enemy_turn(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    game.set_speed(PLAYER_SPEED)
+    game.js("() => { const [a, b] = BOT.best(); G.trySwap(a, b); }")
+    game.wait_for("G.S.phase === 'resolve'")
+
+    game.page.click("#elh")
+    game.set_speed(FAST_SPEED)
+    game.wait_player_turn()
+    game.page.click("#ok")
+
+    assert game.turn_timer_is_running()
+
+
+def test_charged_hero_is_flagged_and_a_tap_fires_the_special(new_game):
+    game = _fight(new_game, ["knight"])
+    _hold_foes(game)
+    strike = _slot_of(game, "strike")
+    hero_button = game.page.locator(f'#team .hero[data-i="{strike}"]')
+    game.js("slot => { G.S.charges[slot] = 100; }", strike)
+    game.play_best_move()
+    assert "ready" in hero_button.get_attribute("class")
+    hp_before = _foe_hp(game)
+
+    hero_button.click()
+    game.wait_for(f"G.S.charges[{strike}] < 100 && G.S.phase === 'player'")
+
+    assert _foe_hp(game) < hp_before
+    assert "ready" not in hero_button.get_attribute("class")
+
+
+def test_tapped_foe_becomes_the_target(new_game):
+    game = _fight(new_game, ["wraith", "troll", "shard"])
+    hp_before = [_foe_hp(game, index) for index in range(3)]
+
+    game.page.click('.foe[data-i="1"]')
+    game.fire_special(_slot_of(game, "strike"))
+
+    hp_after = [_foe_hp(game, index) for index in range(3)]
+    assert hp_after[1] < hp_before[1]
+    assert (hp_after[0], hp_after[2]) == (hp_before[0], hp_before[2])
+
+
+def test_every_move_of_every_foe_plays_out(new_game):
+    game = new_game(played())
+    foe_moves = game.js(
+        """() => Object.entries(G.FOES).flatMap(([foe, spec]) =>
+            (spec.pattern || ['attack']).map((_, position) => [foe, position]))"""
+    )
+
+    for foe, position in foe_moves:
+        _start_fight(game, [foe])
+        _disarm_team(game)
+        _arm_foe_move(game, position)
+        game.play_best_move()
+        has_restarted_its_countdown = game.js("G.S.foes[0].turnsUntilMove") > 1
+        assert has_restarted_its_countdown, f"{foe}, move {position}"

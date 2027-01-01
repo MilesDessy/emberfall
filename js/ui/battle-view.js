@@ -1,0 +1,699 @@
+import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, POWER, ROWS, TUNING, asPct } from '../data.js';
+import { adv, beatBy, foeMoveKey, spDesc } from '../rules.js';
+import { persist, save } from '../save.js';
+import { foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
+import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
+import { $ } from './dom.js';
+
+const boardEl = $('board'),
+  wrapEl = $('wrap'),
+  foesEl = $('foes'),
+  teamEl = $('team'),
+  infoEl = $('info'),
+  timerEl = $('timer');
+const DEFAULT_INFO = 'Swipe gems to match 3 or more',
+  STICKY = { sticky: true },
+  TITLE_COLOUR = '#ffcf6b',
+  HEAL_COLOUR = '#7dffaa';
+
+/* ---------- pacing ---------- */
+let speed = 1;
+function setSpeed(newSpeed) {
+  speed = newSpeed;
+}
+const wait = (ms) => new Promise((done) => setTimeout(done, ms * speed));
+async function lunge(el, ms) {
+  el.classList.add('atk');
+  await wait(ms);
+  el.classList.remove('atk');
+}
+function replay(el, className) {
+  el.classList.remove(className);
+  /* Reading the size makes the browser forget the animation, so that adding the class starts it again. */
+  el.offsetWidth;
+  el.classList.add(className);
+}
+
+/* ---------- the info line ---------- */
+let isInfoSticky = false;
+/* One message at a time. A plain one gives way when the player's next turn starts; a sticky one stays
+   through that turn, until the move the player then makes has played out. */
+function say(content, { sticky = false, hot = false } = {}) {
+  infoEl.textContent = '';
+  infoEl.append(content);
+  infoEl.classList.toggle('hot', hot);
+  isInfoSticky = sticky;
+}
+function emphasised(strongText, rest) {
+  const line = document.createElement('span'),
+    strong = document.createElement('b');
+  strong.textContent = strongText;
+  line.append(strong, rest);
+  return line;
+}
+function sayReady(slot) {
+  const hero = HEROES[S.team[slot]];
+  say(emphasised(`${hero.sp} is ready!`, ` Tap ${hero.n} to use it.`), { hot: true });
+}
+function pointAtHero(slot) {
+  const hero = HEROES[S.team[slot]],
+    coach = document.createElement('div');
+  $('coach')?.remove();
+  coach.id = 'coach';
+  coach.textContent = `Tap ${hero.n} to unleash ${hero.sp}`;
+  coach.style.left = '50%';
+  teamEl.appendChild(coach);
+  const heroBox = teamEl.children[slot].getBoundingClientRect(),
+    coachBox = coach.getBoundingClientRect();
+  coach.style.setProperty('--ax', heroBox.left + heroBox.width / 2 - coachBox.left + 'px');
+}
+function skillReady(slot) {
+  sayReady(slot);
+  try {
+    navigator.vibrate && navigator.vibrate([25, 40, 25]);
+  } catch {
+    // Some browsers throw when the page has not been touched yet; the buzz is a nicety.
+  }
+  if (!save.tipSkill) pointAtHero(slot);
+}
+
+/* ---------- the board ---------- */
+let gemEl = [],
+  cell = 50,
+  sel = -1,
+  hasShownPowerGemTip = false;
+const rowOf = (i) => (i / COLS) | 0,
+  colOf = (i) => i % COLS;
+const pos = (i) => `translate(${colOf(i) * cell}px,${rowOf(i) * cell}px)`;
+function placeRC(gem, row, col) {
+  gem.style.transform = `translate(${col * cell}px,${row * cell}px)`;
+}
+function place(gem, i) {
+  if (gem) placeRC(gem, rowOf(i), colOf(i));
+}
+function mkGem(colour, row, col) {
+  const gem = document.createElement('div');
+  gem.className = 'gem';
+  gem.innerHTML = gemImg(colour);
+  placeRC(gem, row, col);
+  boardEl.appendChild(gem);
+  return gem;
+}
+function setBoardSize() {
+  boardEl.style.width = cell * COLS + 'px';
+  boardEl.style.height = cell * ROWS + 'px';
+}
+/* The board gives up cell size, down to `smallestCell`, until the stage above it is `wantedHeight` tall. */
+function shrinkBoardFor(stage, wantedHeight, smallestCell) {
+  if (stage.clientHeight >= wantedHeight || cell <= smallestCell) return;
+  cell = Math.max(smallestCell, cell - Math.ceil((wantedHeight - stage.clientHeight) / ROWS));
+  setBoardSize();
+}
+function size() {
+  if ($('app').hidden) return;
+  const stage = $('stage');
+  cell = Math.max(30, Math.floor(Math.min(wrapEl.clientWidth - 10, 464) / COLS));
+  setBoardSize();
+  shrinkBoardFor(stage, 200, 48);
+  shrinkBoardFor(stage, 140, 30);
+  const room = stage.clientHeight - 78;
+  stage.style.setProperty('--bs', Math.round(Math.max(90, Math.min(196, room / 0.82))) + 'px');
+  stage.style.setProperty('--fs', Math.round(Math.max(52, Math.min(92, room - 6))) + 'px');
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+  boardEl.classList.add('nt');
+  gemEl.forEach(place);
+  boardEl.offsetHeight;
+  boardEl.classList.remove('nt');
+}
+function buildGems() {
+  boardEl.innerHTML = '';
+  boardEl.classList.add('nt');
+  gemEl = S.board.map((colour, i) => {
+    const gem = mkGem(colour, rowOf(i), colOf(i));
+    gem.classList.toggle('ice', S.ice[i] > 0);
+    gem.classList.toggle('vine', S.vine[i] > 0);
+    setPw(gem, S.pw[i]);
+    return gem;
+  });
+  boardEl.offsetHeight;
+  boardEl.classList.remove('nt');
+}
+function setPw(gem, kind) {
+  gem.classList.remove('pw1', 'pw2', 'pw3');
+  if (kind) gem.classList.add('pw' + kind);
+}
+function burst(i, colour) {
+  const ring = document.createElement('div');
+  ring.className = 'burst';
+  ring.style.setProperty('--p', pos(i));
+  ring.style.color = colour;
+  boardEl.appendChild(ring);
+  setTimeout(() => ring.remove(), 450);
+}
+function beam(i, kind) {
+  const ray = document.createElement('div'),
+    isRow = kind === POWER.row;
+  ray.className = isRow ? 'beam' : 'beam v';
+  ray.style.width = (isRow ? cell * COLS : cell) + 'px';
+  ray.style.height = (isRow ? cell : cell * ROWS) + 'px';
+  ray.style.setProperty('--t', isRow ? `translate(0px,${rowOf(i) * cell}px)` : `translate(${colOf(i) * cell}px,0px)`);
+  boardEl.appendChild(ray);
+  setTimeout(() => ray.remove(), 420);
+}
+function flash(cells) {
+  for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('flash');
+}
+function clearSel() {
+  if (sel >= 0 && gemEl[sel]) gemEl[sel].classList.remove('sel');
+  sel = -1;
+}
+function setSel(i) {
+  clearSel();
+  sel = i;
+  gemEl[i].classList.add('sel');
+}
+let redraw = false;
+function redrawIfDue() {
+  if (!redraw) return;
+  redraw = false;
+  clearSel();
+  buildGems();
+}
+/* A phone can drop the pictures of a tab it put to sleep; on the way back everything is drawn afresh, at
+   once if the board is still and otherwise when the move in progress is over. */
+function repaint() {
+  if (!S || $('app').hidden) return;
+  if (!['player', 'idle', 'over'].includes(S.phase)) {
+    redraw = true;
+    return;
+  }
+  clearSel();
+  buildGems();
+  for (const img of [...foesEl.querySelectorAll('img'), ...teamEl.querySelectorAll('img')]) {
+    const url = img.src;
+    img.src = '';
+    img.src = url;
+  }
+  redraw = false;
+}
+
+/* ---------- foes, team and bars ---------- */
+function buildFoes() {
+  foesEl.innerHTML = S.foes
+    .map((f, i) => {
+      const F = FOES[f.key];
+      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.isBoss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;
+    })
+    .join('');
+  $('wave').textContent = S.mode === 'tower' ? `Floor ${S.floor}` : `Wave ${S.wave + 1} of ${S.waves.length}`;
+  $('sname').textContent = S.name;
+  updFoes();
+}
+function cooldownLabel(f) {
+  const moveName = MOVES[foeMoveKey(f)].name || 'Attacks';
+  return f.turnsUntilMove <= 1 ? `${moveName} next turn` : `${moveName} in ${f.turnsUntilMove}`;
+}
+function moodLabel(f) {
+  if (f.hp <= 0) return '';
+  if (f.guardTurnsLeft > 0) return 'GUARD';
+  return FOES[f.key].isBoss && f.hp < f.max * TUNING.enragedBelowHealthFraction ? 'ENRAGED' : '';
+}
+function updFoes() {
+  [...foesEl.children].forEach((el, i) => {
+    const f = S.foes[i],
+      bar = el.querySelector('.bar b'),
+      cd = el.querySelector('.cd'),
+      scale = `scaleX(${(f.hp / f.max).toFixed(4)})`;
+    if (bar.style.transform !== scale) bar.style.transform = scale;
+    cd.textContent = cooldownLabel(f);
+    cd.classList.toggle('now', f.turnsUntilMove <= 1);
+    el.querySelector('.rage').textContent = moodLabel(f);
+    el.classList.toggle('tgt', i === S.tgt && f.hp > 0);
+    el.classList.toggle('dead', f.hp <= 0);
+  });
+}
+let wasReady = [];
+function buildTeam() {
+  teamEl.innerHTML = S.team
+    .map((h, s) => {
+      const H = HEROES[h];
+      return `<button class="hero panel" data-i="${s}" aria-label="${H.n}, ${H.sp}"><span class="rdy" aria-hidden="true">READY</span>${heroPortrait(h, S.ev[s])}<span class="ch"><b style="background:linear-gradient(90deg,${COL[H.e]},#fff);color:${COL[H.e]}"></b></span></button>`;
+    })
+    .join('');
+}
+function renderTeam() {
+  if (!teamEl.children.length) buildTeam();
+  let newlyReady = -1;
+  [...teamEl.querySelectorAll('.hero')].forEach((el, s) => {
+    const H = HEROES[S.team[s]],
+      isReady = S.charges[s] >= 100;
+    el.querySelector('.ch b').style.width = S.charges[s] + '%';
+    el.classList.toggle('ready', isReady);
+    el.setAttribute('aria-label', `${H.n}, ${H.sp}${isReady ? ', ready, tap to use' : ''}`);
+    if (isReady && !wasReady[s]) newlyReady = s;
+    wasReady[s] = isReady;
+  });
+  if (newlyReady >= 0) skillReady(newlyReady);
+}
+function updHp() {
+  $('hpbar').firstElementChild.style.transform = `scaleX(${(S.hp / S.maxHp).toFixed(4)})`;
+  $('hptxt').textContent = `${S.hp} / ${S.maxHp}`;
+}
+let lastBuffs = '';
+function feverBadge() {
+  return S.fever.movesLeft > 0
+    ? `<span class="fv on"><em>FEVER ${S.fever.movesLeft}</em></span>`
+    : `<span class="fv"><b style="transform:scaleX(${S.fever.meterPct / 100})"></b><em>FEVER</em></span>`;
+}
+function updBuffs() {
+  const badges = [feverBadge()];
+  wrapEl.classList.toggle('fever', S.fever.movesLeft > 0);
+  if (S.buffs.aegisTurnsLeft > 0) badges.push(`<span class="ag">AEGIS ${S.buffs.aegisTurnsLeft}</span>`);
+  if (S.poison.turnsLeft > 0) badges.push(`<span class="ps">POISON ${S.poison.turnsLeft}</span>`);
+  if (S.buffs.rallyMovesLeft > 0) badges.push(`<span class="rl">WARCRY ${S.buffs.rallyMovesLeft}</span>`);
+  const html = badges.join('');
+  if (html === lastBuffs) return;
+  lastBuffs = html;
+  $('buffs').innerHTML = html;
+}
+function float(parent, text, colour, caption) {
+  const number = document.createElement('div');
+  number.className = 'fl';
+  number.style.color = colour;
+  number.textContent = text;
+  if (caption) {
+    const small = document.createElement('small');
+    small.textContent = caption;
+    number.appendChild(small);
+  }
+  parent.appendChild(number);
+  setTimeout(() => number.remove(), 950);
+}
+function banner(text, colour) {
+  const el = $('banner');
+  el.textContent = text;
+  el.style.color = colour;
+  replay(el, 'go');
+}
+function hitCaption(hit) {
+  if (hit.isStrong) return 'STRONG';
+  return hit.isWeak ? 'WEAK' : '';
+}
+function showFoeHits(hits) {
+  for (const hit of hits) float(foesEl.children[hit.foeIndex], hit.damage, COL[hit.element], hitCaption(hit));
+  updFoes();
+}
+function showFoeHeals(heals, caption) {
+  for (const { foeIndex, amount } of heals) float(foesEl.children[foeIndex], '+' + amount, HEAL_COLOUR, caption);
+}
+function showTeamHealed({ amount }) {
+  float(document.querySelector('.hpwrap'), '+' + amount, HEAL_COLOUR);
+  updHp();
+}
+function showTeamHurt({ damage, isShielded }) {
+  const hurtEl = $('hurt');
+  updHp();
+  float(document.querySelector('.hpwrap'), '-' + damage, '#ff6a7a', isShielded ? 'AEGIS' : '');
+  replay($('app'), 'shake');
+  hurtEl.classList.add('on');
+  setTimeout(() => hurtEl.classList.remove('on'), 60);
+}
+function ambience() {
+  const stage = $('stage');
+  replay(stage, 'amb');
+  clearTimeout(ambience.t);
+  ambience.t = setTimeout(() => stage.classList.remove('amb'), 15000);
+}
+function buildAll() {
+  $('clr').hidden = true;
+  ambience();
+  $('retreat').textContent = S.mode === 'tower' ? 'Pause' : 'Retreat';
+  teamEl.innerHTML = '';
+  wasReady = [];
+  stageLook(S.bg);
+  size();
+  buildGems();
+  buildFoes();
+  renderTeam();
+  updHp();
+  updBuffs();
+  /* The foes and the team change how tall the stage is, and the board is sized to what is left. */
+  size();
+}
+
+/* ---------- what a foe's move and a hero's special show, one entry per thing that can happen ---------- */
+const MOVE_SHOWS = {
+  hurt: (hurt) => hurt && showTeamHurt(hurt),
+  frozenCells(cells, foeName) {
+    for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('ice');
+    say(`${foeName} froze ${cells.length} gems for ${TUNING.freezeTurns} turns!`, STICKY);
+  },
+  rootedCells(cells, foeName) {
+    for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('vine');
+    say(`${foeName} rooted ${cells.length} gems! Match next to them to break free.`, STICKY);
+  },
+  poison({ turns }, foeName) {
+    updBuffs();
+    say(`${foeName} poisoned your team for ${turns} turns. Thorn's Regrowth cures it.`, STICKY);
+  },
+  drained: (amount, foeName, foeIndex) => amount > 0 && showFoeHeals([{ foeIndex, amount }], 'DRAIN'),
+  guardTurns: (turns, foeName) =>
+    say(`${foeName} raised an Ice Guard: it takes half damage for ${turns} turns.`, STICKY),
+  mended: (heals) => showFoeHeals(heals, 'MEND'),
+};
+const SPECIAL_SHOWS = {
+  hits: showFoeHits,
+  healed: showTeamHealed,
+  hasCuredPoison(hasCured) {
+    if (!hasCured) return;
+    updBuffs();
+    say('Regrowth cured the poison!', STICKY);
+  },
+  delayed: () => updFoes(),
+  rally({ damageMultiplier, moves }) {
+    updBuffs();
+    say(`Team damage ×${damageMultiplier} for your next ${moves} moves`, STICKY);
+  },
+  aegis({ blockedFraction, turns }) {
+    updBuffs();
+    say(`Aegis blocks ${asPct(blockedFraction)}% of enemy damage for ${turns} turns`, STICKY);
+  },
+  recoloured({ cells, colour }) {
+    for (const i of cells) gemEl[i].innerHTML = gemImg(colour);
+    flash(cells);
+    return wait(500);
+  },
+  shattered({ cells }) {
+    flash(cells);
+    return wait(450);
+  },
+};
+const REWARD_NAMES = { surge: 'Surge', shockwave: 'Shockwave', bonusMove: 'Bonus move' };
+const REFUSALS = {
+  rooted: "Rooted gems can't move. Make a match next to them to break the roots.",
+  frozen: "Frozen gems can't move, but still shatter in a match.",
+};
+
+/* ---------- the view the battle is given: what each thing that happens in a battle looks like, and how
+   long it takes. See VIEW_EVENTS in battle.js. ---------- */
+const battleView = {
+  isPlayerWatching: () => !document.hidden && $('ov').hidden,
+
+  battleStarts({ mode, name, floor }) {
+    buildAll();
+    hasShownPowerGemTip = false;
+    say(DEFAULT_INFO);
+    banner(mode === 'tower' ? `Floor ${floor}` : name, TITLE_COLOUR);
+    return wait(900);
+  },
+  playerTurnStarts({ readySlot }) {
+    redrawIfDue();
+    updFoes();
+    renderTeam();
+    updHp();
+    updBuffs();
+    if (isInfoSticky) return;
+    say(DEFAULT_INFO);
+    if (readySlot >= 0) sayReady(readySlot);
+  },
+  turnTimeLeft({ leftMs, turnMs }) {
+    const isLow = leftMs < TUNING.turnWarningSeconds * 1000;
+    timerEl.firstElementChild.style.transform = `scaleX(${Math.max(0, leftMs / turnMs).toFixed(4)})`;
+    if (timerEl.classList.contains('low') !== isLow) timerEl.classList.toggle('low', isLow);
+  },
+  timeIsUp() {
+    clearSel();
+    say("Time's up!");
+  },
+
+  swapRefused({ cell: i, reason }) {
+    clearSel();
+    if (gemEl[i]) replay(gemEl[i], 'nope');
+    say(REFUSALS[reason]);
+  },
+  gemsSwapped({ a, b }) {
+    clearSel();
+    for (const gem of [gemEl[a], gemEl[b]]) {
+      gem.classList.add('mv');
+      clearTimeout(gem._mv);
+      gem._mv = setTimeout(() => gem.classList.remove('mv'), 260);
+    }
+    [gemEl[a], gemEl[b]] = [gemEl[b], gemEl[a]];
+    place(gemEl[a], a);
+    place(gemEl[b], b);
+    return wait(200);
+  },
+  powerGemsFired({ fired }) {
+    for (const { cell: i, kind, swept } of fired) {
+      if (kind !== POWER.prism) beam(i, kind);
+      flash(swept);
+    }
+  },
+  comboGrew({ combo }) {
+    $('combo').textContent = `Combo ×${combo}`;
+    $('combo').classList.add('on');
+  },
+  powerGemsMade({ made }) {
+    for (const { cell: i, kind } of made) {
+      gemEl[i].classList.remove('ice');
+      setPw(gemEl[i], kind);
+      replay(gemEl[i], 'flash');
+    }
+    if (hasShownPowerGemTip) return;
+    hasShownPowerGemTip = true;
+    const hasPrism = made.some((gem) => gem.kind === POWER.prism);
+    say(
+      hasPrism
+        ? 'Prism made! Match it to clear every gem of its color.'
+        : 'Line gem made! Match it to clear its whole line.',
+      STICKY,
+    );
+  },
+  gemsCleared({ cells }) {
+    for (const { cell: i, colour } of cells) {
+      gemEl[i].classList.add('pop');
+      burst(i, COL[colour]);
+    }
+    return wait(230);
+  },
+  rootsBroken({ cells }) {
+    for (const i of cells) {
+      if (!gemEl[i]) continue;
+      gemEl[i].classList.remove('vine');
+      burst(i, '#8ad13a');
+    }
+  },
+  gemsFell({ cleared, moves, spawned }) {
+    for (const i of cleared) {
+      gemEl[i].remove();
+      gemEl[i] = null;
+    }
+    for (const { from, to } of moves) {
+      gemEl[to] = gemEl[from];
+      gemEl[from] = null;
+      place(gemEl[to], to);
+    }
+    for (const { cell: i, colour, rowsAbove } of spawned) gemEl[i] = mkGem(colour, -rowsAbove, colOf(i));
+    /* The new gems must be drawn above the board once before they are sent down, or they would not slide. */
+    boardEl.offsetHeight;
+    for (const { cell: i } of spawned) place(gemEl[i], i);
+    return wait(270);
+  },
+  cascadeOver() {
+    setTimeout(() => $('combo').classList.remove('on'), 500);
+  },
+
+  teamHealed: showTeamHealed,
+  async heroAttacks(hit) {
+    const heroEl = teamEl.children[hit.slot];
+    heroEl.classList.add('atk');
+    showFoeHits([hit]);
+    await wait(240);
+    heroEl.classList.remove('atk');
+  },
+  chargesChanged: () => renderTeam(),
+  shockwave({ hits }) {
+    banner('Shockwave!', '#ffe9b0');
+    for (const { foeIndex, damage } of hits) float(foesEl.children[foeIndex], damage, '#fff', 'SHOCKWAVE');
+    updFoes();
+    return wait(450);
+  },
+  comboRewarded({ combo, rewards }) {
+    const label = $('combo');
+    label.textContent = `×${combo} · ${rewards.map((reward) => REWARD_NAMES[reward]).join(' · ')}`;
+    label.classList.add('on');
+    setTimeout(() => label.classList.remove('on'), 1100);
+  },
+  feverChanged({ hasStarted }) {
+    if (hasStarted) banner('FEVER!', '#ffb347');
+    updBuffs();
+  },
+  moveOver({ thawedCells }) {
+    for (const i of thawedCells) if (gemEl[i]) gemEl[i].classList.remove('ice');
+    updBuffs();
+    if (isInfoSticky) say(DEFAULT_INFO);
+    updFoes();
+    renderTeam();
+  },
+  bonusMove() {
+    banner('Bonus move!', '#ffe29a');
+    say('Bonus move: enemies skip this turn', STICKY);
+    return wait(700);
+  },
+
+  enemyTurnStarts: () => wait(250),
+  foeWindsUp({ foeIndex }) {
+    updFoes();
+    return lunge(foesEl.children[foeIndex], 220);
+  },
+  async foeActs(outcome) {
+    const move = MOVES[outcome.move],
+      foeSpec = FOES[S.foes[outcome.foeIndex].key];
+    if (move.banner) banner(move.name, move.banner === 'element' ? COL[foeSpec.e] : move.banner);
+    for (const [what, show] of Object.entries(MOVE_SHOWS))
+      if (what in outcome) show(outcome[what], foeSpec.n, outcome.foeIndex);
+    updFoes();
+    await wait(380);
+  },
+  foesRegenerate: ({ heals }) => showFoeHeals(heals, 'REGEN'),
+  async poisonHurts(hurt) {
+    await wait(200);
+    showTeamHurt(hurt);
+  },
+  enemyTurnOver() {
+    updFoes();
+    updBuffs();
+  },
+
+  async boardShuffled() {
+    say('No moves left, shuffling');
+    for (const gem of gemEl) if (gem) gem.classList.add('pop');
+    await wait(250);
+    buildGems();
+    await wait(200);
+  },
+  waveCleared: () => wait(450),
+  waveStarts({ waveNumber, bossKey }) {
+    buildFoes();
+    ambience();
+    banner(bossKey ? `Boss: ${FOES[bossKey].n}` : `Wave ${waveNumber}`, TITLE_COLOUR);
+    return wait(1200);
+  },
+
+  heroCasts({ slot, heroIndex }) {
+    const hero = HEROES[heroIndex];
+    clearSel();
+    renderTeam();
+    $('coach')?.remove();
+    if (!save.tipSkill) {
+      save.tipSkill = 1;
+      persist();
+    }
+    say(`${hero.n} used ${hero.sp}!`, STICKY);
+    banner(hero.sp, COL[hero.e]);
+    return lunge(teamEl.children[slot], 650);
+  },
+  async heroSpecial(outcome) {
+    for (const [what, show] of Object.entries(SPECIAL_SHOWS)) if (what in outcome) await show(outcome[what], outcome);
+  },
+  specialOver: () => wait(500),
+  battleOver() {},
+};
+
+/* ---------- the player's input ---------- */
+let dragStart = null;
+function cellAt(e) {
+  const box = boardEl.getBoundingClientRect(),
+    col = Math.floor((e.clientX - box.left - 5) / cell),
+    row = Math.floor((e.clientY - box.top - 5) / cell);
+  return col < 0 || col >= COLS || row < 0 || row >= ROWS ? -1 : row * COLS + col;
+}
+const areNeighbours = (a, b) => a !== b && Math.abs(rowOf(a) - rowOf(b)) <= 1 && Math.abs(colOf(a) - colOf(b)) <= 1;
+/* A drag that is mostly sideways or mostly up-and-down is a straight swipe; anything else is a diagonal. */
+function swipedCell(from, dx, dy) {
+  const isSideways = Math.abs(dx) > Math.abs(dy) * 2,
+    isUpright = Math.abs(dy) > Math.abs(dx) * 2,
+    row = rowOf(from) + (isSideways ? 0 : Math.sign(dy)),
+    col = colOf(from) + (isUpright ? 0 : Math.sign(dx));
+  return row >= 0 && row < ROWS && col >= 0 && col < COLS ? row * COLS + col : -1;
+}
+function onBoardPress(e) {
+  if (!S || S.phase !== 'player') return;
+  const i = cellAt(e);
+  if (i < 0) return;
+  dragStart = { i, x: e.clientX, y: e.clientY };
+  try {
+    boardEl.setPointerCapture(e.pointerId);
+  } catch {
+    // The pointer can already be gone (a synthetic or cancelled touch); the swipe still works without capture.
+  }
+}
+function onBoardDrag(e) {
+  if (!dragStart) return;
+  const dx = e.clientX - dragStart.x,
+    dy = e.clientY - dragStart.y;
+  if (Math.hypot(dx, dy) < cell * 0.4) return;
+  const from = dragStart.i,
+    to = swipedCell(from, dx, dy);
+  dragStart = null;
+  if (to >= 0) trySwap(from, to);
+}
+function onBoardRelease() {
+  if (!dragStart) return;
+  const i = dragStart.i,
+    selected = sel;
+  dragStart = null;
+  if (selected >= 0 && areNeighbours(selected, i)) {
+    clearSel();
+    trySwap(selected, i);
+  } else if (selected === i) clearSel();
+  else setSel(i);
+}
+function onFoeTap(e) {
+  const button = e.target.closest('.foe');
+  if (!button || !S || !aimAt(+button.dataset.i)) return;
+  updFoes();
+  const F = FOES[S.foes[S.tgt].key],
+    resisted = ELEMENTS.filter((element) => adv(element, F.e) < 1);
+  say(
+    emphasised(
+      `${F.n} (${NAME[F.e]}):`,
+      ` ${NAME[beatBy(F.e)]} gems hit ×${TUNING.strongHitMultiplier}${resisted.length ? `, ${NAME[resisted[0]]} only ×${TUNING.weakHitMultiplier}` : ''}.`,
+    ),
+    STICKY,
+  );
+}
+function onHeroTap(e) {
+  const button = e.target.closest('.hero');
+  if (!button || !S) return;
+  const s = +button.dataset.i,
+    H = HEROES[S.team[s]];
+  if (S.charges[s] >= 100 && S.phase === 'player') {
+    special(s);
+    return;
+  }
+  say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${spDesc(S.team[s], S.ev[s])} (${S.charges[s]}%)`));
+}
+function onTabShownOrHidden() {
+  if (!document.hidden) requestAnimationFrame(repaint);
+  if (!S || $('app').hidden || !$('ov').hidden) return;
+  if (document.hidden) pauseTurnTimer();
+  else resumeTurnTimer();
+}
+function initBattleView() {
+  $('embers').innerHTML = Array.from(
+    { length: 12 },
+    (_, k) =>
+      `<span class="ember" style="left:${(k * 8.3 + 3) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${5 + (k % 4)}s"></span>`,
+  ).join('');
+  boardEl.addEventListener('pointerdown', onBoardPress);
+  boardEl.addEventListener('pointermove', onBoardDrag);
+  boardEl.addEventListener('pointerup', onBoardRelease);
+  boardEl.addEventListener('pointercancel', () => (dragStart = null));
+  foesEl.addEventListener('click', onFoeTap);
+  teamEl.addEventListener('click', onHeroTap);
+  document.addEventListener('visibilitychange', onTabShownOrHidden);
+  addEventListener('pageshow', (e) => e.persisted && requestAnimationFrame(repaint));
+  addEventListener('resize', size);
+}
+export { battleView, initBattleView, setSpeed };
