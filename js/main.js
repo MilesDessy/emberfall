@@ -3,10 +3,11 @@ import {$,SPEED,rnd,setSpeed,sleep} from './util.js';
 import {adv,avgAdv,avgHurt,beatBy,cfgFoes,chUnlocked,findMatches,goalFoes,hasMove,heroAtk,heroHp,maxLv,msGold,msShards,newBoard,own,planAll,planOne,reward,role,rollChest,spDesc,stageCfg,stageGold,stageShards,suggest,towerCfg,towerOpen,unlocked,upCost} from './rules.js';
 import {loadLocal,persist,save,setSave} from './save.js';
 import {CHEST_SVG,COIN,LOCK,SHARD,TOWERART,foeURL,gemImg,gemURL,heroPortrait,stageLook,star,warm} from './art.js';
-const boardEl=$('board'),wrapEl=$('wrap'),foesEl=$('foes'),teamEl=$('team'),infoEl=$('info'),mainEl=$('main');
-let S=null,gemEl=[],cell=50,sel=-1,st=null,tStart=0,screen='',wasReady=[0,0,0,0,0];
-$('embers').innerHTML=Array.from({length:12},(_,k)=>`<span class="ember" style="left:${(k*8.3+3)%100}%;animation-delay:${(k*.53)%6}s;animation-duration:${5+k%4}s"></span>`).join('');
-
+const boardEl=$('board'),wrapEl=$('wrap'),foesEl=$('foes'),teamEl=$('team'),infoEl=$('info');
+const mainEl=$('main');
+let S=null;
+let gemEl=[],cell=50,sel=-1,st=null,tStart=0,wasReady=[0,0,0,0,0];
+let screen='';
 const foeTxt=k=>`${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].tr?', '+FOES[k].tr:''})`;
 function updCur(){$('goldv').innerHTML=COIN+save.gold;$('shardv').innerHTML=SHARD+save.shards;$('goldv').setAttribute('aria-label',save.gold+' gold, tap for where to earn more');$('shardv').setAttribute('aria-label',save.shards+' shards, tap for where to earn more');}
 
@@ -121,12 +122,6 @@ function preCard(cfg){
   };
   $('close').onclick=hideOv;
 }
-$('card').addEventListener('click',e=>{
-  const b=e.target.closest('.ph');
-  if(b){const i=+b.dataset.h,k=pickT.indexOf(i);if(k>=0)pickT.splice(k,1);else if(pickT.length<5)pickT.push(i);updPick();return;}
-  if(e.target.closest('#psug')&&pickCfg){pickT=suggest(save,cfgFoes(pickCfg));updPick();}
-});
-
 /* ---------- heroes screen ---------- */
 function allBtn(){
   const p=planAll(save);
@@ -171,38 +166,6 @@ function renderTower(){
 <div class="tw panel"><h3>Milestones</h3><p>Every 5 floors: gold each time you reach it, plus shards the first time.</p><div class="mls">${rows.map(f=>`<div class="${f<=t.ms?'got':''}"><b>Floor ${f}</b><span>${COIN}${msGold(f)}${f>t.ms?` ${SHARD}${msShards(f)}`:' · shards claimed'}</span></div>`).join('')}</div></div>`;
 }
 
-mainEl.addEventListener('click',e=>{
-  const n=e.target.closest('.node');
-  if(n){const i=+n.dataset.i;if(unlocked(save,i))preCard({mode:'stage',stage:i});return;}
-  const ct=e.target.closest('[data-ch]');
-  if(ct){if(!ct.disabled){save.ch=+ct.dataset.ch;renderMap(false);}return;}
-  if(e.target.closest('[data-auto]')){save.tower.auto=save.tower.auto?0:1;persist();renderTower();return;}
-  const tf=e.target.closest('[data-f]');
-  if(tf){preCard({mode:'tower',floor:+tf.dataset.f});return;}
-  if(e.target.closest('#help')){intro();return;}
-  if(e.target.closest('#upall')){
-    const p=planAll(save);if(!p.n)return;
-    save.gold-=p.spent;p.lv.forEach((l,i)=>save.heroes[i].lv=l);persist();show('heroes');
-    card(`<h2>Team upgraded</h2><div class="roster">${HEROES.map((h,i)=>p.gains[i]?`<div>${heroPortrait(i,save.heroes[i].ev)}<span><b>${h.n}</b> +${p.gains[i]} level${p.gains[i]>1?'s':''} · now level ${save.heroes[i].lv}</span></div>`:'').join('')}</div><p>Spent ${p.spent} gold. ${save.gold} gold left.</p><button class="btn" id="ok">Nice</button>`);$('ok').onclick=hideOv;
-    return;
-  }
-  const rc=e.target.closest('[data-rec]');
-  if(rc&&!rc.disabled){
-    const i=+rc.dataset.rec,h=HEROES[i];
-    if(!own(save,i)&&save.shards>=h.cost){
-      save.shards-=h.cost;save.heroes[i].own=1;persist();show('heroes');
-      card(`<h2>${h.n} joins you</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i,0)}</div></div><p>${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span></p><p>${h.sp}: ${spDesc(i,0)}.</p><p class="note">Pick ${h.n} in your team before your next battle.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;
-    }
-    return;
-  }
-  const mx=e.target.closest('[data-max]');
-  if(mx&&!mx.disabled){const i=+mx.dataset.max,pm=planOne(save,i);if(own(save,i)&&pm.n){save.gold-=pm.c;save.heroes[i].lv=pm.lv;persist();show('heroes');}return;}
-  const up=e.target.closest('[data-up]');
-  if(up&&!up.disabled){const i=+up.dataset.up,sv=save.heroes[i],c=upCost(sv.lv);if(save.gold>=c&&sv.lv<maxLv(save,i)){save.gold-=c;sv.lv++;persist();show('heroes');}return;}
-  const ev=e.target.closest('[data-evo]');
-  if(ev&&!ev.disabled){const i=+ev.dataset.evo,sv=save.heroes[i];if(sv.lv>=10&&!sv.ev&&save.gold>=EVO_GOLD&&save.shards>=EVO_SHARDS){save.gold-=EVO_GOLD;save.shards-=EVO_SHARDS;sv.ev=1;persist();show('heroes');card(`<h2>${HEROES[i].n}</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i,1)}</div></div><p>Ultimate form unlocked. ${HEROES[i].sp} now: ${spDesc(i,1)}.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;}}
-});
-$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.s);});
 function curHint(kind){
   const cleared=STAGES.map((_,i)=>i).filter(i=>save.stages[i].c>0),best=cleared.length?Math.max(...cleared):-1;
   if(kind==='gold'){
@@ -216,9 +179,6 @@ function curHint(kind){
   }
   $('ok').onclick=hideOv;
 }
-$('goldv').addEventListener('click',()=>curHint('gold'));
-$('shardv').addEventListener('click',()=>curHint('shards'));
-
 const pos=i=>`translate(${(i%COLS)*cell}px,${(i/COLS|0)*cell}px)`;
 function placeRC(d,r,c){d.style.transform=`translate(${c*cell}px,${r*cell}px)`;}
 function place(d,i){if(d)placeRC(d,i/COLS|0,i%COLS);}
@@ -283,6 +243,7 @@ function renderTeam(){
   if(fresh>=0)skillReady(fresh);
 }
 let spMsg=0;
+function setSpMsg(v){spMsg=v;}
 function infoLine(...parts){const sp=document.createElement('span');sp.append(...parts);infoEl.append(sp);}
 function readyMsg(s){
   const H=HEROES[S.team[s]];
@@ -508,7 +469,7 @@ async function afterPlayer(){
   if(S.bonus){S.bonus=0;banner('Bonus move!','#ffe29a');infoEl.classList.remove('hot');infoEl.textContent='Bonus move: enemies skip this turn';spMsg=1;await sleep(700);return playerTurn();}
   await sleep(250);
   await enemyTurn();
-  if(S.hp<=0)return defeat();
+  if(S.hp<=0)return hooks.onDefeat();
   playerTurn();
 }
 async function shuffle(){
@@ -519,7 +480,7 @@ async function shuffle(){
 }
 async function playerTurn(){
   if(!hasMove(S.board,S.ice.map((x,i)=>x||S.vine[i])))await shuffle();
-  if(redraw){redraw=false;clearSel();buildGems();}
+  redrawIfDue();
   S.phase='player';
   updFoes();renderTeam();updHp();updBuffs();
   const rdy=S.ch.findIndex(c=>c>=100);
@@ -531,7 +492,7 @@ async function playerTurn(){
 async function nextWave(){
   await sleep(450);
   S.wave++;
-  if(S.wave>=S.waves.length)return victory();
+  if(S.wave>=S.waves.length)return hooks.onVictory();
   makeWave();buildFoes();ambience();
   const boss=S.foes.find(f=>FOES[f.k].boss);
   banner(boss?`Boss: ${FOES[boss.k].n}`:`Wave ${S.wave+1}`,'#ffcf6b');
@@ -613,74 +574,9 @@ function cellAt(e){
   return c<0||c>=COLS||w<0||w>=ROWS?-1:w*COLS+c;
 }
 const adj=(a,b)=>a!==b&&Math.abs((a/COLS|0)-(b/COLS|0))<=1&&Math.abs(a%COLS-b%COLS)<=1;
-boardEl.addEventListener('pointerdown',e=>{
-  if(!S||S.phase!=='player')return;
-  const i=cellAt(e);if(i<0)return;
-  st={i,x:e.clientX,y:e.clientY};
-  try{boardEl.setPointerCapture(e.pointerId);}catch(_){}
-});
-boardEl.addEventListener('pointermove',e=>{
-  if(!st)return;
-  const dx=e.clientX-st.x,dy=e.clientY-st.y,ax=Math.abs(dx),ay=Math.abs(dy);
-  if(Math.hypot(dx,dy)<cell*.4)return;
-  const a=st.i,r=a/COLS|0,c=a%COLS;
-  let sc=0,sr=0;
-  if(ax>ay*2)sc=Math.sign(dx);else if(ay>ax*2)sr=Math.sign(dy);else{sc=Math.sign(dx);sr=Math.sign(dy);}
-  const nr=r+sr,nc=c+sc,j=nr>=0&&nr<ROWS&&nc>=0&&nc<COLS?nr*COLS+nc:-1;
-  st=null;if(j>=0)trySwap(a,j);
-});
-boardEl.addEventListener('pointerup',()=>{
-  if(!st)return;const i=st.i;st=null;
-  if(sel>=0&&adj(sel,i)){const a=sel;clearSel();trySwap(a,i);}
-  else if(sel===i)clearSel();else setSel(i);
-});
-boardEl.addEventListener('pointercancel',()=>{st=null;});
-foesEl.addEventListener('click',e=>{
-  const b=e.target.closest('.foe');if(!b||!S)return;
-  const i=+b.dataset.i;if(S.foes[i].hp<=0)return;
-  S.tgt=i;updFoes();
-  const F=FOES[S.foes[i].k],w=beatBy(F.e),r=[0,1,2,3,4].filter(a=>adv(a,F.e)<1);
-  infoEl.classList.remove('hot');infoEl.innerHTML='';
-  const x=document.createElement('b');x.textContent=`${F.n} (${NAME[F.e]}):`;
-  infoLine(x,` ${NAME[w]} gems hit ×1.5${r.length?`, ${NAME[r[0]]} only ×0.75`:''}.`);spMsg=1;
-});
-$('elh').addEventListener('click',()=>{
-  if(!S)return;if(S.phase==='player')stopTimer();
-  card(`<h2>Elements</h2>${elemChart()}<button class="btn" id="ok">Back to battle</button>`);
-  $('ok').onclick=closeAndResume;
-});
-teamEl.addEventListener('click',e=>{
-  const b=e.target.closest('.hero');if(!b||!S)return;
-  const s=+b.dataset.i,H=HEROES[S.team[s]];
-  if(S.ch[s]>=100&&S.phase==='player'){special(s);return;}
-  infoEl.innerHTML='';
-  const x=document.createElement('b');x.textContent=`${H.n}, ${H.t}`;
-  infoLine(x,` · ${NAME[H.e]} · ${H.sp}: ${H.d(H.px[S.ev[s]?1:0])} (${S.ch[s]}%)`);
-});
 let climbT=0,climbGo=null;
-$('retreat').addEventListener('click',()=>{
-  if(!S)return;
-  const tw=S.mode==='tower';
-  if(tw&&climbGo){
-    clearTimeout(climbT);climbT=0;const go=climbGo,nx=S.floor+1;
-    card(`<h2>Paused</h2><p>Floor ${S.floor} cleared.</p><button class="btn" id="stay">Climb to floor ${nx}</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`);
-    $('stay').onclick=go;
-    $('leave').onclick=()=>{climbGo=null;$('clr').hidden=true;hideOv();show('tower');};
-    return;
-  }
-  if(S.phase!=='player')return;
-  stopTimer();
-  if(tw){
-    card(`<h2>Paused</h2><p>Floor ${S.floor} · Health ${Math.round(S.hp/S.maxHp*100)}%</p><button class="btn" id="stay">Resume</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`);
-    $('stay').onclick=closeAndResume;
-    $('leave').onclick=()=>{S.phase='over';hideOv();show('tower');};
-    return;
-  }
-  card(`<h2>Retreat?</h2><p>You'll leave this battle and earn no rewards.</p><button class="btn" id="stay">Keep fighting</button><button class="btn alt" id="leave">Retreat</button>`);
-  $('stay').onclick=closeAndResume;
-  $('leave').onclick=()=>{S.phase='over';hideOv();show('map');};
-});
 let redraw=false;
+function redrawIfDue(){if(redraw){redraw=false;clearSel();buildGems();}}
 function repaint(){
   if(!S||screen!=='battle')return;
   if(S.phase==='player'||S.phase==='idle'||S.phase==='over'){
@@ -689,13 +585,6 @@ function repaint(){
     redraw=false;
   }else redraw=true;
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(repaint);});
-addEventListener('pageshow',e=>{if(e.persisted)requestAnimationFrame(repaint);});
-document.addEventListener('visibilitychange',()=>{
-  if(!S||S.phase!=='player'||screen!=='battle'||!$('ov').hidden)return;
-  if(document.hidden)stopTimer();else startTimer();
-});
-addEventListener('resize',()=>size());
 function card(html){$('card').innerHTML=html;$('ov').hidden=false;$('ov').scrollTop=0;const b=$('card').querySelector('button');if(b)b.focus({preventScroll:true});}
 function hideOv(){$('ov').hidden=true;}
 function closeAndResume(){hideOv();if(S.phase==='player')startTimer();}
@@ -763,6 +652,9 @@ ${elemChart()}
 <button class="btn" id="go">${save.seen?'Got it':'Start adventure'}</button>`);
   $('go').onclick=()=>{hideOv();if(!save.seen){save.seen=1;persist();}};
 }
+/* The battle reports to whoever set it going and knows nothing of the screens around it. */
+const hooks={};
+function setBattleHooks(h){Object.assign(hooks,h);}
 function startBattle(cfg){
   const team=save.team.slice(),atk=team.map(h=>heroAtk(save,h)),max=team.reduce((s,h)=>s+heroHp(save,h),0);
   S={mode:cfg.mode,stage:cfg.stage??-1,floor:cfg.floor||0,name:cfg.name,waves:cfg.waves,m:cfg.m,bg:cfg.bg||0,team,
@@ -771,12 +663,129 @@ function startBattle(cfg){
   if(cfg.ch)S.ch=cfg.ch.slice();
   const cy=cfg.carry;
   if(cy){S.board=cy.board.slice();S.pw=cy.pw.slice();S.fever={m:cy.fever.m,t:cy.fever.t,fresh:0};}
-  makeWave();show('battle');buildAll();infoEl.textContent='Swipe gems to match 3 or more';
+  makeWave();hooks.onStart();buildAll();infoEl.textContent='Swipe gems to match 3 or more';
   banner(S.mode==='tower'?`Floor ${S.floor}`:S.name,'#ffcf6b');
   const tok=S;setTimeout(()=>{if(S===tok&&S.phase==='idle')playerTurn();},900*SPEED);
 }
 function ambience(){const st=$('stage');st.classList.remove('amb');st.offsetWidth;st.classList.add('amb');clearTimeout(ambience.t);ambience.t=setTimeout(()=>st.classList.remove('amb'),15000);}
 function buildAll(){$('clr').hidden=true;ambience();$('retreat').textContent=S.mode==='tower'?'Pause':'Retreat';teamEl.innerHTML='';wasReady=[0,0,0,0,0];infoEl.classList.remove('hot');stageLook(S.bg);size();buildGems();buildFoes();renderTeam();updHp();updBuffs();size();}
+function initScreens(){
+  $('card').addEventListener('click',e=>{
+    const b=e.target.closest('.ph');
+    if(b){const i=+b.dataset.h,k=pickT.indexOf(i);if(k>=0)pickT.splice(k,1);else if(pickT.length<5)pickT.push(i);updPick();return;}
+    if(e.target.closest('#psug')&&pickCfg){pickT=suggest(save,cfgFoes(pickCfg));updPick();}
+  });
+  mainEl.addEventListener('click',e=>{
+    const n=e.target.closest('.node');
+    if(n){const i=+n.dataset.i;if(unlocked(save,i))preCard({mode:'stage',stage:i});return;}
+    const ct=e.target.closest('[data-ch]');
+    if(ct){if(!ct.disabled){save.ch=+ct.dataset.ch;renderMap(false);}return;}
+    if(e.target.closest('[data-auto]')){save.tower.auto=save.tower.auto?0:1;persist();renderTower();return;}
+    const tf=e.target.closest('[data-f]');
+    if(tf){preCard({mode:'tower',floor:+tf.dataset.f});return;}
+    if(e.target.closest('#help')){intro();return;}
+    if(e.target.closest('#upall')){
+      const p=planAll(save);if(!p.n)return;
+      save.gold-=p.spent;p.lv.forEach((l,i)=>save.heroes[i].lv=l);persist();show('heroes');
+      card(`<h2>Team upgraded</h2><div class="roster">${HEROES.map((h,i)=>p.gains[i]?`<div>${heroPortrait(i,save.heroes[i].ev)}<span><b>${h.n}</b> +${p.gains[i]} level${p.gains[i]>1?'s':''} · now level ${save.heroes[i].lv}</span></div>`:'').join('')}</div><p>Spent ${p.spent} gold. ${save.gold} gold left.</p><button class="btn" id="ok">Nice</button>`);$('ok').onclick=hideOv;
+      return;
+    }
+    const rc=e.target.closest('[data-rec]');
+    if(rc&&!rc.disabled){
+      const i=+rc.dataset.rec,h=HEROES[i];
+      if(!own(save,i)&&save.shards>=h.cost){
+        save.shards-=h.cost;save.heroes[i].own=1;persist();show('heroes');
+        card(`<h2>${h.n} joins you</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i,0)}</div></div><p>${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span></p><p>${h.sp}: ${spDesc(i,0)}.</p><p class="note">Pick ${h.n} in your team before your next battle.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;
+      }
+      return;
+    }
+    const mx=e.target.closest('[data-max]');
+    if(mx&&!mx.disabled){const i=+mx.dataset.max,pm=planOne(save,i);if(own(save,i)&&pm.n){save.gold-=pm.c;save.heroes[i].lv=pm.lv;persist();show('heroes');}return;}
+    const up=e.target.closest('[data-up]');
+    if(up&&!up.disabled){const i=+up.dataset.up,sv=save.heroes[i],c=upCost(sv.lv);if(save.gold>=c&&sv.lv<maxLv(save,i)){save.gold-=c;sv.lv++;persist();show('heroes');}return;}
+    const ev=e.target.closest('[data-evo]');
+    if(ev&&!ev.disabled){const i=+ev.dataset.evo,sv=save.heroes[i];if(sv.lv>=10&&!sv.ev&&save.gold>=EVO_GOLD&&save.shards>=EVO_SHARDS){save.gold-=EVO_GOLD;save.shards-=EVO_SHARDS;sv.ev=1;persist();show('heroes');card(`<h2>${HEROES[i].n}</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i,1)}</div></div><p>Ultimate form unlocked. ${HEROES[i].sp} now: ${spDesc(i,1)}.</p><button class="btn" id="ok">Great</button>`);$('ok').onclick=hideOv;}}
+  });
+  $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.s);});
+  $('goldv').addEventListener('click',()=>curHint('gold'));
+  $('shardv').addEventListener('click',()=>curHint('shards'));
+  $('elh').addEventListener('click',()=>{
+    if(!S)return;if(S.phase==='player')stopTimer();
+    card(`<h2>Elements</h2>${elemChart()}<button class="btn" id="ok">Back to battle</button>`);
+    $('ok').onclick=closeAndResume;
+  });
+  $('retreat').addEventListener('click',()=>{
+    if(!S)return;
+    const tw=S.mode==='tower';
+    if(tw&&climbGo){
+      clearTimeout(climbT);climbT=0;const go=climbGo,nx=S.floor+1;
+      card(`<h2>Paused</h2><p>Floor ${S.floor} cleared.</p><button class="btn" id="stay">Climb to floor ${nx}</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`);
+      $('stay').onclick=go;
+      $('leave').onclick=()=>{climbGo=null;$('clr').hidden=true;hideOv();show('tower');};
+      return;
+    }
+    if(S.phase!=='player')return;
+    stopTimer();
+    if(tw){
+      card(`<h2>Paused</h2><p>Floor ${S.floor} · Health ${Math.round(S.hp/S.maxHp*100)}%</p><button class="btn" id="stay">Resume</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`);
+      $('stay').onclick=closeAndResume;
+      $('leave').onclick=()=>{S.phase='over';hideOv();show('tower');};
+      return;
+    }
+    card(`<h2>Retreat?</h2><p>You'll leave this battle and earn no rewards.</p><button class="btn" id="stay">Keep fighting</button><button class="btn alt" id="leave">Retreat</button>`);
+    $('stay').onclick=closeAndResume;
+    $('leave').onclick=()=>{S.phase='over';hideOv();show('map');};
+  });
+}
+function initBattleView(){
+  $('embers').innerHTML=Array.from({length:12},(_,k)=>`<span class="ember" style="left:${(k*8.3+3)%100}%;animation-delay:${(k*.53)%6}s;animation-duration:${5+k%4}s"></span>`).join('');
+  boardEl.addEventListener('pointerdown',e=>{
+    if(!S||S.phase!=='player')return;
+    const i=cellAt(e);if(i<0)return;
+    st={i,x:e.clientX,y:e.clientY};
+    try{boardEl.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  boardEl.addEventListener('pointermove',e=>{
+    if(!st)return;
+    const dx=e.clientX-st.x,dy=e.clientY-st.y,ax=Math.abs(dx),ay=Math.abs(dy);
+    if(Math.hypot(dx,dy)<cell*.4)return;
+    const a=st.i,r=a/COLS|0,c=a%COLS;
+    let sc=0,sr=0;
+    if(ax>ay*2)sc=Math.sign(dx);else if(ay>ax*2)sr=Math.sign(dy);else{sc=Math.sign(dx);sr=Math.sign(dy);}
+    const nr=r+sr,nc=c+sc,j=nr>=0&&nr<ROWS&&nc>=0&&nc<COLS?nr*COLS+nc:-1;
+    st=null;if(j>=0)trySwap(a,j);
+  });
+  boardEl.addEventListener('pointerup',()=>{
+    if(!st)return;const i=st.i;st=null;
+    if(sel>=0&&adj(sel,i)){const a=sel;clearSel();trySwap(a,i);}
+    else if(sel===i)clearSel();else setSel(i);
+  });
+  boardEl.addEventListener('pointercancel',()=>{st=null;});
+  foesEl.addEventListener('click',e=>{
+    const b=e.target.closest('.foe');if(!b||!S)return;
+    const i=+b.dataset.i;if(S.foes[i].hp<=0)return;
+    S.tgt=i;updFoes();
+    const F=FOES[S.foes[i].k],w=beatBy(F.e),r=[0,1,2,3,4].filter(a=>adv(a,F.e)<1);
+    infoEl.classList.remove('hot');infoEl.innerHTML='';
+    const x=document.createElement('b');x.textContent=`${F.n} (${NAME[F.e]}):`;
+    infoLine(x,` ${NAME[w]} gems hit ×1.5${r.length?`, ${NAME[r[0]]} only ×0.75`:''}.`);setSpMsg(1);
+  });
+  teamEl.addEventListener('click',e=>{
+    const b=e.target.closest('.hero');if(!b||!S)return;
+    const s=+b.dataset.i,H=HEROES[S.team[s]];
+    if(S.ch[s]>=100&&S.phase==='player'){special(s);return;}
+    infoEl.innerHTML='';
+    const x=document.createElement('b');x.textContent=`${H.n}, ${H.t}`;
+    infoLine(x,` · ${NAME[H.e]} · ${H.sp}: ${H.d(H.px[S.ev[s]?1:0])} (${S.ch[s]}%)`);
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(repaint);});
+  addEventListener('pageshow',e=>{if(e.persisted)requestAnimationFrame(repaint);});
+  document.addEventListener('visibilitychange',()=>{
+    if(!S||S.phase!=='player'||screen!=='battle'||!$('ov').hidden)return;
+    if(document.hidden)stopTimer();else startTimer();
+  });
+  addEventListener('resize',()=>size());
+}
 function start(){
   loadLocal();
   warm();
@@ -784,4 +793,7 @@ function start(){
   if(!save.seen)intro();
 }
 window.G={TIER,get S(){return S;},get save(){return save;},set save(v){setSave(v);},setSpeed,trySwap,special,findMatches,startBattle,stageCfg,towerCfg,startTower,preCard,show,adv,FOES,HEROES,STAGES,persist};
+initScreens();
+initBattleView();
+setBattleHooks({onStart:()=>show('battle'),onVictory:victory,onDefeat:defeat});
 start();
