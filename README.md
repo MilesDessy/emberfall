@@ -12,14 +12,27 @@ Progress saves in your own browser, so each device keeps its own save.
 
 ## Files
 
-- `index.html`: the whole game (code, styles and hero art)
+- `index.html`: the page's markup; it loads `css/game.css` and `js/main.js`
+- `css/game.css`: every style
+- `js/`: the game, as ES modules the browser loads directly (there is no build step). Listed from the bottom up: each one imports only from those above it, except that `battle.js` and `ui/battle-view.js` still call each other:
+  - `data.js`: heroes, foes, stages, chapters and the other fixed numbers
+  - `util.js`: element lookup, the game clock and the dice
+  - `rules.js`: the rules that need no page (matching, elements, hero stats, unlocks, tower floors, rewards)
+  - `save.js`: the save in the browser's localStorage, the only place progress is kept
+  - `art.js`: every picture (hero portraits, foes, gems, icons, backgrounds)
+  - `battle.js`: a battle's state and its turns
+  - `ui/battle-view.js`: the board, the foes and team rows, the turn timer and the player's input
+  - `ui/screens.js`: the map, heroes and tower screens and the cards
+  - `main.js`: starts the game
 - `art/`: background, gems and two enemy pictures
 - `tools/`: the test suite and the development reports (see below)
 - `docs/style-samples/`: art-style comparison sheets for the planned art overhaul
 
 ## Development tools
 
-Everything under `tools/` drives the game in headless Chromium with [Playwright](https://playwright.dev/python/) at phone size (412×915), through one launcher, `tools/harness.py`. The launcher serves this folder on a free local port itself, so there is no server to start.
+The page tests and the reports under `tools/` drive the game in headless Chromium with [Playwright](https://playwright.dev/python/) at phone size (412×915), through one launcher, `tools/harness.py`. The launcher serves this folder on a free local port itself, so there is no server to start.
+
+To play a local copy by hand, serve the folder (`python3 -m http.server`) and open the address it prints: a browser does not load modules from a page opened as a file.
 
 Install once, from the repository root:
 
@@ -29,13 +42,15 @@ python3 -m venv .venv
 .venv/bin/playwright install --only-shell chromium
 ```
 
-Run the tests (about a minute):
+Run the tests (about a minute, plus a blink for the rules):
 
 ```
+node --test tools/tests/*.test.mjs
 .venv/bin/pytest
 ```
 
-- `tools/tests/test_*.py`: what the game must keep doing. They cover booting and saved progress, the path from the map into a battle and back, the battle rules, the Endless Tower, leaving and returning to the tab, and spending gold and shards. A test also fails if the page throws a JavaScript error or one of the game's own files fails to load. GitHub Actions runs them on every push.
+- `tools/tests/*.test.mjs`: the rules in `js/rules.js` and the save in `js/save.js`, run by Node's own test runner with no browser and nothing to install.
+- `tools/tests/test_*.py`: what the game must keep doing in the page. They cover booting and saved progress, the path from the map into a battle and back, the battle rules, the Endless Tower, leaving and returning to the tab, and spending gold and shards. A test also fails if the page throws a JavaScript error or one of the game's own files fails to load. GitHub Actions runs both sets on every push.
 - `tools/bot.js`: the auto-player that the launcher injects into the page (`BOT.best()`, `BOT.run()`).
 - `tools/dev/`: reports to read, not tests:
 
