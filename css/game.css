@@ -282,6 +282,8 @@ h3{color:var(--gold)}
 
 /* ---------- the battle screen: everything that stands still around a fight ---------- */
 #app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px 8px 12px}
+/* A short phone gives the stage what the gaps can spare. */
+@media (max-height:740px){#app{gap:6px;padding:6px 8px 10px}}
 #top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px}
 /* Both plates are lower than a fingertip so that the stage keeps the height; their tap area is not. */
 #retreat,#elh{position:relative;flex:none;min-height:38px;font-size:12px;font-weight:700}
@@ -296,7 +298,9 @@ h3{color:var(--gold)}
 #bgart{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
 #stage::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-shadow:var(--frame),inset 0 0 24px rgba(0,0,0,.45);pointer-events:none}
 #foes{position:relative;display:flex;gap:4px;justify-content:center;align-items:flex-end;width:100%;padding:4px 4px 6px}
-.foe{position:relative;flex:0 1 auto;width:max(var(--fs,120px),124px);display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;transition:opacity .4s,transform .25s;will-change:transform,opacity}
+/* A foe is its picture over one plate: the health bar, with the name written on it. The cooldown hangs on a
+   corner of the picture and the weakness on another. Three stacked labels took 66 px of a 146 px stage. */
+.foe{position:relative;flex:0 1 auto;width:max(var(--fs,120px),104px);display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;transition:opacity .4s,transform .25s;will-change:transform,opacity}
 .foe .spr{width:var(--fs,120px);height:var(--fs,120px);max-width:100%;position:relative}
 .foe .spr::before{content:"";position:absolute;left:14%;right:14%;bottom:-1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
 .foe img{width:100%;height:100%;display:block;position:relative}
@@ -304,13 +308,17 @@ h3{color:var(--gold)}
 .foe.tgt .spr::before{left:6%;right:6%;bottom:-4%;height:17%;border-radius:0;background:url(../art/ui/ring.webp) 50% 50%/100% 100% no-repeat,radial-gradient(closest-side,rgba(0,0,0,.7),rgba(0,0,0,0));filter:brightness(1.5) saturate(1.5) drop-shadow(0 0 5px rgba(255,200,90,.9))}
 .foe .spr .wk{position:absolute;right:-2px;bottom:2px;z-index:2;width:clamp(22px,28%,30px);aspect-ratio:1;border-radius:50%;background:rgba(8,5,4,.82);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center}
 .foe .spr .wk img{width:82%;height:82%}
-.foe .nm{max-width:100%;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 4px #000}
-.foe .nm .nt{overflow:hidden;text-overflow:ellipsis}
-.foe .nm i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
-.foe .rage{color:var(--bad);font-size:10px;font-weight:800;letter-spacing:.04em}
-.foe .bar{width:100%;max-width:124px;height:10px}
-.foe .cd{position:relative;z-index:2;margin:0;padding:3px 8px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;vertical-align:baseline;color:var(--gold)}
+.foe .cd{position:absolute;left:0;top:0;z-index:2;margin:0;padding:3px 7px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;color:var(--gold)}
 .foe .cd.now{color:#fff;background:linear-gradient(180deg,#f0555f,#a3172a);box-shadow:inset 0 0 0 1px rgba(255,200,200,.4),0 0 10px rgba(255,90,106,.6)}
+/* White letters have to read on the fill and on the empty channel alike: the fill is a deep red, and the
+   glint is kept to the top edge, clear of the letters. */
+.foe .bar{width:100%;max-width:150px;height:19px}
+.foe .bar b{background:linear-gradient(180deg,#c92f3f,#a3172a 50%,#7a0f1f)}
+.foe .bar::after{height:2px;background:rgba(255,255,255,.2)}
+.foe .nm{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 5px;font-size:11px;font-weight:700;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.85)}
+.foe .nm .nt{overflow:hidden;text-overflow:ellipsis}
+.foe .nm i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.75)}
+.foe .rage:not(:empty){padding:2px 4px;border-radius:3px;background:rgba(0,0,0,.72);font-size:9px;font-weight:800;letter-spacing:.04em;color:var(--gold);text-shadow:none}
 /* the team: five medallions, each over the bar of its special's charge */
 #team{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:3px 4% 0;border:0;background:none;transition:transform .2s;will-change:transform}

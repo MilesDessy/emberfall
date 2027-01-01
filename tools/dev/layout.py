@@ -28,7 +28,7 @@ OVERFLOW_PX = """() => ({
 FOE_FIT = """() => {
     const stage = document.getElementById('stage').getBoundingClientRect();
     const sprite = document.querySelector('.foe .spr').getBoundingClientRect();
-    const cutNamePx = [...document.querySelectorAll('.foe .nm')].map(n => n.scrollWidth - n.clientWidth);
+    const cutNamePx = [...document.querySelectorAll('.foe .nt')].map(n => n.scrollWidth - n.clientWidth);
     return {
         stageHeightPx: Math.round(stage.height),
         spriteWidthPx: Math.round(sprite.width),
