@@ -315,12 +315,16 @@ h3{color:var(--gold)}
 /* White letters have to read on the fill and on the empty channel alike: the fill is a deep red, and the
    glint is kept to the top edge, clear of the letters. */
 .foe .bar{width:100%;max-width:150px;height:19px}
+/* A boss's name is the longest there is: its plate is never narrower than that name, however short the stage makes its picture. */
+.foe.boss{min-width:128px}
 .foe .bar b{background:linear-gradient(180deg,#c92f3f,#a3172a 50%,#7a0f1f)}
 .foe .bar::after{height:2px;background:rgba(255,255,255,.2)}
-.foe .nm{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 5px;font-size:11px;line-height:1;font-weight:700;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.85)}
+.foe .nm{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 3px;font-size:11px;line-height:1;font-weight:700;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.85)}
 .foe .nm .nt{overflow:hidden;text-overflow:ellipsis}
 .foe .nm i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.75)}
-.foe .rage:not(:empty){padding:2px 4px;border-radius:3px;background:rgba(0,0,0,.72);font-size:9px;font-weight:800;letter-spacing:.04em;color:var(--gold);text-shadow:none}
+/* GUARD or ENRAGED hangs on the picture's bottom left corner, across from the weakness: on the plate it
+   pushed a boss's name out, and beside the cooldown it covered a long move's name. */
+.foe .rage:not(:empty){position:absolute;left:0;bottom:2px;z-index:2;padding:3px 5px;border:1px solid var(--edge);border-radius:4px;background:linear-gradient(180deg,#c92f3f,#8e1224);font-size:9px;font-weight:800;letter-spacing:.04em;color:#fff}
 /* the team: five medallions, each over the bar of its special's charge */
 #team{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:3px 4% 0;border:0;background:none;transition:transform .2s;will-change:transform}
