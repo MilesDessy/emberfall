@@ -1,22 +1,42 @@
-import { CHAPTERS, COL, FOES, HEROES, NAME, NH, RCOL, STAGES, TEAM_SIZE, TIER, TUNING, asPct } from '../data.js';
 import {
-  adv,
+  CHAPTERS,
+  COL,
+  ELEMENTS,
+  FOES,
+  HEROES,
+  HERO_IDS,
+  NAME,
+  NH,
+  RCOL,
+  STAGES,
+  TEAM_SIZE,
+  TIER,
+  TUNING,
+  asPct,
+} from '../data.js';
+import {
   avgAdv,
-  avgHurt,
+  canEvolve,
   cfgFoes,
   chUnlocked,
-  goalFoes,
+  elementAdv,
+  evolve,
   heroAtk,
   heroHp,
+  levelUp,
+  levelUpAll,
   maxLv,
+  maxOut,
   msGold,
   msShards,
   own,
+  ownedHeroes,
   planAll,
   planOne,
+  recruit,
+  recruitAdvice,
   reward,
   role,
-  rollChest,
   spDesc,
   stageCfg,
   stageGold,
@@ -26,328 +46,42 @@ import {
   towerCfg,
   towerCheckpoint,
   towerOpen,
+  towerReward,
   unlocked,
   upCost,
+  weightedByBoss,
 } from '../rules.js';
 import { persist, save } from '../save.js';
 import { CHEST_SVG, COIN, LOCK, SHARD, TOWERART, foeURL, gemURL, heroPortrait, star } from '../art.js';
 import { S, abandonBattle, pauseTurnTimer, resumeTurnTimer, startBattle } from '../battle.js';
 import { $ } from './dom.js';
+
 const mainEl = $('main');
 let screen = '';
-const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].tr ? ', ' + FOES[k].tr : ''})`;
-function updCur() {
-  $('goldv').innerHTML = COIN + save.gold;
-  $('shardv').innerHTML = SHARD + save.shards;
-  $('goldv').setAttribute('aria-label', save.gold + ' gold, tap for where to earn more');
-  $('shardv').setAttribute('aria-label', save.shards + ' shards, tap for where to earn more');
-}
-function show(s) {
-  const prev = screen;
-  screen = s;
-  $('home').hidden = s === 'battle';
-  $('app').hidden = s !== 'battle';
-  if (s === 'battle') {
-    scrollTo(0, 0);
-    return;
-  }
-  document.querySelectorAll('#nav button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === s)));
-  updCur();
-  if (s === 'map') renderMap(prev === 'map');
-  else if (s === 'heroes') {
-    renderHeroes();
-    if (prev !== 'heroes') mainEl.scrollTop = 0;
-  } else {
-    renderTower();
-    if (prev !== 'tower') mainEl.scrollTop = 0;
-  }
-}
-function renderMap(keep) {
-  const prevTop = mainEl.scrollTop;
-  if (!chUnlocked(save, save.ch)) save.ch = 0;
-  const C = CHAPTERS[save.ch],
-    fr = C.frost,
-    jg = C.jungle,
-    idx = [];
-  for (let i = C.a; i < C.b; i++) idx.push(i);
-  const top = 72,
-    steps = idx.map((i, k) => (k ? (STAGES[i].boss || STAGES[i].mini ? 178 : 120) : 0)),
-    span = steps.reduce((a, b) => a + b, 0),
-    H = top * 2 + span;
-  const ys = [];
-  idx.forEach((i, k) => ys.push(k ? ys[k - 1] - steps[k] : H - top));
-  const y = (k) => ys[k];
-  const next = idx.find((i) => unlocked(save, i) && save.stages[i].c === 0) ?? -1;
-  const done = save.stages[C.b - 1].c > 0;
-  const lastDone = idx.reduce((m, i, k) => (save.stages[i].c ? k : m), -1);
-  const pts = idx.map((i, k) => `${STAGES[i].x},${y(k)}`);
-  mainEl.innerHTML = `<div class="chtabs">${CHAPTERS.map((c, k) => {
-    const ok = chUnlocked(save, k);
-    return `<button data-ch="${k}" aria-pressed="${k === save.ch}"${ok ? '' : ' disabled'}><small>Chapter ${k + 1}</small><b>${c.n}</b>${ok ? '' : `<small>Beat ${k ? CHAPTERS[k - 1].n : ''} first</small>`}</button>`;
-  }).join('')}</div>
-<div class="chap"><div><h2${fr ? ' style="color:#bfe8ff"' : jg ? ' style="color:#c8f58a"' : ''}>${C.n}</h2><p>${done ? 'Chapter cleared. Replay stages for gold and shards.' : `Chapter ${save.ch + 1} · ${C.goal}`}</p></div><button class="btn alt" id="help">How to play</button></div>
-<div id="mapwrap" class="panel${fr ? ' frost' : jg ? ' jungle' : ''}" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${fr ? '#2a3a5a' : jg ? '#2a4a2a' : '#4a2636'}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${lastDone >= 0 ? `<polyline points="${pts.slice(0, lastDone + 2).join(' ')}" fill="none" stroke="${fr ? '#9fdcff' : jg ? '#8ad13a' : '#e6ae42'}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}</svg>
-${idx
-  .map((i, k) => {
-    const s = STAGES[i],
-      sv = save.stages[i],
-      lk = !unlocked(save, i),
-      last = s.w[s.w.length - 1],
-      ico = s.boss || s.mini ? last[last.length - 1] : s.w[0][0];
-    const icon = lk
-      ? LOCK
-      : `<img src="${foeURL(ico)}" alt=""${FOES[ico].is ? ` style="width:${FOES[ico].is * 100}%;height:${FOES[ico].is * 100}%"` : ''}>`;
-    return `<button class="node${s.boss || s.mini ? ' boss' : ''}${lk ? ' lock' : ''}${sv.c ? ' done' : ''}${i === next ? ' next' : ''}" data-i="${i}" style="left:${s.x}%;top:${y(k)}px" aria-label="Stage ${k + 1}, ${s.n}${lk ? ', locked' : `, ${sv.s} stars`}"${lk ? ' aria-disabled="true"' : ''}>${i === next ? '<span class="halo"></span>' : ''}<span class="disc">${icon}</span><span class="lbl">${k + 1}. ${s.n}</span><span class="stars">${[0, 1, 2].map((q) => star(q < sv.s)).join('')}</span></button>`;
-  })
-  .join('')}</div>`;
-  if (keep) {
-    mainEl.scrollTop = prevTop;
-    return;
-  }
-  const tgt = mainEl.querySelector('.node.next') || mainEl.querySelector('.node');
-  if (tgt)
-    requestAnimationFrame(() => {
-      mainEl.scrollTop = Math.max(
-        0,
-        tgt.offsetTop + mainEl.querySelector('#mapwrap').offsetTop - mainEl.clientHeight / 2,
-      );
-    });
-}
-/* ---------- roles, team summary, recruit advice ---------- */
-function elemChart() {
-  const g = (e, x, y) =>
-    `<image href="${gemURL(e)}" x="${x - 27}" y="${y - 27}" width="54" height="54"/><text class="nmx" x="${x}" y="${y + 38}" text-anchor="middle">${NAME[e]}</text>`;
-  const ar = (x1, y1, x2, y2, lx, ly) =>
-    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffcf6b" stroke-width="2.5" marker-end="url(#ah)"/><text x="${lx}" y="${ly}" text-anchor="middle">×${TUNING.strongHitMultiplier}</text>`;
-  return `<svg class="ech" viewBox="0 0 300 308" role="img" aria-label="Fire beats Nature, Nature beats Water, Water beats Fire. Light and Dark beat each other.">
-<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#ffcf6b"/></marker></defs>
-${g(0, 150, 34)}${g(2, 250, 176)}${g(1, 50, 176)}
-${ar(178, 58, 232, 138, 222, 88)}${ar(214, 184, 88, 184, 150, 174)}${ar(66, 138, 120, 58, 76, 88)}
-${g(3, 70, 262)}${g(4, 230, 262)}
-<line x1="104" y1="262" x2="196" y2="262" stroke="#ffcf6b" stroke-width="2.5" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="150" y="252" text-anchor="middle">×${TUNING.strongHitMultiplier} both ways</text>
-</svg><p>An arrow means that color hits the next one <b>×${TUNING.strongHitMultiplier}</b>. Against the arrow it only hits <b>×${TUNING.weakHitMultiplier}</b>.</p><p class="note">Heroes attack with gems of their own color, so a Nature hero is strong against Water enemies. The small gem badge on each enemy shows the color that beats it.</p>`;
-}
+
+/* ---------- pieces the screens and the cards share ---------- */
+const names = (list) =>
+  list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+const classes = (base, flags) => [base, ...Object.keys(flags).filter((name) => flags[name])].join(' ');
+const starsHTML = (stars) => [0, 1, 2].map((slot) => star(slot < stars)).join('');
+const elementTag = (e) => `<span style="color:${COL[e]}">${NAME[e]}</span>`;
 const roleTag = (i) => `<span class="role" style="color:${RCOL[role(i)]}">${role(i)}</span>`;
-const names = (a) => (a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
-function teamSummary(team, keys) {
-  const roles = {},
-    cov = [0, 0, 0, 0, 0],
-    tips = [];
-  team.forEach((i) => {
-    roles[role(i)] = (roles[role(i)] || 0) + 1;
-    cov[HEROES[i].e]++;
-  });
-  const full = team.length === TEAM_SIZE,
-    els = keys.flatMap((k) => (FOES[k].boss ? [k, k, k] : [k])).map((k) => FOES[k].e);
-  if (full) {
-    const strong = team.filter((i) => avgAdv(i, els) >= 1.15),
-      weak = team.filter((i) => avgAdv(i, els) <= 0.9);
-    if (strong.length) tips.push(['good', `Strong here: ${names(strong.map((i) => HEROES[i].n))}`]);
-    else {
-      const best = [0, 1, 2, 3, 4].filter((a) => els.reduce((s, e) => s + adv(a, e), 0) / els.length >= 1.15);
-      if (best.length)
-        tips.push([
-          'warn',
-          `Nobody has the advantage here. ${names(best.map((e) => NAME[e]))} heroes would hit harder.`,
-        ]);
-    }
-    if (weak.length) tips.push(['warn', `Weak here: ${names(weak.map((i) => HEROES[i].n))}`]);
-    if (!roles.Healer) tips.push(['warn', 'No healer. Only Light gems will restore health.']);
-    const idle = [0, 1, 2, 3, 4].filter((e) => !cov[e]);
-    if (idle.length)
-      tips.push(['warn', `${names(idle.map((e) => NAME[e]))} gems won't attack: no hero of that color.`]);
-  }
-  return `<div class="tcov">${[0, 1, 2, 3, 4].map((e) => `<span class="${cov[e] ? '' : 'off'}" aria-label="${cov[e]} ${NAME[e]}"><i style="background:${COL[e]}"></i>${cov[e]}</span>`).join('')}<span class="troles">${
-    ['Damage', 'Healer', 'Control', 'Support']
-      .filter((r) => roles[r])
-      .map((r) => `${roles[r]} ${r}`)
-      .join(' · ') || `Pick ${TEAM_SIZE} heroes`
-  }</span></div>${tips
-    .slice(0, 3)
-    .map(([c, t]) => `<p class="${c}">${t}</p>`)
-    .join('')}`;
-}
-function advise() {
-  const cand = HEROES.map((_, i) => i).filter((i) => !own(save, i));
-  if (!cand.length) return null;
-  const g = goalFoes(save),
-    els = g.keys.map((k) => FOES[k].e),
-    have = new Set(
-      HEROES.map((_, i) => i)
-        .filter((i) => own(save, i))
-        .map(role),
-    );
-  const sc = (i) =>
-    (((HEROES[i].atk + HEROES[i].hp * 0.12) * avgAdv(i, els)) / avgHurt(i, els)) * (have.has(role(i)) ? 1 : 1.35);
-  const i = cand.sort((a, b) => sc(b) - sc(a))[0],
-    H = HEROES[i],
-    r = [];
-  if (avgAdv(i, els) >= 1.1) {
-    const beat = [...new Set(els)].filter((e) => adv(H.e, e) > 1).map((e) => NAME[e]);
-    r.push(`strong against the ${names(beat)} enemies in ${g.name}`);
-  }
-  if (!have.has(role(i))) r.push(`your first ${role(i)} hero`);
-  if (!r.length) r.push(`the best overall fit for ${g.name}`);
-  return { i, why: `<b>${H.n}</b>: ${r.join(', and ')}. ${H.sp}: ${spDesc(i, 0)}.` };
-}
-/* ---------- pre-battle card with team picker ---------- */
-let pickT = [],
-  pickCfg = null;
-function pickHTML() {
-  const ids = HEROES.map((_, i) => i).filter((i) => own(save, i));
-  return `<div class="pick"><div class="pickh"><b>Choose ${TEAM_SIZE} heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${ids.map((i) => `<button class="ph" data-h="${i}" type="button" aria-pressed="false" aria-label="${HEROES[i].n}, ${NAME[HEROES[i].e]}, ${role(i)}">${heroPortrait(i, save.heroes[i].ev)}<i style="background:${COL[HEROES[i].e]}"></i><span class="no"></span>${HEROES[i].n}</button>`).join('')}</div><div class="tsum" id="tsum"></div>${ids.length < NH ? '<p class="note" style="margin-top:6px">Recruit more heroes with shards on the Heroes screen.</p>' : ''}</div>`;
-}
-function updPick() {
-  document.querySelectorAll('.ph').forEach((b) => {
-    const i = +b.dataset.h,
-      k = pickT.indexOf(i);
-    b.classList.toggle('on', k >= 0);
-    b.setAttribute('aria-pressed', String(k >= 0));
-    b.querySelector('.no').textContent = k >= 0 ? k + 1 : '';
-  });
-  const c = $('pcnt');
-  if (c) c.textContent = `${pickT.length}/${TEAM_SIZE}`;
-  const f = $('fight');
-  if (f) f.disabled = pickT.length !== TEAM_SIZE;
-  const t = $('tsum');
-  if (t && pickCfg) t.innerHTML = teamSummary(pickT, cfgFoes(pickCfg));
-}
-function preCard(cfg) {
-  pickCfg = cfg;
-  pickT = save.team.filter((i) => own(save, i)).slice(0, 5);
-  for (let i = 0; pickT.length < TEAM_SIZE && i < NH; i++) if (own(save, i) && !pickT.includes(i)) pickT.push(i);
-  const foes = [...new Set(cfgFoes(cfg))];
-  let head;
-  if (cfg.mode === 'stage') {
-    const i = cfg.stage,
-      s = STAGES[i],
-      C = CHAPTERS[s.ch | 0],
-      sv = save.stages[i],
-      first = sv.c === 0;
-    head = `<h2>${s.n}</h2><p>${C.n} · Stage ${i - C.a + 1} · ${s.w.length} waves</p>
-<div class="preview">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>
-<p>${foes.map(foeTxt).join(', ')}</p>
-<div class="rw"><span>${COIN}${stageGold(i) * (first ? 2 : 1)}</span>${first ? `<span>${SHARD}${stageShards(i)}</span>` : ''}</div>
-<p class="note">${first ? 'First clear pays double gold and shards.' : 'Replays pay gold and sometimes a shard.'} Finish with ${asPct(TUNING.threeStarHealthFraction)}% health for 3 stars.</p>
-<div class="stars" style="gap:4px">${[0, 1, 2].map((k) => star(k < sv.s)).join('')}</div>`;
-  } else {
-    head = `<h2>Endless Tower</h2><p>Starting at floor ${cfg.floor}. Your team stays the same for the whole climb.</p>
-<div class="preview">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>
-<p>Floor ${cfg.floor}: ${foes.map(foeTxt).join(', ')}</p>`;
-  }
-  card(
-    head +
-      pickHTML() +
-      `<button class="btn" id="fight">${cfg.mode === 'tower' ? 'Enter the tower' : 'Fight'}</button><button class="btn alt" id="close">Back</button>`,
-  );
-  updPick();
-  $('fight').onclick = () => {
-    if (pickT.length !== TEAM_SIZE) return;
-    save.team = pickT.slice();
-    persist();
-    hideOv();
-    if (cfg.mode === 'tower') startTower(cfg.floor);
-    else startBattle(stageCfg(cfg.stage));
-  };
-  $('close').onclick = hideOv;
-}
-/* ---------- heroes screen ---------- */
-function allBtn() {
-  const p = planAll(save);
-  if (p.n)
-    return `<div class="allbox panel"><button class="btn" id="upall">Level up all · +${p.n} level${p.n > 1 ? 's' : ''} · ${COIN}${p.spent}</button><div class="need">Spreads your gold over your team first, then your other heroes, lowest level first. Evolutions stay manual.</div></div>`;
-  const left = save.heroes.some((h, i) => own(save, i) && h.lv < maxLv(save, i));
-  return `<div class="allbox panel"><button class="btn" disabled>Level up all</button><div class="need">${left ? 'Not enough gold for another level yet.' : 'Every hero is at max level. Evolve them to go further.'}</div></div>`;
-}
-function renderHeroes() {
-  const n = HEROES.filter((_, i) => own(save, i)).length,
-    ad = advise();
-  let adv1 = '';
-  if (ad) {
-    const H = HEROES[ad.i],
-      ok = save.shards >= H.cost;
-    adv1 = `<div class="advp panel">${heroPortrait(ad.i, 0)}<div><h3>RECRUIT ADVICE</h3><p>${ad.why}</p><div class="need">${ok ? `You have enough shards: recruit ${H.n} below for ${H.cost}.` : `${H.cost - save.shards} more shards to go. Shards come from first clears, 3-star clears and tower milestones.`}</div></div></div>`;
-  }
-  mainEl.innerHTML =
-    `<div class="hhead"><h2>Heroes · ${n} of ${NH}</h2>Level up with gold. At level ${TUNING.levelCap}, evolve a hero with ${TUNING.evolveShards} shards and ${TUNING.evolveGold} gold into their Ultimate form: stronger stats, a stronger special and ${TUNING.ultimateLevelCap - TUNING.levelCap} more levels. Recruit new heroes with shards won in battle.</div>${adv1}${allBtn()}` +
-    HEROES.map((h, i) => {
-      const sv = save.heroes[i],
-        mx = maxLv(save, i);
-      if (!sv.own) {
-        const ok = save.shards >= h.cost;
-        const rec = ad && ad.i === i;
-        return `<div class="hc panel lockd${rec ? ' rec' : ''}">${heroPortrait(i, 0)}<div><h3>${h.n}${rec ? '<span class="recb">RECOMMENDED</span>' : '<span class="lk">NOT RECRUITED</span>'}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)}</div><div class="stats"><span>Attack ${h.atk}</span><span>Health ${h.hp}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i, 0)}</div><button class="btn" data-rec="${i}"${ok ? '' : ' disabled'}>Recruit · ${SHARD}${h.cost}</button>${ok ? '' : `<div class="need">Need ${h.cost - save.shards} more shards</div>`}</div></div>`;
-      }
-      let act = '';
-      if (sv.lv < mx) {
-        const c = upCost(sv.lv),
-          pm = planOne(save, i);
-        act = `<button class="btn" data-up="${i}"${save.gold < c ? ' disabled' : ''}>Level up · ${COIN}${c}</button>${pm.n >= 2 ? `<button class="btn alt mx" data-max="${i}">Max · +${pm.n} levels · ${COIN}${pm.c}</button>` : ''}${save.gold < c ? `<div class="need">Need ${c - save.gold} more gold</div>` : ''}`;
-      } else if (!sv.ev) {
-        const ok = save.gold >= TUNING.evolveGold && save.shards >= TUNING.evolveShards;
-        act = `<button class="btn" data-evo="${i}"${ok ? '' : ' disabled'}>Evolve · ${SHARD}${TUNING.evolveShards} + ${COIN}${TUNING.evolveGold}</button>${ok ? '' : `<div class="need">Need ${[save.shards < TUNING.evolveShards ? `${TUNING.evolveShards - save.shards} more shards` : '', save.gold < TUNING.evolveGold ? `${TUNING.evolveGold - save.gold} more gold` : ''].filter(Boolean).join(' and ')}</div>`}`;
-      } else act = '<button class="btn" disabled>Max level</button>';
-      return `<div class="hc panel${sv.ev ? ' ev' : ''}">${heroPortrait(i, sv.ev)}<div><h3>${h.n}${sv.ev ? '<span class="badge">ULTIMATE</span>' : ''}</h3><div class="sub">${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span> · ${roleTag(i)} · Level ${sv.lv} of ${mx}${save.team.includes(i) ? ' · In team' : ''}</div><div class="stats"><span>Attack ${heroAtk(save, i)}</span><span>Health ${heroHp(save, i)}</span></div><div class="spd"><b>${h.sp}:</b> ${spDesc(i, sv.ev)}${!sv.ev ? ` (Ultimate: ${spDesc(i, 1).replace(/^./, (c) => c.toLowerCase())})` : ''}</div>${act}</div></div>`;
-    }).join('');
-}
-/* ---------- tower ---------- */
-function startTower(n) {
-  save.tower.runs = (save.tower.runs | 0) + 1;
-  persist();
-  startBattle(towerCfg(n));
-}
-function renderTower() {
-  const t = save.tower;
-  if (!towerOpen(save)) {
-    mainEl.innerHTML = `<div class="hhead"><h2>Endless Tower</h2>Floors that never end, each one stronger than the last.</div><div class="tw panel"><div class="tart">${TOWERART}</div><h3>Locked</h3><p>Defeat the Ashen Wyrm at the end of Chapter 1 to open the tower.</p></div>`;
-    return;
-  }
-  const cp = towerCheckpoint(t.best);
-  const rows = [];
-  const every = TUNING.towerMilestoneFloors;
-  for (let f = Math.max(every, Math.floor(t.ms / every) * every - every); rows.length < 6; f += every) rows.push(f);
-  mainEl.innerHTML = `<div class="hhead"><h2>Endless Tower</h2>Each floor is one fight, and every floor is stronger than the last. Health and special charges carry over, with a short rest between floors. Every ${TUNING.towerMilestoneFloors}th floor has a boss and pays a reward.</div>
-<div class="tw panel"><div class="tart">${TOWERART}</div><p>Best floor</p><div class="tbig">${t.best}</div><p>${t.runs | 0} climb${(t.runs | 0) === 1 ? '' : 's'} so far</p>
-<button class="btn" data-f="1">Start at floor 1</button>${cp > 1 ? `<button class="btn alt" data-f="${cp}">Start at checkpoint · floor ${cp}</button>` : ''}
-<button class="tgl" data-auto type="button" aria-pressed="${t.auto ? 'true' : 'false'}"><span><b>Auto-climb</b><br><small>${t.auto ? `The next floor starts ${TUNING.towerAutoClimbSeconds} seconds after each win` : 'Stop after each floor and choose to climb or leave'}</small></span><i>${t.auto ? 'On' : 'Off'}</i></button></div>
-<div class="tw panel"><h3>Milestones</h3><p>Every ${TUNING.towerMilestoneFloors} floors: gold each time you reach it, plus shards the first time.</p><div class="mls">${rows.map((f) => `<div class="${f <= t.ms ? 'got' : ''}"><b>Floor ${f}</b><span>${COIN}${msGold(f)}${f > t.ms ? ` ${SHARD}${msShards(f)}` : ' · shards claimed'}</span></div>`).join('')}</div></div>`;
-}
-function curHint(kind) {
-  const cleared = STAGES.map((_, i) => i).filter((i) => save.stages[i].c > 0),
-    best = cleared.length ? Math.max(...cleared) : -1;
-  if (kind === 'gold') {
-    card(
-      `<h2>Gold</h2><p>You have ${COIN}${save.gold}</p><ul><li><b>Win stages.</b> A first clear pays double.</li><li><b>Replay cleared stages.</b> Later stages pay more${best >= 0 ? `: ${STAGES[best].n} pays ${stageGold(best)} gold` : ''}.</li><li><b>Endless Tower.</b> Every ${TUNING.towerMilestoneFloors}th floor pays ${TUNING.towerMilestoneGoldPerFloor} gold × the floor number, every time you reach it.</li></ul><p class="note">Spend gold on the Heroes screen: Level up, Max, Level up all, and evolving (${TUNING.evolveGold} gold).</p><button class="btn" id="ok">Got it</button>`,
-    );
-  } else {
-    const firsts = STAGES.map((_, i) => i).filter((i) => unlocked(save, i) && !save.stages[i].c),
-      stars = cleared.filter((i) => save.stages[i].s < 3),
-      t = save.tower,
-      nf = (Math.floor(t.ms / TUNING.towerMilestoneFloors) + 1) * TUNING.towerMilestoneFloors,
-      wait = [];
-    if (firsts.length)
-      wait.push(
-        `<li><b>${firsts.reduce((a, i) => a + stageShards(i), 0)}</b> for the first clear of ${names(firsts.slice(0, 3).map((i) => STAGES[i].n))}${firsts.length > 3 ? ' and more' : ''}</li>`,
-      );
-    if (stars.length)
-      wait.push(
-        `<li><b>${stars.length}</b> for 3 stars on ${names(stars.slice(0, 3).map((i) => STAGES[i].n))}${stars.length > 3 ? ` and ${stars.length - 3} more` : ''}</li>`,
-      );
-    if (towerOpen(save)) wait.push(`<li><b>${msShards(nf)}</b> for reaching tower floor ${nf}</li>`);
-    card(
-      `<h2>Shards</h2><p>You have ${SHARD}${save.shards}</p><ul><li><b>First clears</b> of stages: 1 in Chapter 1, 2 in Chapter 2, more for bosses.</li><li><b>3 stars</b> (finish with ${asPct(TUNING.threeStarHealthFraction)}% health or more): +1 the first time.</li><li><b>Treasure chests:</b> every win opens one. It often holds a shard, and you're guaranteed one after ${TUNING.chestDryRunCount} wins without.</li><li><b>Endless Tower:</b> every ${TUNING.towerMilestoneFloors}th floor, the first time you reach it, plus a chest every time.</li></ul>${wait.length ? `<p><b>Waiting for you:</b></p><ul>${wait.join('')}</ul>` : ''}<p class="note">Spend shards on the Heroes screen: recruiting heroes and evolving (${TUNING.evolveShards} shards).</p><button class="btn" id="ok">Got it</button>`,
-    );
-  }
-  $('ok').onclick = hideOv;
-}
-let climbT = 0,
-  climbGo = null;
+const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].tr ? ', ' + FOES[k].tr : ''})`;
+const foePreviewHTML = (foes) =>
+  `<div class="preview">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>`;
+const portraitPreviewHTML = (i, ev) =>
+  `<div class="preview"><div style="width:130px;height:130px">${heroPortrait(i, ev)}</div></div>`;
+const rewardRowHTML = (gold, shards) =>
+  `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+${shards}</span>` : ''}</div>`;
+const chestHTML = (chest) =>
+  `<div class="chest">${CHEST_SVG}<div>${chest.sh ? `${SHARD}+${chest.sh} shard${chest.sh > 1 ? 's' : ''}` : `${COIN}+${chest.gold}`}<small>Treasure chest${chest.lucky ? ' · lucky streak' : ''}</small></div></div>`;
+const rosterLineHTML = (i, text) => `<div>${heroPortrait(i, save.heroes[i].ev)}<span>${text}</span></div>`;
+
 function card(html) {
   $('card').innerHTML = html;
   $('ov').hidden = false;
   $('ov').scrollTop = 0;
-  const b = $('card').querySelector('button');
-  if (b) b.focus({ preventScroll: true });
+  $('card').querySelector('button')?.focus({ preventScroll: true });
 }
 function hideOv() {
   $('ov').hidden = true;
@@ -356,314 +90,683 @@ function closeAndResume() {
   hideOv();
   resumeTurnTimer();
 }
-const chestHTML = (ch) =>
-  `<div class="chest">${CHEST_SVG}<div>${ch.sh ? `${SHARD}+${ch.sh} shard${ch.sh > 1 ? 's' : ''}` : `${COIN}+${ch.gold}`}<small>Treasure chest${ch.lucky ? ' · lucky streak' : ''}</small></div></div>`;
-function battleOver(result) {
-  if (!result.isWon) defeat(result);
-  else if (result.mode === 'tower') towerWin(result);
-  else victory(result);
+function notice(html, okLabel) {
+  card(`${html}<button class="btn" id="ok">${okLabel}</button>`);
+  $('ok').onclick = hideOv;
+}
+function leaveTo(screenName) {
+  hideOv();
+  show(screenName);
+}
+function updCur() {
+  $('goldv').innerHTML = COIN + save.gold;
+  $('shardv').innerHTML = SHARD + save.shards;
+  $('goldv').setAttribute('aria-label', save.gold + ' gold, tap for where to earn more');
+  $('shardv').setAttribute('aria-label', save.shards + ' shards, tap for where to earn more');
+}
+const SCREENS = { map: renderMap, heroes: renderHeroes, tower: renderTower };
+function show(name) {
+  const previous = screen;
+  screen = name;
+  $('home').hidden = name === 'battle';
+  $('app').hidden = name !== 'battle';
+  if (name === 'battle') return scrollTo(0, 0);
+  for (const button of document.querySelectorAll('#nav button'))
+    button.setAttribute('aria-pressed', String(button.dataset.s === name));
+  updCur();
+  SCREENS[name](previous === name);
+  if (name !== 'map' && previous !== name) mainEl.scrollTop = 0;
+}
+
+/* ---------- the map ---------- */
+const MAP_LOOKS = {
+  ember: { title: '', panel: '', path: '#4a2636', walkedPath: '#e6ae42' },
+  frost: { title: ' style="color:#bfe8ff"', panel: ' frost', path: '#2a3a5a', walkedPath: '#9fdcff' },
+  jungle: { title: ' style="color:#c8f58a"', panel: ' jungle', path: '#2a4a2a', walkedPath: '#8ad13a' },
+};
+const MAP_MARGIN_PX = 72,
+  STAGE_GAP_PX = 120,
+  BOSS_GAP_PX = 178;
+const isBossStage = (i) => !!(STAGES[i].boss || STAGES[i].mini);
+function mapLook(chapter) {
+  if (chapter.frost) return MAP_LOOKS.frost;
+  return chapter.jungle ? MAP_LOOKS.jungle : MAP_LOOKS.ember;
+}
+/* A boss stage shows its boss, any other stage the first foe met. */
+function stageIcon(i) {
+  const waves = STAGES[i].w;
+  return isBossStage(i) ? waves.at(-1).at(-1) : waves[0][0];
+}
+/* The stages run up the map from the bottom, with more room above a boss. */
+function stageHeights(stageIds) {
+  const gaps = stageIds.map((i, k) => (k === 0 ? 0 : isBossStage(i) ? BOSS_GAP_PX : STAGE_GAP_PX)),
+    heightPx = MAP_MARGIN_PX * 2 + gaps.reduce((sum, gap) => sum + gap, 0);
+  let yPx = heightPx - MAP_MARGIN_PX;
+  return { heightPx, ys: gaps.map((gap) => (yPx -= gap)) };
+}
+function mapModel() {
+  /* A save can name a chapter that is not open yet; the map then shows the first one. */
+  const chapterIndex = chUnlocked(save, save.ch) ? save.ch : 0,
+    chapter = CHAPTERS[chapterIndex],
+    stageIds = STAGES.map((_, i) => i).slice(chapter.a, chapter.b),
+    { heightPx, ys } = stageHeights(stageIds),
+    next = stageIds.find((i) => unlocked(save, i) && save.stages[i].c === 0) ?? -1;
+  return {
+    chapterIndex,
+    chapter,
+    look: mapLook(chapter),
+    heightPx,
+    isCleared: save.stages[chapter.b - 1].c > 0,
+    walkedCount: stageIds.reduce((count, i, k) => (save.stages[i].c ? k + 1 : count), 0),
+    nodes: stageIds.map((i, k) => ({
+      i,
+      number: k + 1,
+      name: STAGES[i].n,
+      xPct: STAGES[i].x,
+      yPx: ys[k],
+      isBoss: isBossStage(i),
+      isLocked: !unlocked(save, i),
+      isDone: save.stages[i].c > 0,
+      isNext: i === next,
+      stars: save.stages[i].s,
+      iconFoe: stageIcon(i),
+    })),
+  };
+}
+function chapterTabHTML(chapter, k, shownIndex) {
+  const isOpen = chUnlocked(save, k),
+    hint = isOpen ? '' : `<small>Beat ${k ? CHAPTERS[k - 1].n : ''} first</small>`;
+  return `<button data-ch="${k}" aria-pressed="${k === shownIndex}"${isOpen ? '' : ' disabled'}><small>Chapter ${k + 1}</small><b>${chapter.n}</b>${hint}</button>`;
+}
+function mapPathHTML(map) {
+  const points = map.nodes.map((node) => `${node.xPct},${node.yPx}`),
+    line = (linePoints, colour) =>
+      `<polyline points="${linePoints.join(' ')}" fill="none" stroke="${colour}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
+    walked = map.walkedCount ? line(points.slice(0, map.walkedCount + 1), map.look.walkedPath) : '';
+  return `<svg viewBox="0 0 100 ${map.heightPx}" preserveAspectRatio="none" aria-hidden="true">${line(points, map.look.path)}${walked}</svg>`;
+}
+function stageIconHTML(node) {
+  if (node.isLocked) return LOCK;
+  const scale = FOES[node.iconFoe].is,
+    size = scale ? ` style="width:${scale * 100}%;height:${scale * 100}%"` : '';
+  return `<img src="${foeURL(node.iconFoe)}" alt=""${size}>`;
+}
+function mapNodeHTML(node) {
+  const className = classes('node', { boss: node.isBoss, lock: node.isLocked, done: node.isDone, next: node.isNext }),
+    label = `Stage ${node.number}, ${node.name}${node.isLocked ? ', locked' : `, ${node.stars} stars`}`;
+  return `<button class="${className}" data-i="${node.i}" style="left:${node.xPct}%;top:${node.yPx}px" aria-label="${label}"${node.isLocked ? ' aria-disabled="true"' : ''}>${node.isNext ? '<span class="halo"></span>' : ''}<span class="disc">${stageIconHTML(node)}</span><span class="lbl">${node.number}. ${node.name}</span><span class="stars">${starsHTML(node.stars)}</span></button>`;
+}
+function mapHTML(map) {
+  const goal = map.isCleared
+    ? 'Chapter cleared. Replay stages for gold and shards.'
+    : `Chapter ${map.chapterIndex + 1} · ${map.chapter.goal}`;
+  return `<div class="chtabs">${CHAPTERS.map((chapter, k) => chapterTabHTML(chapter, k, map.chapterIndex)).join('')}</div>
+<div class="chap"><div><h2${map.look.title}>${map.chapter.n}</h2><p>${goal}</p></div><button class="btn alt" id="help">How to play</button></div>
+<div id="mapwrap" class="panel${map.look.panel}" style="height:${map.heightPx}px">${mapPathHTML(map)}
+${map.nodes.map(mapNodeHTML).join('')}</div>`;
+}
+function scrollMapToNextStage() {
+  const node = mainEl.querySelector('.node.next') || mainEl.querySelector('.node');
+  requestAnimationFrame(() => {
+    mainEl.scrollTop = Math.max(0, node.offsetTop + $('mapwrap').offsetTop - mainEl.clientHeight / 2);
+  });
+}
+function renderMap(keepsScroll) {
+  const scrollTop = mainEl.scrollTop;
+  mainEl.innerHTML = mapHTML(mapModel());
+  if (keepsScroll) mainEl.scrollTop = scrollTop;
+  else scrollMapToNextStage();
+}
+
+/* ---------- the element chart ---------- */
+function elemChart() {
+  const gem = (e, x, y) =>
+      `<image href="${gemURL(e)}" x="${x - 27}" y="${y - 27}" width="54" height="54"/><text class="nmx" x="${x}" y="${y + 38}" text-anchor="middle">${NAME[e]}</text>`,
+    arrow = (x1, y1, x2, y2, labelX, labelY) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffcf6b" stroke-width="2.5" marker-end="url(#ah)"/><text x="${labelX}" y="${labelY}" text-anchor="middle">×${TUNING.strongHitMultiplier}</text>`;
+  return `<svg class="ech" viewBox="0 0 300 308" role="img" aria-label="Fire beats Nature, Nature beats Water, Water beats Fire. Light and Dark beat each other.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#ffcf6b"/></marker></defs>
+${gem(0, 150, 34)}${gem(2, 250, 176)}${gem(1, 50, 176)}
+${arrow(178, 58, 232, 138, 222, 88)}${arrow(214, 184, 88, 184, 150, 174)}${arrow(66, 138, 120, 58, 76, 88)}
+${gem(3, 70, 262)}${gem(4, 230, 262)}
+<line x1="104" y1="262" x2="196" y2="262" stroke="#ffcf6b" stroke-width="2.5" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="150" y="252" text-anchor="middle">×${TUNING.strongHitMultiplier} both ways</text>
+</svg><p>An arrow means that color hits the next one <b>×${TUNING.strongHitMultiplier}</b>. Against the arrow it only hits <b>×${TUNING.weakHitMultiplier}</b>.</p><p class="note">Heroes attack with gems of their own color, so a Nature hero is strong against Water enemies. The small gem badge on each enemy shows the color that beats it.</p>`;
+}
+
+/* ---------- the card before a battle, with the team picker ---------- */
+const STRONG_ENOUGH = 1.15,
+  TOO_WEAK = 0.9;
+let pickT = [],
+  pickCfg = null;
+function advantageTip(team, els) {
+  const strong = team.filter((i) => avgAdv(i, els) >= STRONG_ENOUGH);
+  if (strong.length) return ['good', `Strong here: ${names(strong.map((i) => HEROES[i].n))}`];
+  const better = ELEMENTS.filter((e) => elementAdv(e, els) >= STRONG_ENOUGH);
+  if (!better.length) return null;
+  return ['warn', `Nobody has the advantage here. ${names(better.map((e) => NAME[e]))} heroes would hit harder.`];
+}
+function weaknessTip(team, els) {
+  const weak = team.filter((i) => avgAdv(i, els) <= TOO_WEAK);
+  return weak.length ? ['warn', `Weak here: ${names(weak.map((i) => HEROES[i].n))}`] : null;
+}
+function idleGemsTip(heroesPerElement) {
+  const idle = ELEMENTS.filter((e) => !heroesPerElement[e]);
+  return idle.length ? ['warn', `${names(idle.map((e) => NAME[e]))} gems won't attack: no hero of that color.`] : null;
+}
+/* What a team of five is told about the foes ahead, most useful first. */
+function teamTips(team, foeKeys, heroesPerRole, heroesPerElement) {
+  if (team.length !== TEAM_SIZE) return [];
+  const els = weightedByBoss(foeKeys).map((k) => FOES[k].e),
+    healerTip = heroesPerRole.Healer ? null : ['warn', 'No healer. Only Light gems will restore health.'];
+  return [advantageTip(team, els), weaknessTip(team, els), healerTip, idleGemsTip(heroesPerElement)].filter(Boolean);
+}
+function teamSummary(team, foeKeys) {
+  const heroesPerRole = {},
+    heroesPerElement = ELEMENTS.map(() => 0);
+  for (const i of team) {
+    heroesPerRole[role(i)] = (heroesPerRole[role(i)] || 0) + 1;
+    heroesPerElement[HEROES[i].e]++;
+  }
+  const elementsHTML = ELEMENTS.map(
+      (e) =>
+        `<span class="${heroesPerElement[e] ? '' : 'off'}" aria-label="${heroesPerElement[e]} ${NAME[e]}"><i style="background:${COL[e]}"></i>${heroesPerElement[e]}</span>`,
+    ).join(''),
+    rolesText = Object.keys(RCOL)
+      .filter((roleName) => heroesPerRole[roleName])
+      .map((roleName) => `${heroesPerRole[roleName]} ${roleName}`)
+      .join(' · '),
+    tipsHTML = teamTips(team, foeKeys, heroesPerRole, heroesPerElement)
+      .slice(0, 3)
+      .map(([kind, text]) => `<p class="${kind}">${text}</p>`)
+      .join('');
+  return `<div class="tcov">${elementsHTML}<span class="troles">${rolesText || `Pick ${TEAM_SIZE} heroes`}</span></div>${tipsHTML}`;
+}
+function pickHTML() {
+  const owned = ownedHeroes(save),
+    button = (i) =>
+      `<button class="ph" data-h="${i}" type="button" aria-pressed="false" aria-label="${HEROES[i].n}, ${NAME[HEROES[i].e]}, ${role(i)}">${heroPortrait(i, save.heroes[i].ev)}<i style="background:${COL[HEROES[i].e]}"></i><span class="no"></span>${HEROES[i].n}</button>`,
+    recruitHint =
+      owned.length < NH
+        ? '<p class="note" style="margin-top:6px">Recruit more heroes with shards on the Heroes screen.</p>'
+        : '';
+  return `<div class="pick"><div class="pickh"><b>Choose ${TEAM_SIZE} heroes</b><span class="cnt" id="pcnt"></span><button class="mini" id="psug" type="button">Suggest</button></div><div class="pgrid">${owned.map(button).join('')}</div><div class="tsum" id="tsum"></div>${recruitHint}</div>`;
+}
+function updPick() {
+  for (const button of document.querySelectorAll('.ph')) {
+    const place = pickT.indexOf(+button.dataset.h),
+      isPicked = place >= 0;
+    button.classList.toggle('on', isPicked);
+    button.setAttribute('aria-pressed', String(isPicked));
+    button.querySelector('.no').textContent = isPicked ? place + 1 : '';
+  }
+  $('pcnt').textContent = `${pickT.length}/${TEAM_SIZE}`;
+  $('fight').disabled = pickT.length !== TEAM_SIZE;
+  $('tsum').innerHTML = teamSummary(pickT, cfgFoes(pickCfg));
+}
+function togglePick(i) {
+  const place = pickT.indexOf(i);
+  if (place >= 0) pickT.splice(place, 1);
+  else if (pickT.length < TEAM_SIZE) pickT.push(i);
+  updPick();
+}
+/* The last team, without anyone no longer owned, topped up with the first heroes owned. */
+function lastTeam() {
+  const kept = save.team.filter((i) => own(save, i));
+  return [...kept, ...ownedHeroes(save).filter((i) => !kept.includes(i))].slice(0, TEAM_SIZE);
+}
+function stageHeadHTML(i, foes) {
+  const stage = STAGES[i],
+    chapter = CHAPTERS[stage.ch | 0],
+    isFirstClear = save.stages[i].c === 0,
+    gold = stageGold(i) * (isFirstClear ? TUNING.firstClearGoldMultiplier : 1);
+  return `<h2>${stage.n}</h2><p>${chapter.n} · Stage ${i - chapter.a + 1} · ${stage.w.length} waves</p>
+${foePreviewHTML(foes)}
+<p>${foes.map(foeTxt).join(', ')}</p>
+<div class="rw"><span>${COIN}${gold}</span>${isFirstClear ? `<span>${SHARD}${stageShards(i)}</span>` : ''}</div>
+<p class="note">${isFirstClear ? 'First clear pays double gold and shards.' : 'Replays pay gold and sometimes a shard.'} Finish with ${asPct(TUNING.threeStarHealthFraction)}% health for 3 stars.</p>
+<div class="stars" style="gap:4px">${starsHTML(save.stages[i].s)}</div>`;
+}
+function towerHeadHTML(floor, foes) {
+  return `<h2>Endless Tower</h2><p>Starting at floor ${floor}. Your team stays the same for the whole climb.</p>
+${foePreviewHTML(foes)}
+<p>Floor ${floor}: ${foes.map(foeTxt).join(', ')}</p>`;
+}
+function startTower(floor) {
+  save.tower.runs = (save.tower.runs | 0) + 1;
+  persist();
+  startBattle(towerCfg(floor));
+}
+function fightWithPick() {
+  if (pickT.length !== TEAM_SIZE) return;
+  save.team = pickT.slice();
+  persist();
+  hideOv();
+  if (pickCfg.mode === 'tower') startTower(pickCfg.floor);
+  else startBattle(stageCfg(pickCfg.stage));
+}
+function preCard(cfg) {
+  const isTower = cfg.mode === 'tower',
+    foes = [...new Set(cfgFoes(cfg))],
+    head = isTower ? towerHeadHTML(cfg.floor, foes) : stageHeadHTML(cfg.stage, foes);
+  pickCfg = cfg;
+  pickT = lastTeam();
+  card(
+    `${head}${pickHTML()}<button class="btn" id="fight">${isTower ? 'Enter the tower' : 'Fight'}</button><button class="btn alt" id="close">Back</button>`,
+  );
+  updPick();
+  $('fight').onclick = fightWithPick;
+  $('close').onclick = hideOv;
+}
+function onCardClick(e) {
+  const hero = e.target.closest('.ph');
+  if (hero) return togglePick(+hero.dataset.h);
+  if (!e.target.closest('#psug')) return;
+  pickT = suggest(save, cfgFoes(pickCfg));
+  updPick();
+}
+
+/* ---------- the heroes screen ---------- */
+function adviceHTML(advice) {
+  const hero = HEROES[advice.i],
+    reasons = [];
+  if (advice.beats.length)
+    reasons.push(`strong against the ${names(advice.beats.map((e) => NAME[e]))} enemies in ${advice.goalName}`);
+  if (advice.isFirstOfRole) reasons.push(`your first ${role(advice.i)} hero`);
+  if (!reasons.length) reasons.push(`the best overall fit for ${advice.goalName}`);
+  const why = `<b>${hero.n}</b>: ${reasons.join(', and ')}. ${hero.sp}: ${spDesc(advice.i, 0)}.`,
+    need =
+      save.shards >= hero.cost
+        ? `You have enough shards: recruit ${hero.n} below for ${hero.cost}.`
+        : `${hero.cost - save.shards} more shards to go. Shards come from first clears, 3-star clears and tower milestones.`;
+  return `<div class="advp panel">${heroPortrait(advice.i, 0)}<div><h3>RECRUIT ADVICE</h3><p>${why}</p><div class="need">${need}</div></div></div>`;
+}
+function levelUpAllHTML() {
+  const plan = planAll(save);
+  if (plan.n)
+    return `<div class="allbox panel"><button class="btn" id="upall">Level up all · +${plan.n} level${plan.n > 1 ? 's' : ''} · ${COIN}${plan.spent}</button><div class="need">Spreads your gold over your team first, then your other heroes, lowest level first. Evolutions stay manual.</div></div>`;
+  const canStillLevel = save.heroes.some((hero, i) => own(save, i) && hero.lv < maxLv(save, i));
+  return `<div class="allbox panel"><button class="btn" disabled>Level up all</button><div class="need">${canStillLevel ? 'Not enough gold for another level yet.' : 'Every hero is at max level. Evolve them to go further.'}</div></div>`;
+}
+function unrecruitedHeroHTML(i, isRecommended) {
+  const hero = HEROES[i],
+    missing = hero.cost - save.shards,
+    tag = isRecommended ? '<span class="recb">RECOMMENDED</span>' : '<span class="lk">NOT RECRUITED</span>';
+  return `<div class="hc panel lockd${isRecommended ? ' rec' : ''}">${heroPortrait(i, 0)}<div><h3>${hero.n}${tag}</h3><div class="sub">${hero.t} · ${elementTag(hero.e)} · ${roleTag(i)}</div><div class="stats"><span>Attack ${hero.atk}</span><span>Health ${hero.hp}</span></div><div class="spd"><b>${hero.sp}:</b> ${spDesc(i, 0)}</div><button class="btn" data-rec="${i}"${missing > 0 ? ' disabled' : ''}>Recruit · ${SHARD}${hero.cost}</button>${missing > 0 ? `<div class="need">Need ${missing} more shards</div>` : ''}</div></div>`;
+}
+function levelUpHTML(i) {
+  const cost = upCost(save.heroes[i].lv),
+    missing = cost - save.gold,
+    toMax = planOne(save, i),
+    maxButton =
+      toMax.n >= 2
+        ? `<button class="btn alt mx" data-max="${i}">Max · +${toMax.n} levels · ${COIN}${toMax.c}</button>`
+        : '';
+  return `<button class="btn" data-up="${i}"${missing > 0 ? ' disabled' : ''}>Level up · ${COIN}${cost}</button>${maxButton}${missing > 0 ? `<div class="need">Need ${missing} more gold</div>` : ''}`;
+}
+function evolveHTML(i) {
+  const missingShards = TUNING.evolveShards - save.shards,
+    missingGold = TUNING.evolveGold - save.gold,
+    missing = [
+      missingShards > 0 ? `${missingShards} more shards` : '',
+      missingGold > 0 ? `${missingGold} more gold` : '',
+    ]
+      .filter(Boolean)
+      .join(' and ');
+  return `<button class="btn" data-evo="${i}"${canEvolve(save, i) ? '' : ' disabled'}>Evolve · ${SHARD}${TUNING.evolveShards} + ${COIN}${TUNING.evolveGold}</button>${missing ? `<div class="need">Need ${missing}</div>` : ''}`;
+}
+function heroActionsHTML(i) {
+  if (save.heroes[i].lv < maxLv(save, i)) return levelUpHTML(i);
+  return save.heroes[i].ev ? '<button class="btn" disabled>Max level</button>' : evolveHTML(i);
+}
+function ownedHeroHTML(i) {
+  const hero = HEROES[i],
+    { lv, ev } = save.heroes[i],
+    ultimate = ev ? '' : ` (Ultimate: ${spDesc(i, 1).replace(/^./, (first) => first.toLowerCase())})`;
+  return `<div class="hc panel${ev ? ' ev' : ''}">${heroPortrait(i, ev)}<div><h3>${hero.n}${ev ? '<span class="badge">ULTIMATE</span>' : ''}</h3><div class="sub">${hero.t} · ${elementTag(hero.e)} · ${roleTag(i)} · Level ${lv} of ${maxLv(save, i)}${save.team.includes(i) ? ' · In team' : ''}</div><div class="stats"><span>Attack ${heroAtk(save, i)}</span><span>Health ${heroHp(save, i)}</span></div><div class="spd"><b>${hero.sp}:</b> ${spDesc(i, ev)}${ultimate}</div>${heroActionsHTML(i)}</div></div>`;
+}
+function renderHeroes() {
+  const advice = recruitAdvice(save),
+    intro = `<div class="hhead"><h2>Heroes · ${ownedHeroes(save).length} of ${NH}</h2>Level up with gold. At level ${TUNING.levelCap}, evolve a hero with ${TUNING.evolveShards} shards and ${TUNING.evolveGold} gold into their Ultimate form: stronger stats, a stronger special and ${TUNING.ultimateLevelCap - TUNING.levelCap} more levels. Recruit new heroes with shards won in battle.</div>`,
+    heroHTML = (i) => (own(save, i) ? ownedHeroHTML(i) : unrecruitedHeroHTML(i, advice.i === i));
+  mainEl.innerHTML = intro + (advice ? adviceHTML(advice) : '') + levelUpAllHTML() + HERO_IDS.map(heroHTML).join('');
+}
+
+/* ---------- the tower screen ---------- */
+const MILESTONES_SHOWN = 6;
+function milestoneHTML(floor) {
+  const isPaid = floor <= save.tower.ms;
+  return `<div class="${isPaid ? 'got' : ''}"><b>Floor ${floor}</b><span>${COIN}${msGold(floor)}${isPaid ? ' · shards claimed' : ` ${SHARD}${msShards(floor)}`}</span></div>`;
+}
+/* The milestone just behind the last one paid, and those ahead. */
+function milestonesShown() {
+  const every = TUNING.towerMilestoneFloors,
+    first = Math.max(every, Math.floor(save.tower.ms / every) * every - every);
+  return Array.from({ length: MILESTONES_SHOWN }, (_, k) => first + k * every);
+}
+function lockedTowerHTML() {
+  return `<div class="hhead"><h2>Endless Tower</h2>Floors that never end, each one stronger than the last.</div><div class="tw panel"><div class="tart">${TOWERART}</div><h3>Locked</h3><p>Defeat the Ashen Wyrm at the end of Chapter 1 to open the tower.</p></div>`;
+}
+function autoClimbToggleHTML(isOn) {
+  const explanation = isOn
+    ? `The next floor starts ${TUNING.towerAutoClimbSeconds} seconds after each win`
+    : 'Stop after each floor and choose to climb or leave';
+  return `<button class="tgl" data-auto type="button" aria-pressed="${isOn ? 'true' : 'false'}"><span><b>Auto-climb</b><br><small>${explanation}</small></span><i>${isOn ? 'On' : 'Off'}</i></button>`;
+}
+function openTowerHTML() {
+  const tower = save.tower,
+    climbs = tower.runs | 0,
+    checkpoint = towerCheckpoint(tower.best),
+    checkpointButton =
+      checkpoint > 1
+        ? `<button class="btn alt" data-f="${checkpoint}">Start at checkpoint · floor ${checkpoint}</button>`
+        : '';
+  return `<div class="hhead"><h2>Endless Tower</h2>Each floor is one fight, and every floor is stronger than the last. Health and special charges carry over, with a short rest between floors. Every ${TUNING.towerMilestoneFloors}th floor has a boss and pays a reward.</div>
+<div class="tw panel"><div class="tart">${TOWERART}</div><p>Best floor</p><div class="tbig">${tower.best}</div><p>${climbs} climb${climbs === 1 ? '' : 's'} so far</p>
+<button class="btn" data-f="1">Start at floor 1</button>${checkpointButton}
+${autoClimbToggleHTML(tower.auto)}</div>
+<div class="tw panel"><h3>Milestones</h3><p>Every ${TUNING.towerMilestoneFloors} floors: gold each time you reach it, plus shards the first time.</p><div class="mls">${milestonesShown().map(milestoneHTML).join('')}</div></div>`;
+}
+function renderTower() {
+  mainEl.innerHTML = towerOpen(save) ? openTowerHTML() : lockedTowerHTML();
+}
+
+/* ---------- where gold and shards come from ---------- */
+function explainGold() {
+  const cleared = STAGES.map((_, i) => i).filter((i) => save.stages[i].c > 0),
+    best = cleared.at(-1),
+    example = cleared.length ? `: ${STAGES[best].n} pays ${stageGold(best)} gold` : '';
+  notice(
+    `<h2>Gold</h2><p>You have ${COIN}${save.gold}</p><ul><li><b>Win stages.</b> A first clear pays double.</li><li><b>Replay cleared stages.</b> Later stages pay more${example}.</li><li><b>Endless Tower.</b> Every ${TUNING.towerMilestoneFloors}th floor pays ${TUNING.towerMilestoneGoldPerFloor} gold × the floor number, every time you reach it.</li></ul><p class="note">Spend gold on the Heroes screen: Level up, Max, Level up all, and evolving (${TUNING.evolveGold} gold).</p>`,
+    'Got it',
+  );
+}
+/* The shards the player could go and collect right now. */
+function shardsWaitingHTML() {
+  const stageIds = STAGES.map((_, i) => i),
+    firstClears = stageIds.filter((i) => unlocked(save, i) && !save.stages[i].c),
+    missingStars = stageIds.filter((i) => save.stages[i].c > 0 && save.stages[i].s < 3),
+    nextMilestone = (Math.floor(save.tower.ms / TUNING.towerMilestoneFloors) + 1) * TUNING.towerMilestoneFloors,
+    stageNames = (ids) => names(ids.slice(0, 3).map((i) => STAGES[i].n)),
+    lines = [];
+  if (firstClears.length)
+    lines.push(
+      `<li><b>${firstClears.reduce((sum, i) => sum + stageShards(i), 0)}</b> for the first clear of ${stageNames(firstClears)}${firstClears.length > 3 ? ' and more' : ''}</li>`,
+    );
+  if (missingStars.length)
+    lines.push(
+      `<li><b>${missingStars.length}</b> for 3 stars on ${stageNames(missingStars)}${missingStars.length > 3 ? ` and ${missingStars.length - 3} more` : ''}</li>`,
+    );
+  if (towerOpen(save))
+    lines.push(`<li><b>${msShards(nextMilestone)}</b> for reaching tower floor ${nextMilestone}</li>`);
+  return lines.length ? `<p><b>Waiting for you:</b></p><ul>${lines.join('')}</ul>` : '';
+}
+function explainShards() {
+  notice(
+    `<h2>Shards</h2><p>You have ${SHARD}${save.shards}</p><ul><li><b>First clears</b> of stages: 1 in Chapter 1, 2 in Chapter 2, more for bosses.</li><li><b>3 stars</b> (finish with ${asPct(TUNING.threeStarHealthFraction)}% health or more): +1 the first time.</li><li><b>Treasure chests:</b> every win opens one. It often holds a shard, and you're guaranteed one after ${TUNING.chestDryRunCount} wins without.</li><li><b>Endless Tower:</b> every ${TUNING.towerMilestoneFloors}th floor, the first time you reach it, plus a chest every time.</li></ul>${shardsWaitingHTML()}<p class="note">Spend shards on the Heroes screen: recruiting heroes and evolving (${TUNING.evolveShards} shards).</p>`,
+    'Got it',
+  );
+}
+
+/* ---------- what a tap on the map, heroes and tower screens does ---------- */
+function afterPurchase() {
+  persist();
+  show('heroes');
+}
+function onLevelUpAll() {
+  const plan = levelUpAll(save);
+  if (!plan) return;
+  afterPurchase();
+  const lines = HERO_IDS.filter((i) => plan.gains[i]).map((i) =>
+    rosterLineHTML(
+      i,
+      `<b>${HEROES[i].n}</b> +${plan.gains[i]} level${plan.gains[i] > 1 ? 's' : ''} · now level ${save.heroes[i].lv}`,
+    ),
+  );
+  notice(
+    `<h2>Team upgraded</h2><div class="roster">${lines.join('')}</div><p>Spent ${plan.spent} gold. ${save.gold} gold left.</p>`,
+    'Nice',
+  );
+}
+function onRecruit(i) {
+  if (!recruit(save, i)) return;
+  afterPurchase();
+  const hero = HEROES[i];
+  notice(
+    `<h2>${hero.n} joins you</h2>${portraitPreviewHTML(i, 0)}<p>${hero.t} · ${elementTag(hero.e)}</p><p>${hero.sp}: ${spDesc(i, 0)}.</p><p class="note">Pick ${hero.n} in your team before your next battle.</p>`,
+    'Great',
+  );
+}
+function onEvolve(i) {
+  if (!evolve(save, i)) return;
+  afterPurchase();
+  notice(
+    `<h2>${HEROES[i].n}</h2>${portraitPreviewHTML(i, 1)}<p>Ultimate form unlocked. ${HEROES[i].sp} now: ${spDesc(i, 1)}.</p>`,
+    'Great',
+  );
+}
+/* The first entry whose selector matches what was tapped (or something around it) handles the tap. */
+const MAIN_ACTIONS = [
+  ['.node', (el) => unlocked(save, +el.dataset.i) && preCard({ mode: 'stage', stage: +el.dataset.i })],
+  [
+    '[data-ch]',
+    (el) => {
+      save.ch = +el.dataset.ch;
+      renderMap(false);
+    },
+  ],
+  [
+    '[data-auto]',
+    () => {
+      save.tower.auto = save.tower.auto ? 0 : 1;
+      persist();
+      renderTower();
+    },
+  ],
+  ['[data-f]', (el) => preCard({ mode: 'tower', floor: +el.dataset.f })],
+  ['#help', () => intro()],
+  ['#upall', onLevelUpAll],
+  ['[data-rec]', (el) => onRecruit(+el.dataset.rec)],
+  ['[data-max]', (el) => maxOut(save, +el.dataset.max) && afterPurchase()],
+  ['[data-up]', (el) => levelUp(save, +el.dataset.up) && afterPurchase()],
+  ['[data-evo]', (el) => onEvolve(+el.dataset.evo)],
+];
+function onMainClick(e) {
+  for (const [selector, act] of MAIN_ACTIONS) {
+    const el = e.target.closest(selector);
+    if (!el) continue;
+    if (!el.disabled) act(el);
+    return;
+  }
+}
+
+/* ---------- how a battle ends ---------- */
+function unlockedNoteHTML(i, isFirstClear) {
+  const chapterIndex = STAGES[i].ch | 0,
+    nextChapter = CHAPTERS[chapterIndex + 1];
+  if (!isFirstClear) return '';
+  if (!STAGES[i].boss) return i + 1 < CHAPTERS[chapterIndex].b ? `<p>Next stage unlocked: ${STAGES[i + 1].n}</p>` : '';
+  if (!nextChapter) return '<p>Chapter cleared! Replay any stage for more gold and shards.</p>';
+  return `<p><b style="color:#bfe8ff">Chapter ${chapterIndex + 2} unlocked: ${nextChapter.n}.</b>${chapterIndex === 0 ? ' The Endless Tower is open too.' : ''}</p>`;
 }
 function victory(result) {
-  const pct = result.hp / result.maxHp,
-    stars = starsFor(pct),
-    i = result.stage,
-    r = reward(save, i, stars, Math.random),
-    s = STAGES[i],
-    c = s.ch | 0;
+  const i = result.stage,
+    healthFraction = result.hp / result.maxHp,
+    stars = starsFor(healthFraction),
+    paid = reward(save, i, stars, Math.random),
+    opensChapter = paid.first && STAGES[i].boss && (STAGES[i].ch | 0) + 1 < CHAPTERS.length;
   persist();
-  let extra = '';
-  if (r.first && s.boss)
-    extra =
-      c + 1 < CHAPTERS.length
-        ? `<p><b style="color:#bfe8ff">Chapter ${c + 2} unlocked: ${CHAPTERS[c + 1].n}.</b>${c === 0 ? ' The Endless Tower is open too.' : ''}</p>`
-        : '<p>Chapter cleared! Replay any stage for more gold and shards.</p>';
-  else if (r.first && i + 1 < CHAPTERS[c].b) extra = `<p>Next stage unlocked: ${STAGES[i + 1].n}</p>`;
-  card(`<h2>Victory</h2><div class="bigstars">${[0, 1, 2].map((k) => star(k < stars)).join('')}</div>
-<div class="rw"><span>${COIN}+${r.gold}</span>${r.shards ? `<span>${SHARD}+${r.shards}</span>` : ''}</div>
-${r.first ? '<p>First clear bonus</p>' : ''}${chestHTML(r.chest)}${extra}<p class="note">Moves ${result.turns} · Best combo ×${result.bestCombo} · Health left ${Math.round(pct * 100)}%</p>
+  card(`<h2>Victory</h2><div class="bigstars">${starsHTML(stars)}</div>
+${rewardRowHTML(paid.gold, paid.shards)}
+${paid.first ? '<p>First clear bonus</p>' : ''}${chestHTML(paid.chest)}${unlockedNoteHTML(i, paid.first)}<p class="note">Moves ${result.turns} · Best combo ×${result.bestCombo} · Health left ${Math.round(healthFraction * 100)}%</p>
 <button class="btn" id="cont">Continue</button><button class="btn alt" id="again">Fight again</button>`);
   $('cont').onclick = () => {
-    hideOv();
-    if (r.first && s.boss && c + 1 < CHAPTERS.length) save.ch = c + 1;
-    show('map');
+    if (opensChapter) save.ch = (STAGES[i].ch | 0) + 1;
+    leaveTo('map');
   };
   $('again').onclick = () => {
     hideOv();
     startBattle(stageCfg(i));
   };
 }
-function towerWin(result) {
-  const n = result.floor,
-    t = save.tower,
-    ms = n % TUNING.towerMilestoneFloors === 0;
-  let gold = 0,
-    shards = 0,
-    rec = false;
-  if (n > t.best) {
-    t.best = n;
-    rec = true;
-  }
-  let chest = null;
-  if (ms) {
-    gold = msGold(n);
-    if (n > t.ms) {
-      shards = msShards(n);
-      t.ms = n;
-    }
-    chest = rollChest(save.chest, 3, msGold(n) * TUNING.towerChestGoldFraction, Math.random);
-  }
-  save.gold += gold + (chest ? chest.gold : 0);
-  save.shards += shards + (chest ? chest.sh : 0);
-  persist();
-  const hpFrac = Math.min(1, result.hp / result.maxHp + TUNING.towerRestHealthFraction),
-    ch = result.charges,
-    nx = n + 1,
-    nm = Math.ceil(nx / TUNING.towerMilestoneFloors) * TUNING.towerMilestoneFloors,
-    carry = { board: result.board, pw: result.powerGems, fever: result.fever };
-  const go = () => {
-    clearTimeout(climbT);
-    climbT = 0;
-    climbGo = null;
-    $('clr').hidden = true;
-    hideOv();
-    startBattle(towerCfg(nx, hpFrac, ch, carry));
-  };
-  if (t.auto) {
-    const el = $('clr');
-    el.innerHTML = `<h3>Floor ${n} cleared</h3>${rec ? '<p style="color:var(--gold);font-weight:800">New best floor!</p>' : ''}${ms ? `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+${shards}</span>` : ''}</div>${chestHTML(chest)}` : ''}<p>Health ${Math.round((result.hp / result.maxHp) * 100)}% → ${Math.round(hpFrac * 100)}%</p><div class="cbar"><b style="animation-duration:${TUNING.towerAutoClimbSeconds}s"></b></div><button class="btn" id="cnow" type="button">Climb now ›</button><p class="note">Floor ${nx} starts in ${TUNING.towerAutoClimbSeconds} seconds. Tap Pause to stop.</p>`;
-    $('combo').classList.remove('on');
-    el.hidden = false;
-    climbGo = go;
-    $('cnow').onclick = go;
-    climbT = setTimeout(go, TUNING.towerAutoClimbSeconds * 1000);
-    return;
-  }
-  card(`<h2>Floor ${n} cleared</h2>${rec ? '<p><b style="color:var(--gold)">New best floor!</b></p>' : `<p>Best floor: ${t.best}</p>`}
-${ms ? `<div class="rw"><span>${COIN}+${gold}</span>${shards ? `<span>${SHARD}+${shards}</span>` : ''}</div>${chestHTML(chest)}<p class="note">Milestone reward for floor ${n}.${shards ? '' : ' Shards are paid the first time you reach a milestone.'}</p>` : `<p class="note">Next reward at floor ${nm}: ${msGold(nm)} gold${nm > t.ms ? ` and ${msShards(nm)} shards` : ''}</p>`}
-<p>Health ${Math.round((result.hp / result.maxHp) * 100)}%, back to ${Math.round(hpFrac * 100)}% after a short rest. Special charges carry over.</p>
-<button class="btn" id="tnext">Climb to floor ${nx}</button><button class="btn alt" id="tleave">Leave the tower</button>`);
-  $('tnext').onclick = go;
-  $('tleave').onclick = () => {
-    hideOv();
-    show('tower');
-  };
-}
-function defeat(result) {
-  if (result.mode === 'tower') {
-    const n = result.floor,
-      t = save.tower,
-      cp = towerCheckpoint(t.best);
-    card(`<h2>Climb over</h2><p>Your team fell on floor ${n}.</p><p>Best floor: <b>${t.best}</b></p><p class="note">Level up and evolve your heroes, then climb again.${cp > 1 ? ` You can restart from the floor ${cp} checkpoint.` : ''}</p>
-<button class="btn" id="again">Back to the tower</button><button class="btn alt" id="heroes">Go to heroes</button>`);
-    $('again').onclick = () => {
-      hideOv();
-      show('tower');
-    };
-    $('heroes').onclick = () => {
-      hideOv();
-      show('heroes');
-    };
-    return;
-  }
-  const i = result.stage;
+function stageDefeat(result) {
   card(`<h2>Defeated</h2><p>Your team fell on wave ${result.wavesCleared + 1} of ${result.waveCount}.</p><p>Level up your heroes with gold from earlier stages, or try a different team.</p>
 <button class="btn" id="again">Try again</button><button class="btn alt" id="heroes">Go to heroes</button>`);
   $('again').onclick = () => {
     show('map');
-    preCard({ mode: 'stage', stage: i });
+    preCard({ mode: 'stage', stage: result.stage });
   };
-  $('heroes').onclick = () => {
-    hideOv();
-    show('heroes');
+  $('heroes').onclick = () => leaveTo('heroes');
+}
+function towerDefeat(result) {
+  const checkpoint = towerCheckpoint(save.tower.best);
+  card(`<h2>Climb over</h2><p>Your team fell on floor ${result.floor}.</p><p>Best floor: <b>${save.tower.best}</b></p><p class="note">Level up and evolve your heroes, then climb again.${checkpoint > 1 ? ` You can restart from the floor ${checkpoint} checkpoint.` : ''}</p>
+<button class="btn" id="again">Back to the tower</button><button class="btn alt" id="heroes">Go to heroes</button>`);
+  $('again').onclick = () => leaveTo('tower');
+  $('heroes').onclick = () => leaveTo('heroes');
+}
+
+/* ---------- climbing the tower, floor after floor ---------- */
+let climbTimer = 0,
+  climbOn = null;
+function milestoneRewardHTML(paid) {
+  return paid.isMilestone ? `${rewardRowHTML(paid.gold, paid.shards)}${chestHTML(paid.chest)}` : '';
+}
+/* Auto-climb: a panel over the board counts down to the next floor. */
+function showClimbCountdown(climb, paid) {
+  const panel = $('clr');
+  panel.innerHTML = `<h3>Floor ${climb.floor} cleared</h3>${paid.isRecord ? '<p style="color:var(--gold);font-weight:800">New best floor!</p>' : ''}${milestoneRewardHTML(paid)}<p>Health ${climb.healthPct}% → ${climb.restedPct}%</p><div class="cbar"><b style="animation-duration:${TUNING.towerAutoClimbSeconds}s"></b></div><button class="btn" id="cnow" type="button">Climb now ›</button><p class="note">Floor ${climb.floor + 1} starts in ${TUNING.towerAutoClimbSeconds} seconds. Tap Pause to stop.</p>`;
+  $('combo').classList.remove('on');
+  panel.hidden = false;
+  climbOn = climb.on;
+  $('cnow').onclick = climb.on;
+  climbTimer = setTimeout(climb.on, TUNING.towerAutoClimbSeconds * 1000);
+}
+function nextMilestoneNoteHTML(floorAhead) {
+  const every = TUNING.towerMilestoneFloors,
+    milestone = Math.ceil(floorAhead / every) * every,
+    shards = milestone > save.tower.ms ? ` and ${msShards(milestone)} shards` : '';
+  return `<p class="note">Next reward at floor ${milestone}: ${msGold(milestone)} gold${shards}</p>`;
+}
+function showClimbCard(climb, paid) {
+  const record = paid.isRecord
+      ? '<p><b style="color:var(--gold)">New best floor!</b></p>'
+      : `<p>Best floor: ${save.tower.best}</p>`,
+    rewards = paid.isMilestone
+      ? `${milestoneRewardHTML(paid)}<p class="note">Milestone reward for floor ${climb.floor}.${paid.shards ? '' : ' Shards are paid the first time you reach a milestone.'}</p>`
+      : nextMilestoneNoteHTML(climb.floor + 1);
+  card(`<h2>Floor ${climb.floor} cleared</h2>${record}
+${rewards}
+<p>Health ${climb.healthPct}%, back to ${climb.restedPct}% after a short rest. Special charges carry over.</p>
+<button class="btn" id="tnext">Climb to floor ${climb.floor + 1}</button><button class="btn alt" id="tleave">Leave the tower</button>`);
+  $('tnext').onclick = climb.on;
+  $('tleave').onclick = () => leaveTo('tower');
+}
+function towerWin(result) {
+  const paid = towerReward(save, result.floor, Math.random),
+    healthFraction = result.hp / result.maxHp,
+    restedFraction = Math.min(1, healthFraction + TUNING.towerRestHealthFraction),
+    carry = { board: result.board, pw: result.powerGems, fever: result.fever },
+    climb = {
+      floor: result.floor,
+      healthPct: Math.round(healthFraction * 100),
+      restedPct: Math.round(restedFraction * 100),
+      on() {
+        clearTimeout(climbTimer);
+        climbTimer = 0;
+        climbOn = null;
+        $('clr').hidden = true;
+        hideOv();
+        startBattle(towerCfg(result.floor + 1, restedFraction, result.charges, carry));
+      },
+    };
+  persist();
+  if (save.tower.auto) showClimbCountdown(climb, paid);
+  else showClimbCard(climb, paid);
+}
+function battleOver(result) {
+  if (!result.isWon) return result.mode === 'tower' ? towerDefeat(result) : stageDefeat(result);
+  return result.mode === 'tower' ? towerWin(result) : victory(result);
+}
+
+/* ---------- pausing and leaving a battle ---------- */
+const KEPT_NOTE = '<p class="note">Your best floor and milestone rewards are kept.</p>';
+function pauseBetweenFloors() {
+  const climbOnNow = climbOn;
+  clearTimeout(climbTimer);
+  climbTimer = 0;
+  card(
+    `<h2>Paused</h2><p>Floor ${S.floor} cleared.</p><button class="btn" id="stay">Climb to floor ${S.floor + 1}</button><button class="btn alt" id="leave">Leave the tower</button>${KEPT_NOTE}`,
+  );
+  $('stay').onclick = climbOnNow;
+  $('leave').onclick = () => {
+    climbOn = null;
+    $('clr').hidden = true;
+    leaveTo('tower');
   };
 }
+function pauseFloor() {
+  card(
+    `<h2>Paused</h2><p>Floor ${S.floor} · Health ${Math.round((S.hp / S.maxHp) * 100)}%</p><button class="btn" id="stay">Resume</button><button class="btn alt" id="leave">Leave the tower</button>${KEPT_NOTE}`,
+  );
+  $('stay').onclick = closeAndResume;
+  $('leave').onclick = () => {
+    abandonBattle();
+    leaveTo('tower');
+  };
+}
+function askRetreat() {
+  card(
+    `<h2>Retreat?</h2><p>You'll leave this battle and earn no rewards.</p><button class="btn" id="stay">Keep fighting</button><button class="btn alt" id="leave">Retreat</button>`,
+  );
+  $('stay').onclick = closeAndResume;
+  $('leave').onclick = () => {
+    abandonBattle();
+    leaveTo('map');
+  };
+}
+function onRetreatClick() {
+  if (!S) return;
+  const isTower = S.mode === 'tower';
+  if (isTower && climbOn) return pauseBetweenFloors();
+  if (S.phase !== 'player') return;
+  pauseTurnTimer();
+  if (isTower) pauseFloor();
+  else askRetreat();
+}
+function onElementsClick() {
+  if (!S) return;
+  pauseTurnTimer();
+  card(`<h2>Elements</h2>${elemChart()}<button class="btn" id="ok">Back to battle</button>`);
+  $('ok').onclick = closeAndResume;
+}
+
+/* ---------- the intro ---------- */
 function intro() {
-  const ids = HEROES.map((_, i) => i).filter((i) => own(save, i));
+  const heroLine = (i) =>
+    rosterLineHTML(i, `<b>${HEROES[i].n}</b>, ${NAME[HEROES[i].e]}. ${HEROES[i].sp}: ${spDesc(i, save.heroes[i].ev)}`);
   card(`<h2>Emberfall</h2><p>The Ashen Wyrm has woken. Climb the Ashen Vale with your heroes.</p>
 <ul><li>Swipe a gem onto any neighbor, diagonals included, to make a line of 3 or more.</li><li>Each color powers the heroes of that color. Chains and combos hit harder.</li><li>Light gems also heal your team.</li><li>Tap an enemy to target it. Tap a glowing hero to use their special.</li><li>You have ${TUNING.turnSeconds} seconds per move.</li><li>Some enemies freeze gems: frozen gems can't move, but still shatter in a match. Rooted gems break free when you match next to them.</li><li>Big combos pay off: ×${TIER.surge} Surge charges every special, ×${TIER.bonus} gives a bonus move, ×${TIER.shock} sends a Shockwave.</li><li>Match ${TUNING.lineGemRunLength} for a line gem, ${TUNING.prismRunLength} for a prism. Combos also fill the Fever meter: ×${TUNING.feverDamageMultiplier} damage for ${TUNING.feverMoves} moves.</li><li>Pick ${TEAM_SIZE} heroes before each battle. Recruit more with shards.</li><li>Win gold and shards, then level up and evolve your heroes.</li></ul>
-<div class="roster">${ids.map((i) => `<div>${heroPortrait(i, save.heroes[i].ev)}<span><b>${HEROES[i].n}</b>, ${NAME[HEROES[i].e]}. ${HEROES[i].sp}: ${spDesc(i, save.heroes[i].ev)}</span></div>`).join('')}</div>
+<div class="roster">${ownedHeroes(save).map(heroLine).join('')}</div>
 ${elemChart()}
 <button class="btn" id="go">${save.seen ? 'Got it' : 'Start adventure'}</button>`);
   $('go').onclick = () => {
     hideOv();
-    if (!save.seen) {
-      save.seen = 1;
-      persist();
-    }
+    if (save.seen) return;
+    save.seen = 1;
+    persist();
   };
 }
+
 function initScreens() {
-  $('card').addEventListener('click', (e) => {
-    const b = e.target.closest('.ph');
-    if (b) {
-      const i = +b.dataset.h,
-        k = pickT.indexOf(i);
-      if (k >= 0) pickT.splice(k, 1);
-      else if (pickT.length < TEAM_SIZE) pickT.push(i);
-      updPick();
-      return;
-    }
-    if (e.target.closest('#psug') && pickCfg) {
-      pickT = suggest(save, cfgFoes(pickCfg));
-      updPick();
-    }
-  });
-  mainEl.addEventListener('click', (e) => {
-    const n = e.target.closest('.node');
-    if (n) {
-      const i = +n.dataset.i;
-      if (unlocked(save, i)) preCard({ mode: 'stage', stage: i });
-      return;
-    }
-    const ct = e.target.closest('[data-ch]');
-    if (ct) {
-      if (!ct.disabled) {
-        save.ch = +ct.dataset.ch;
-        renderMap(false);
-      }
-      return;
-    }
-    if (e.target.closest('[data-auto]')) {
-      save.tower.auto = save.tower.auto ? 0 : 1;
-      persist();
-      renderTower();
-      return;
-    }
-    const tf = e.target.closest('[data-f]');
-    if (tf) {
-      preCard({ mode: 'tower', floor: +tf.dataset.f });
-      return;
-    }
-    if (e.target.closest('#help')) {
-      intro();
-      return;
-    }
-    if (e.target.closest('#upall')) {
-      const p = planAll(save);
-      if (!p.n) return;
-      save.gold -= p.spent;
-      p.lv.forEach((l, i) => (save.heroes[i].lv = l));
-      persist();
-      show('heroes');
-      card(
-        `<h2>Team upgraded</h2><div class="roster">${HEROES.map((h, i) => (p.gains[i] ? `<div>${heroPortrait(i, save.heroes[i].ev)}<span><b>${h.n}</b> +${p.gains[i]} level${p.gains[i] > 1 ? 's' : ''} · now level ${save.heroes[i].lv}</span></div>` : '')).join('')}</div><p>Spent ${p.spent} gold. ${save.gold} gold left.</p><button class="btn" id="ok">Nice</button>`,
-      );
-      $('ok').onclick = hideOv;
-      return;
-    }
-    const rc = e.target.closest('[data-rec]');
-    if (rc && !rc.disabled) {
-      const i = +rc.dataset.rec,
-        h = HEROES[i];
-      if (!own(save, i) && save.shards >= h.cost) {
-        save.shards -= h.cost;
-        save.heroes[i].own = 1;
-        persist();
-        show('heroes');
-        card(
-          `<h2>${h.n} joins you</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i, 0)}</div></div><p>${h.t} · <span style="color:${COL[h.e]}">${NAME[h.e]}</span></p><p>${h.sp}: ${spDesc(i, 0)}.</p><p class="note">Pick ${h.n} in your team before your next battle.</p><button class="btn" id="ok">Great</button>`,
-        );
-        $('ok').onclick = hideOv;
-      }
-      return;
-    }
-    const mx = e.target.closest('[data-max]');
-    if (mx && !mx.disabled) {
-      const i = +mx.dataset.max,
-        pm = planOne(save, i);
-      if (own(save, i) && pm.n) {
-        save.gold -= pm.c;
-        save.heroes[i].lv = pm.lv;
-        persist();
-        show('heroes');
-      }
-      return;
-    }
-    const up = e.target.closest('[data-up]');
-    if (up && !up.disabled) {
-      const i = +up.dataset.up,
-        sv = save.heroes[i],
-        c = upCost(sv.lv);
-      if (save.gold >= c && sv.lv < maxLv(save, i)) {
-        save.gold -= c;
-        sv.lv++;
-        persist();
-        show('heroes');
-      }
-      return;
-    }
-    const ev = e.target.closest('[data-evo]');
-    if (ev && !ev.disabled) {
-      const i = +ev.dataset.evo,
-        sv = save.heroes[i];
-      if (sv.lv >= TUNING.levelCap && !sv.ev && save.gold >= TUNING.evolveGold && save.shards >= TUNING.evolveShards) {
-        save.gold -= TUNING.evolveGold;
-        save.shards -= TUNING.evolveShards;
-        sv.ev = 1;
-        persist();
-        show('heroes');
-        card(
-          `<h2>${HEROES[i].n}</h2><div class="preview"><div style="width:130px;height:130px">${heroPortrait(i, 1)}</div></div><p>Ultimate form unlocked. ${HEROES[i].sp} now: ${spDesc(i, 1)}.</p><button class="btn" id="ok">Great</button>`,
-        );
-        $('ok').onclick = hideOv;
-      }
-    }
-  });
+  $('card').addEventListener('click', onCardClick);
+  mainEl.addEventListener('click', onMainClick);
   $('nav').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b) show(b.dataset.s);
+    const button = e.target.closest('button');
+    if (button) show(button.dataset.s);
   });
-  $('goldv').addEventListener('click', () => curHint('gold'));
-  $('shardv').addEventListener('click', () => curHint('shards'));
-  $('elh').addEventListener('click', () => {
-    if (!S) return;
-    pauseTurnTimer();
-    card(`<h2>Elements</h2>${elemChart()}<button class="btn" id="ok">Back to battle</button>`);
-    $('ok').onclick = closeAndResume;
-  });
-  $('retreat').addEventListener('click', () => {
-    if (!S) return;
-    const tw = S.mode === 'tower';
-    if (tw && climbGo) {
-      clearTimeout(climbT);
-      climbT = 0;
-      const go = climbGo,
-        nx = S.floor + 1;
-      card(
-        `<h2>Paused</h2><p>Floor ${S.floor} cleared.</p><button class="btn" id="stay">Climb to floor ${nx}</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`,
-      );
-      $('stay').onclick = go;
-      $('leave').onclick = () => {
-        climbGo = null;
-        $('clr').hidden = true;
-        hideOv();
-        show('tower');
-      };
-      return;
-    }
-    if (S.phase !== 'player') return;
-    pauseTurnTimer();
-    if (tw) {
-      card(
-        `<h2>Paused</h2><p>Floor ${S.floor} · Health ${Math.round((S.hp / S.maxHp) * 100)}%</p><button class="btn" id="stay">Resume</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`,
-      );
-      $('stay').onclick = closeAndResume;
-      $('leave').onclick = () => {
-        abandonBattle();
-        hideOv();
-        show('tower');
-      };
-      return;
-    }
-    card(
-      `<h2>Retreat?</h2><p>You'll leave this battle and earn no rewards.</p><button class="btn" id="stay">Keep fighting</button><button class="btn alt" id="leave">Retreat</button>`,
-    );
-    $('stay').onclick = closeAndResume;
-    $('leave').onclick = () => {
-      abandonBattle();
-      hideOv();
-      show('map');
-    };
-  });
+  $('goldv').addEventListener('click', explainGold);
+  $('shardv').addEventListener('click', explainShards);
+  $('elh').addEventListener('click', onElementsClick);
+  $('retreat').addEventListener('click', onRetreatClick);
 }
 export { battleOver, initScreens, intro, preCard, show, startTower };

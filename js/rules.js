@@ -471,7 +471,6 @@ function towerReward(save, floor, random) {
 export {
   adv,
   avgAdv,
-  avgHurt,
   beatBy,
   brokenRoots,
   canEvolve,
