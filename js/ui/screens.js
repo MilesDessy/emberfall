@@ -81,7 +81,7 @@ const names = (list) =>
   list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
 const classes = (base, flags) => [base, ...Object.keys(flags).filter((name) => flags[name])].join(' ');
 const starsHTML = (stars) => [0, 1, 2].map((slot) => star(slot < stars)).join('');
-const elementTag = (e) => `<span style="color:${COL[e]}">${NAME[e]}</span>`;
+const elementTag = (e) => `<span class="el"><i style="background:${COL[e]}"></i>${NAME[e]}</span>`;
 const roleTag = (i) => `<span class="role" style="color:${RCOL[role(i)]}">${role(i)}</span>`;
 const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].trait ? ', ' + FOES[k].trait : ''})`;
 /* The foes of a battle, lined up in front of the place it is fought in. */
@@ -405,8 +405,8 @@ function levelUpAllHTML() {
 function unrecruitedHeroHTML(i, isRecommended) {
   const hero = HEROES[i],
     missing = hero.cost - save.shards,
-    tag = isRecommended ? '<span class="recb">RECOMMENDED</span>' : '<span class="lk">NOT RECRUITED</span>';
-  return `<div class="hc panel lockd${isRecommended ? ' rec' : ''}">${heroPortrait(i, 0)}<div><h3>${hero.n}${tag}</h3><div class="sub">${hero.t} · ${elementTag(hero.e)} · ${roleTag(i)}</div><div class="stats"><span>Attack ${hero.atk}</span><span>Health ${hero.hp}</span></div><div class="spd"><b>${hero.sp}:</b> ${spDesc(i, 0)}</div><button class="btn" data-rec="${i}"${missing > 0 ? ' disabled' : ''}>Recruit · ${SHARD}${hero.cost}</button>${missing > 0 ? `<div class="need">Need ${missing} more shards</div>` : ''}</div></div>`;
+    tag = isRecommended ? '<span class="tag">RECOMMENDED</span>' : '<span class="tag iron">NOT RECRUITED</span>';
+  return `<div class="hc panel lockd${isRecommended ? ' rec' : ''}">${CORNERS}${heroPortrait(i, 0)}<div><h3>${hero.n}${tag}</h3><div class="sub">${hero.t} · ${elementTag(hero.e)} · ${roleTag(i)}</div><div class="stats"><span class="well">Attack ${hero.atk}</span><span class="well">Health ${hero.hp}</span></div><div class="spd"><b>${hero.sp}:</b> ${spDesc(i, 0)}</div><button class="btn" data-rec="${i}"${missing > 0 ? ' disabled' : ''}>Recruit · ${SHARD}${hero.cost}</button>${missing > 0 ? `<div class="need">Need ${missing} more shards</div>` : ''}</div></div>`;
 }
 function levelUpHTML(i) {
   const cost = upCost(save.heroes[i].lv),
@@ -437,7 +437,7 @@ function ownedHeroHTML(i) {
   const hero = HEROES[i],
     { lv, ev } = save.heroes[i],
     ultimate = ev ? '' : ` (Ultimate: ${spDesc(i, 1).replace(/^./, (first) => first.toLowerCase())})`;
-  return `<div class="hc panel${ev ? ' ev' : ''}">${heroPortrait(i, ev)}<div><h3>${hero.n}${ev ? '<span class="badge">ULTIMATE</span>' : ''}</h3><div class="sub">${hero.t} · ${elementTag(hero.e)} · ${roleTag(i)} · Level ${lv} of ${maxLv(save, i)}${save.team.includes(i) ? ' · In team' : ''}</div><div class="stats"><span>Attack ${heroAtk(save, i)}</span><span>Health ${heroHp(save, i)}</span></div><div class="spd"><b>${hero.sp}:</b> ${spDesc(i, ev)}${ultimate}</div>${heroActionsHTML(i)}</div></div>`;
+  return `<div class="hc panel${ev ? ' ev' : ''}">${CORNERS}${heroPortrait(i, ev)}<div><h3>${hero.n}${ev ? '<span class="tag">ULTIMATE</span>' : ''}</h3><div class="sub">${hero.t} · ${elementTag(hero.e)} · ${roleTag(i)} · Level ${lv} of ${maxLv(save, i)}${save.team.includes(i) ? ' · In team' : ''}</div><div class="stats"><span class="well">Attack ${heroAtk(save, i)}</span><span class="well">Health ${heroHp(save, i)}</span></div><div class="spd"><b>${hero.sp}:</b> ${spDesc(i, ev)}${ultimate}</div>${heroActionsHTML(i)}</div></div>`;
 }
 function renderHeroes() {
   const advice = recruitAdvice(save),
@@ -450,7 +450,7 @@ function renderHeroes() {
 const MILESTONES_SHOWN = 6;
 function milestoneHTML(floor) {
   const isPaid = floor <= save.tower.ms;
-  return `<div class="${isPaid ? 'got' : ''}"><b>Floor ${floor}</b><span>${COIN}${msGold(floor)}${isPaid ? ' · shards claimed' : ` ${SHARD}${msShards(floor)}`}</span></div>`;
+  return `<div class="well${isPaid ? ' got' : ''}"><b>Floor ${floor}</b><span>${COIN}${msGold(floor)}${isPaid ? ' · shards claimed' : ` ${SHARD}${msShards(floor)}`}</span></div>`;
 }
 /* The milestone just behind the last one paid, and those ahead. */
 function milestonesShown() {
@@ -463,13 +463,13 @@ function towerBannerHTML() {
   return `<div class="tart"><img src="${stageURL(towerCfg(1).bg)}" alt=""></div>`;
 }
 function lockedTowerHTML() {
-  return `<div class="hhead"><h2>Endless Tower</h2>Floors that never end, each one stronger than the last.</div><div class="tw panel">${towerBannerHTML()}<h3>Locked</h3><p>Defeat the Ashen Wyrm at the end of Chapter 1 to open the tower.</p></div>`;
+  return `<div class="hhead"><h2>Endless Tower</h2>Floors that never end, each one stronger than the last.</div><div class="tw panel">${CORNERS}${towerBannerHTML()}<h3>Locked</h3><p>Defeat the Ashen Wyrm at the end of Chapter 1 to open the tower.</p></div>`;
 }
 function autoClimbToggleHTML(isOn) {
   const explanation = isOn
     ? `The next floor starts ${TUNING.towerAutoClimbSeconds} seconds after each win`
     : 'Stop after each floor and choose to climb or leave';
-  return `<button class="tgl" data-auto type="button" aria-pressed="${isOn ? 'true' : 'false'}"><span><b>Auto-climb</b><br><small>${explanation}</small></span><i>${isOn ? 'On' : 'Off'}</i></button>`;
+  return `<button class="tgl" data-auto type="button" aria-pressed="${isOn ? 'true' : 'false'}"><span><b>Auto-climb</b><br><small>${explanation}</small></span><i class="tag${isOn ? '' : ' iron'}">${isOn ? 'On' : 'Off'}</i></button>`;
 }
 function openTowerHTML() {
   const tower = save.tower,
@@ -480,10 +480,10 @@ function openTowerHTML() {
         ? `<button class="btn alt" data-f="${checkpoint}">Start at checkpoint · floor ${checkpoint}</button>`
         : '';
   return `<div class="hhead"><h2>Endless Tower</h2>Each floor is one fight, and every floor is stronger than the last. Health and special charges carry over, with a short rest between floors. Every ${TUNING.towerMilestoneFloors}th floor has a boss and pays a reward.</div>
-<div class="tw panel">${towerBannerHTML()}<p>Best floor</p><div class="tbig">${tower.best}</div><p>${climbs} climb${climbs === 1 ? '' : 's'} so far</p>
+<div class="tw panel">${CORNERS}${towerBannerHTML()}<p>Best floor</p><div class="tbig">${tower.best}</div><p>${climbs} climb${climbs === 1 ? '' : 's'} so far</p>
 <button class="btn" data-f="1">Start at floor 1</button>${checkpointButton}
 ${autoClimbToggleHTML(tower.auto)}</div>
-<div class="tw panel"><h3>Milestones</h3><p>Every ${TUNING.towerMilestoneFloors} floors: gold each time you reach it, plus shards the first time.</p><div class="mls">${milestonesShown().map(milestoneHTML).join('')}</div></div>`;
+<div class="tw panel">${CORNERS}<h3>Milestones</h3><p>Every ${TUNING.towerMilestoneFloors} floors: gold each time you reach it, plus shards the first time.</p><div class="mls">${milestonesShown().map(milestoneHTML).join('')}</div></div>`;
 }
 function renderTower() {
   fillMain('tower', towerOpen(save) ? openTowerHTML() : lockedTowerHTML());
