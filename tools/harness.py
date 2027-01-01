@@ -189,9 +189,13 @@ class SiteCopy:
     base_url: str
     faults: _Faults
 
-    def pictures_asked_for(self) -> int:
-        """How many requests for a picture the server has had so far."""
-        return sum(file.startswith("art/") for file in self.faults.asked_files)
+    def pictures_asked_for(self) -> set[str]:
+        """The pictures the server has been asked for so far, each named once.
+
+        Not a count of requests: a first visit asks for the pictures of its first screen a second
+        time, through the worker, whenever the worker takes control of the page.
+        """
+        return {file for file in self.faults.asked_files if file.startswith("art/")}
 
     def refuse(self, file: str) -> None:
         """Drop the connection on every later request for `file`, as a failing network does."""

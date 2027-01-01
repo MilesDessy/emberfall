@@ -2,7 +2,7 @@
 note that tells a player whose page is still open that a new version is out."""
 import pytest
 
-from tools.harness import FAST_SPEED, COMPARE_WITH_SERVER, RUNS_AS_INSTALLED_APP, played
+from tools.harness import COMPARE_WITH_SERVER, RUNS_AS_INSTALLED_APP, played
 
 
 # Every picture in the battle has arrived and decoded.
@@ -37,9 +37,10 @@ INSTALLED_AND_OUT_OF_SIGHT = (
     f"{RUNS_AS_INSTALLED_APP}; Object.defineProperty(document, 'hidden', {{configurable: true, get: () => true}})"
 )
 COMPARED_AT_LOAD = "import('./js/ui/app-shell.js').then(shell => shell.comparedAtLoad)"
-PLAYER_SPEED = 1
 LONG_ENOUGH_FOR_MANY_PICTURES_MS = 300
-LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS = 700
+# The background of the last chapter: only the fetching ahead asks for it on a first visit, after
+# the heroes and the foes and before the maps and the effects.
+A_PICTURE_A_NEW_PLAYER_IS_NOT_SHOWN = "art/backgrounds/thornwild.webp"
 LAST_STAGE = "G.stageCfg(G.STAGES.length - 1)"
 A_FOE_OF_THE_LAST_STAGE = f"import('./js/art.js').then(art => art.foeURL({LAST_STAGE}.waves.flat()[0]))"
 
@@ -430,34 +431,37 @@ def test_the_installed_game_fetches_no_picture_ahead_while_its_page_is_out_of_si
     game = new_game(
         site_url=site_copy.base_url, service_workers="allow", before_load_js=INSTALLED_AND_OUT_OF_SIGHT
     )
+    # The page has loaded by then, so every picture of its own first screen has been asked for.
     game.js(COMPARED_AT_LOAD)
-    asked_while_loading = site_copy.pictures_asked_for()
+    shown = site_copy.pictures_asked_for()
 
     # Nothing to wait for: what is looked for is the absence of a request. Unpaused, twenty would have gone by.
     game.page.wait_for_timeout(LONG_ENOUGH_FOR_MANY_PICTURES_MS)
-    assert site_copy.pictures_asked_for() == asked_while_loading
+    assert site_copy.pictures_asked_for() == shown
 
     game.return_to_tab()
     game.wait_until_kept_offline()
-    assert site_copy.pictures_asked_for() > asked_while_loading
+    assert site_copy.pictures_asked_for() > shown
 
 
 def test_the_installed_game_fetches_no_picture_ahead_during_a_battle(new_game, site_copy):
+    # The fetching ahead is stopped at one picture, so that the battle starts while there are more to fetch.
+    site_copy.hold(A_PICTURE_A_NEW_PLAYER_IS_NOT_SHOWN)
     game = new_game(site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP)
-    # At the pace a player gets, so that the battle starts before the pictures have all been fetched.
-    game.set_speed(PLAYER_SPEED)
+    site_copy.wait_until_holding()
     game.page.click("#go")
     game.start_battle("G.stageCfg(0)")
-    asked_before_the_battle = site_copy.pictures_asked_for()
+    site_copy.release()
+    game.wait_for(BATTLE_PICTURES_ARE_DRAWN)
+    shown_or_fetched_before_the_battle = site_copy.pictures_asked_for()
 
-    # Nothing to wait for here either. Unpaused, at this pace, three more would have been fetched.
-    game.page.wait_for_timeout(LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS)
-    assert site_copy.pictures_asked_for() == asked_before_the_battle
+    # Nothing to wait for here either. Unpaused, twenty more would have been fetched.
+    game.page.wait_for_timeout(LONG_ENOUGH_FOR_MANY_PICTURES_MS)
+    assert site_copy.pictures_asked_for() == shown_or_fetched_before_the_battle
 
-    game.set_speed(FAST_SPEED)
     _retreat_to_the_map(game)
     game.wait_until_kept_offline()
-    assert site_copy.pictures_asked_for() > asked_before_the_battle
+    assert site_copy.pictures_asked_for() > shown_or_fetched_before_the_battle
 
 
 def test_a_game_in_a_browser_tab_keeps_only_the_pictures_it_has_shown(new_game, site_copy):
