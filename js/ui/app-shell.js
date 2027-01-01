@@ -1,20 +1,23 @@
 import { installOffer, isIosSafari } from '../install-offer.js';
 import { $ } from './dom.js';
 
-/* What makes the page an app: the service worker that lets it open offline, and the offer to install it.
-   Everything it says goes into one note on the home screens: a line of text with up to two buttons. The
-   note sits inside #home, which a battle hides, so nothing said here can interrupt a fight. */
+/* What makes the page an app: the service worker that lets it open offline, the word that a new version is
+   out, and the offer to install it. Everything it says goes into one note on the home screens: a line of
+   text with up to two buttons. The note sits inside #home, which a battle hides, so nothing said here can
+   interrupt a fight. */
 
 /* Kept under its own key, not in the save: it says something about this browser, not about the player's
    progress, and the save's format is a contract that a new field would change. */
 const OFFER_ANSWERED_KEY = 'emberfall-install-offer-answered';
 const NOTES = {
+  reload: { text: 'A new version of Emberfall is ready.', buttons: { reload: 'Reload' } },
   prompt: { text: 'Play Emberfall as an app, offline too.', buttons: { install: 'Install', dismiss: 'Not now' } },
   iosHint: { text: 'To install Emberfall: tap Share, then Add to Home Screen.', buttons: { dismiss: 'Got it' } },
 };
 const noteEl = $('appnote');
 let heldInstallPrompt = null;
 let isOfferAnswered = false;
+let isNewVersionReady = false;
 
 function readOfferAnswered() {
   try {
@@ -33,7 +36,7 @@ const installFacts = () => ({
 
 const buttonHTML = ([tap, label]) => `<button type="button" class="appnote-btn" data-note="${tap}">${label}</button>`;
 function drawNote() {
-  const note = NOTES[installOffer(installFacts())];
+  const note = NOTES[isNewVersionReady ? 'reload' : installOffer(installFacts())];
   noteEl.hidden = !note;
   noteEl.innerHTML = note
     ? `<span class="appnote-text">${note.text}</span>${Object.entries(note.buttons).map(buttonHTML).join('')}`
@@ -63,7 +66,8 @@ function onInstallPromptReady(event) {
   heldInstallPrompt = event;
   drawNote();
 }
-const TAPS = { install: openInstallDialog, dismiss: answerOffer };
+/* The page never reloads by itself: the player may be reading a card or about to start a battle. */
+const TAPS = { reload: () => location.reload(), install: openInstallDialog, dismiss: answerOffer };
 
 /* ---------- the service worker (sw.js): the game with no network ---------- */
 /* The worker keeps a copy of each file a page asks for, but the first visit loaded its files before there
@@ -79,12 +83,26 @@ function keepFilesLoadedBeforeWorker() {
       // Unreachable just now: this file is not held for offline play until a page asks for it again.
     });
 }
+/* A page left open keeps the code it loaded, and only the worker can compare that with the server's. It is
+   asked each time the player comes back to the page, in a battle too: the answer is drawn in the note, which
+   a battle hides, so it is there when the player is back on a home screen. A page the worker does not
+   control (just after a forced reload) has nobody to ask. */
+function askWorkerForNewerCode() {
+  if (!document.hidden) navigator.serviceWorker.controller?.postMessage('is-code-newer');
+}
+function onWorkerAnswer(answer) {
+  if (!answer.data.isCodeNewer) return;
+  isNewVersionReady = true;
+  drawNote();
+}
 function startWorker() {
   const workers = navigator.serviceWorker;
   /* No worker in this browser or this window (an old browser, a private window, a page not served over
      https): the game plays as it always did, with a network. */
   if (!workers) return;
   if (!workers.controller) workers.addEventListener('controllerchange', keepFilesLoadedBeforeWorker, { once: true });
+  workers.addEventListener('message', onWorkerAnswer);
+  document.addEventListener('visibilitychange', askWorkerForNewerCode);
   /* After the page has loaded, so that the worker's start does not compete with the first screen and every
      file of that screen is there to be kept. */
   addEventListener('load', () =>
