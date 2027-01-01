@@ -11,7 +11,7 @@ import { $ } from './dom.js';
 const OFFER_ANSWERED_KEY = 'emberfall-install-offer-answered';
 const NOTES = {
   reload: { text: 'A new version of Emberfall is ready.', buttons: { reload: 'Reload' } },
-  prompt: { text: 'Play Emberfall as an app, offline too.', buttons: { install: 'Install', dismiss: 'Not now' } },
+  prompt: { text: 'Play Emberfall as an app, offline too.', buttons: { install: 'Install', dismiss: 'No thanks' } },
   iosHint: { text: 'To install Emberfall: tap Share, then Add to Home Screen.', buttons: { dismiss: 'Got it' } },
 };
 /* Made here and not written in index.html: for ten minutes after a deploy a browser can hold the old page
