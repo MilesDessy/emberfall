@@ -41,7 +41,6 @@ window.G = {
 };
 initScreens();
 initBattleView();
-initAppShell();
 setUpBattles({
   /* The battle's first and last events belong to the screens: one brings the battle screen up before the
      view draws on it, the other hands the result to the card that pays it out. */
@@ -62,3 +61,5 @@ setUpBattles({
   random: () => Math.random(),
 });
 start();
+/* Last, so that whatever goes wrong in what makes the page an app, the game has started. */
+initAppShell();

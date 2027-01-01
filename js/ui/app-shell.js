@@ -14,7 +14,9 @@ const NOTES = {
   prompt: { text: 'Play Emberfall as an app, offline too.', buttons: { install: 'Install', dismiss: 'Not now' } },
   iosHint: { text: 'To install Emberfall: tap Share, then Add to Home Screen.', buttons: { dismiss: 'Got it' } },
 };
-const noteEl = $('appnote');
+/* Made here and not written in index.html: for ten minutes after a deploy a browser can hold the old page
+   beside the new scripts, and a script must not count on an element only the new page has. */
+const noteEl = Object.assign(document.createElement('div'), { id: 'appnote', className: 'appnote', hidden: true });
 let heldInstallPrompt = null;
 let isOfferAnswered = false;
 let isNewVersionReady = false;
@@ -113,6 +115,8 @@ function startWorker() {
 }
 
 function initAppShell() {
+  noteEl.setAttribute('role', 'status');
+  $('main').before(noteEl);
   startWorker();
   isOfferAnswered = readOfferAnswered();
   noteEl.addEventListener('click', (event) => TAPS[event.target.dataset.note]?.());
