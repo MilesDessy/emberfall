@@ -2,6 +2,16 @@
 from tools.harness import played
 
 
+# Shorter than the intro card, which lists every rule of the game.
+SHORT_PHONE = {"width": 412, "height": 640}
+
+VERTICAL_EDGES = """id => {
+    const box = document.getElementById(id).getBoundingClientRect();
+    return {top: box.top, bottom: box.bottom};
+}"""
+SCROLL_OVERLAY_TO_END = "() => { const overlay = document.getElementById('ov'); overlay.scrollTop = overlay.scrollHeight; }"
+
+
 def _dismiss_intro(game):
     game.page.click("#go")
 
@@ -24,6 +34,20 @@ def test_fresh_profile_opens_on_the_intro(new_game):
     _dismiss_intro(game)
 
     assert game.page.is_hidden("#ov")
+
+
+def test_intro_taller_than_the_screen_scrolls_from_its_top_to_its_button(new_game):
+    game = new_game(viewport=SHORT_PHONE)
+    screen_height = SHORT_PHONE["height"]
+    card = game.js(VERTICAL_EDGES, "card")
+    assert card["bottom"] - card["top"] > screen_height
+
+    assert game.js("document.getElementById('ov').scrollTop") == 0
+    assert 0 <= card["top"] < screen_height
+
+    game.js(SCROLL_OVERLAY_TO_END)
+    button = game.js(VERTICAL_EDGES, "go")
+    assert 0 <= button["top"] and button["bottom"] <= screen_height
 
 
 def test_intro_is_shown_only_once(new_game):
