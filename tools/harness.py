@@ -7,7 +7,7 @@ Everything goes through the `window.G` hooks that index.html exposes.
 from __future__ import annotations
 
 import threading
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -44,6 +44,11 @@ SaveEdit = Callable[[dict], None]
 class _QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):  # noqa: A002 - signature of the base class
         """Drop the access log: it would bury the test output."""
+
+    def handle(self):
+        """A page that closes while a picture is still arriving hangs up on it; nothing went wrong."""
+        with suppress(ConnectionError):
+            super().handle()
 
 
 @contextmanager
