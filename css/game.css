@@ -83,8 +83,9 @@ h3{color:var(--gold)}
 .tag.iron{color:var(--mute);background:var(--sheen),linear-gradient(rgba(14,11,10,.5),rgba(14,11,10,.5)),url(../art/ui/iron.webp) 50% 50%/640px 640px #1c1918;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
 .well{border:1px solid var(--edge);border-radius:var(--r-plate);background:rgba(6,3,2,.5);box-shadow:var(--sunk),0 1px 0 rgba(255,225,170,.1)}
 .ico{width:20px;height:20px;flex:none;display:inline-block;margin:0 1px;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
-/* The shard is painted tall and thin in a square picture: the icon shows the middle of it. */
-.ico.shard{width:11px;height:24px;object-fit:cover;vertical-align:-7px;transform:rotate(12deg)}
+/* The shard is half as wide as its square picture: the icon shows the middle of it, so that a number sits
+   as close to the shard as it does to the coin. */
+.ico.shard{width:11px;height:22px;object-fit:cover;vertical-align:-6px}
 
 /* ---------- the home screens: top bar, the screen itself, navigation ---------- */
 #home{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
@@ -104,7 +105,7 @@ h3{color:var(--gold)}
 /* The plate is 38 px high and its tap area 44: the offsets count from inside the 1 px border. */
 .cur button::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
 .cur .ico{width:24px;height:24px}
-.cur .ico.shard{width:13px;height:28px}
+.cur .ico.shard{width:13px;height:26px}
 /* Rings and brackets are raised inside their own cards; isolating <main> keeps them under the two bands. */
 #main{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;isolation:isolate}
 #nav button{min-height:46px;font:700 15px/1 var(--serif);letter-spacing:.05em;color:var(--mute)}
@@ -178,7 +179,7 @@ h3{color:var(--gold)}
 .rw{display:flex;justify-content:center;gap:10px;font-size:20px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
 .rw span{display:flex;align-items:center;gap:7px;padding:5px 14px 5px 9px}
 .rw .ico{width:30px;height:30px}
-.rw .ico.shard{width:15px;height:34px}
+.rw .ico.shard{width:16px;height:32px}
 .chest{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 16px 4px 8px;font-weight:800;font-size:17px;text-align:left;color:var(--gold)}
 .chest .loot{width:78px;height:78px;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6));animation:chp .6s ease-out 1}
 .chest small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
