@@ -56,7 +56,6 @@ function pointAtHero(slot) {
   $('coach')?.remove();
   coach.id = 'coach';
   coach.textContent = `Tap ${hero.n} to unleash ${hero.sp}`;
-  coach.style.left = '50%';
   teamEl.appendChild(coach);
   const heroBox = teamEl.children[slot].getBoundingClientRect(),
     coachBox = coach.getBoundingClientRect();

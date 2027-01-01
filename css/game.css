@@ -339,11 +339,12 @@ h3{color:var(--gold)}
 .hero .rdy{position:absolute;top:-7px;left:50%;z-index:4;margin:0;transform:translateX(-50%);font-size:9px;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5),0 2px 6px rgba(0,0,0,.5),0 0 10px rgba(255,207,107,.6)}
 .hero.ready .rdy{opacity:1;animation:bob 1s ease-in-out 4}
 @keyframes bob{50%{transform:translate(-50%,-3px) scale(1.06)}}
-/* The first time a special is ready, a bubble under the hero says so. It hangs below the team, over the info
-   line that says the same thing: above the team it covered the foes' names and health. */
-#coach{position:absolute;top:calc(100% + 9px);z-index:4;transform:translateX(-50%);padding:6px 10px;border:1px solid var(--edge);border-radius:6px;background:linear-gradient(180deg,#fff0b0,#f0b445);color:var(--on-brass);font-weight:800;font-size:12px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.5);pointer-events:none;animation:bob2 1s ease-in-out 6}
+/* The first time a special is ready, a brass strip under the team says which hero to tap, with an arrow up
+   to that hero. It lies over the info line, which at that moment says the same thing: above the team it
+   covered the foes' names and health. */
+#coach{position:absolute;left:0;right:0;top:calc(100% + 9px);z-index:4;padding:7px 10px;border:1px solid var(--edge);border-radius:6px;background:linear-gradient(180deg,#fff0b0,#f0b445);color:var(--on-brass);font-weight:800;font-size:12px;text-align:center;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.5);pointer-events:none;animation:bob2 1s ease-in-out 6}
 #coach::after{content:"";position:absolute;bottom:100%;left:var(--ax,50%);margin-left:-6px;border:6px solid transparent;border-bottom-color:#fff0b0}
-@keyframes bob2{50%{transform:translate(-50%,-4px)}}
+@keyframes bob2{50%{transform:translateY(-3px)}}
 #info{height:32px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 4px;text-align:center;font-size:12px;line-height:1.3;color:var(--mute)}
 #info b{color:var(--ink)}
 #info.hot{color:var(--gold)}
