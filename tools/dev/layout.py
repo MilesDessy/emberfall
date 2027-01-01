@@ -1,6 +1,10 @@
 """Layout report: does anything overflow, and do the foes fit, on several phone sizes.
 
     python -m tools.dev.layout
+
+For each screen, card and battle: how far the page overflows the window, how far anything drawn on it
+reaches past the window's sides (the page clips sideways, so that never shows as overflow), and how far
+the scrolling box of a screen or a card would scroll sideways. All three should read 0.
 """
 from tools.harness import game_session, played
 
@@ -19,10 +23,31 @@ BATTLES = {
     "long foe names": "Object.assign(G.stageCfg(0), {waves: [['wraith', 'troll', 'shard']]})",
 }
 
-OVERFLOW_PX = """() => ({
-    x: document.documentElement.scrollWidth - innerWidth,
-    y: document.documentElement.scrollHeight - innerHeight,
-})"""
+CARDS = {
+    "welcome card": "document.getElementById('help').click()",
+    "card before a stage": "G.preCard({mode: 'stage', stage: 14})",
+    "card before the tower": "G.preCard({mode: 'tower', floor: 12})",
+}
+# A player this rich has the widest counters the top bar will ever hold.
+RICHES = {"gold": 987654, "shards": 987}
+
+# What flies across the screen on purpose during a battle is not layout.
+OVERFLOW_PX = """() => {
+    const moving = '.ember, .fl, .burst, .beam, #hurt, #fx, #fx *, .cnr';
+    const drawn = [...document.querySelectorAll('#home *, #app *, #card, #card *')]
+        .filter(element => element.getClientRects().length && !element.matches(moving));
+    const pastSidesPx = drawn.map(element => {
+        const box = element.getBoundingClientRect();
+        return Math.max(box.right - innerWidth, -box.left);
+    });
+    const sidewaysPx = id => { const box = document.getElementById(id); return box.scrollWidth - box.clientWidth; };
+    return {
+        x: document.documentElement.scrollWidth - innerWidth,
+        y: document.documentElement.scrollHeight - innerHeight,
+        pastSides: Math.max(0, Math.ceil(Math.max(...pastSidesPx))),
+        sideways: Math.max(sidewaysPx('main'), sidewaysPx('ov')),
+    };
+}"""
 
 # Where the first foe sits in the strip above the board, and whether names are cut.
 FOE_FIT = """() => {
@@ -42,22 +67,31 @@ FOE_FIT = """() => {
 def report_screens(game):
     for screen in SCREENS:
         game.js("screen => G.show(screen)", screen)
-        print(f"  {screen:<18} overflow {game.js(OVERFLOW_PX)}")
+        print(f"  {screen:<22} overflow {game.js(OVERFLOW_PX)}")
+
+
+def report_cards(game):
+    game.js("G.show('map')")
+    for name, open_js in CARDS.items():
+        game.js(open_js)
+        print(f"  {name:<22} overflow {game.js(OVERFLOW_PX)}")
+    game.js("document.getElementById('ov').hidden = true")
 
 
 def report_battles(game):
     for name, config_js in BATTLES.items():
         game.start_battle(config_js)
-        print(f"  {name:<18} overflow {game.js(OVERFLOW_PX)} {game.js(FOE_FIT)}")
+        print(f"  {name:<22} overflow {game.js(OVERFLOW_PX)} {game.js(FOE_FIT)}")
 
 
 def main():
-    progress = played(cleared_stages=15, all_recruited=True)
+    progress = played(cleared_stages=15, all_recruited=True, **RICHES)
     with game_session() as open_game:
         for viewport in VIEWPORTS:
             print(f"{viewport['width']}x{viewport['height']}")
             with open_game(progress, viewport) as game:
                 report_screens(game)
+                report_cards(game)
                 report_battles(game)
 
 
