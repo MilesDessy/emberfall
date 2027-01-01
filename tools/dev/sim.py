@@ -1,6 +1,7 @@
 """How the bot fares: win rate per stage, or how high it climbs the tower.
 
     python -m tools.dev.sim stages 0,7,14 --level 8 --reps 3
+    python -m tools.dev.sim stages 29 --level 10 --swaps 6        # a player who keeps a run going
     python -m tools.dev.sim tower --level 10 --evolved --team 0,1,2,3,6
 """
 import argparse
@@ -19,6 +20,7 @@ def _parse_args():
     team.add_argument("--level", type=int, default=8, help="level of every hero")
     team.add_argument("--evolved", action="store_true", help="heroes are in Ultimate form")
     team.add_argument("--team", type=_int_list, default=STARTING_TEAM, help="five hero indexes")
+    team.add_argument("--swaps", type=int, default=1, help="swaps the bot makes in a turn: 1 casual, 6 expert")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     modes = parser.add_subparsers(dest="mode", required=True)
     stages = modes.add_parser("stages", parents=[team], help="win rate on stage indexes")
@@ -33,9 +35,9 @@ def _average(values):
     return sum(values) / len(values)
 
 
-def report_stages(game, stages, reps):
+def report_stages(game, stages, reps, swaps):
     for stage in stages:
-        results = [game.run_bot(f"G.stageCfg({stage})") for _ in range(reps)]
+        results = [game.run_bot(f"G.stageCfg({stage})", swapsPerTurn=swaps) for _ in range(reps)]
         wins = sum(result["win"] for result in results)
         print(
             f"stage {stage:>2}: {wins}/{reps} wins"
@@ -46,12 +48,12 @@ def report_stages(game, stages, reps):
         )
 
 
-def report_tower(game, max_floors):
+def report_tower(game, max_floors, swaps):
     # With auto-climb off, each win stops on a card whose button starts the next floor.
     game.js("() => { G.save.tower.auto = 0; G.startTower(1); }")
     health_per_floor = []
     while len(health_per_floor) < max_floors:
-        result = game.run_bot()
+        result = game.run_bot(swapsPerTurn=swaps)
         health_per_floor.append(result["hp"])
         if not result["win"]:
             break
@@ -67,9 +69,9 @@ def main():
     )
     with game_session() as open_game, open_game(progress) as game:
         if args.mode == "stages":
-            report_stages(game, args.stages, args.reps)
+            report_stages(game, args.stages, args.reps, args.swaps)
         else:
-            report_tower(game, args.max_floors)
+            report_tower(game, args.max_floors, args.swaps)
 
 
 if __name__ == "__main__":
