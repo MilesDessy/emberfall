@@ -60,6 +60,18 @@ NARROWEST_PHONE = {"width": 360, "height": 640}
 PAST_THE_RIGHT_EDGE_PX = "id => document.getElementById(id).getBoundingClientRect().right - innerWidth"
 # The first special to come ready, on a profile that has never used one, brings up the hint.
 FIRST_SPECIAL_READY = "() => { G.S.charges[0] = 100; }"
+PLAYER_SPEED = 1
+# From now on, remembers the furthest any standing foe's name plate is drawn past the stage's lower edge.
+WATCH_NAME_PLATES = """() => {
+    window.plateBelowStagePx = -Infinity;
+    const watch = () => {
+        const stageBottom = document.getElementById('stage').getBoundingClientRect().bottom;
+        for (const plate of document.querySelectorAll('.foe:not(.dead) .bar'))
+            window.plateBelowStagePx = Math.max(window.plateBelowStagePx, plate.getBoundingClientRect().bottom - stageBottom);
+        requestAnimationFrame(watch);
+    };
+    watch();
+}"""
 BOXES = """selector => [...document.querySelectorAll(selector)].map(element => {
     const box = element.getBoundingClientRect();
     return {left: box.left, right: box.right, top: box.top, bottom: box.bottom};
@@ -160,3 +172,16 @@ def test_the_hint_for_the_first_special_covers_no_foe(new_game):
 
     assert hint["right"] > hint["left"]
     assert not any(_overlap(hint, foe) for foe in game.js(BOXES, ".foe"))
+
+
+def test_a_foe_that_strikes_keeps_its_name_inside_the_stage(new_game):
+    game = new_game(played(hero_level=10))
+    game.start_battle(TRIO_WITH_A_GOBLIN)
+    game.set_speed(PLAYER_SPEED)
+    game.js(FOES_STRIKE_NEXT)
+    game.js(WATCH_NAME_PLATES)
+
+    game.play_best_move()
+
+    assert game.js("window.plateBelowStagePx") <= 0
+

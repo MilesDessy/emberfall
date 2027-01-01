@@ -615,7 +615,8 @@ const battleView = {
   enemyTurnStarts: () => wait(250),
   foeWindsUp({ foeIndex, move }) {
     updFoes();
-    return playMotion(foesEl.children[foeIndex], MOVES[move].banner ? 'bigLunge' : 'lunge');
+    /* The figure lunges; its name plate, now at the very foot of the stage, stays where it can be read. */
+    return playMotion(figureOf(foeIndex), MOVES[move].banner ? 'bigLunge' : 'lunge');
   },
   async foeActs(outcome) {
     const move = MOVES[outcome.move],
