@@ -5,6 +5,7 @@ note that tells a player whose page is still open that a new version is out."""
 BATTLE_PICTURES_ARE_DRAWN = "[...document.querySelectorAll('#app img')].every(img => img.complete && img.naturalWidth > 0)"
 NEW_VERSION_RUNS = "document.documentElement.dataset.version === 'new'"
 MARK_NEW_VERSION = "document.documentElement.dataset.version = 'new';"
+SCRIPT_ARRIVES = "file => fetch(file).then(response => response.ok, () => false)"
 NOTE = "#appnote"
 RELOAD = '[data-note="reload"]'
 # What the page does each time the player comes back to the tab, called directly so that a test can
@@ -46,6 +47,13 @@ def _deploy_data_and_rules(site_copy):
     site_copy.deploy("js/rules.js", _mark("rules"))
 
 
+def _restart_worker(game):
+    """Stop the service worker, as a browser does to one it finds idle; the next request starts it anew."""
+    devtools = game.page.context.new_cdp_session(game.page)
+    devtools.send("ServiceWorker.enable")
+    devtools.send("ServiceWorker.stopAllWorkers")
+
+
 def _retreat_to_the_map(game):
     game.page.click("#retreat")
     game.page.click("#leave")
@@ -84,6 +92,81 @@ def test_a_connection_that_drops_for_one_script_stops_the_load_instead_of_mixing
     assert game.page.is_visible(LOADING_LINE)
     assert _new_scripts_running(game) == []
     # The script the server would not give: the failure this test is about.
+    game.problems.clear()
+
+
+def test_after_a_load_that_failed_half_way_the_game_opens_offline_on_the_version_before(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    # The first script of the new version arrives, and one it imports does not.
+    site_copy.deploy("js/main.js", _mark("main"))
+    site_copy.deploy("js/rules.js", _mark("rules"))
+    site_copy.refuse("js/rules.js")
+    with game.page.expect_event("requestfailed", lambda request: request.url.endswith("js/rules.js")):
+        game.page.reload()
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert _new_scripts_running(game) == []
+    # The script the server would not give: the failure this test is about.
+    game.problems.clear()
+
+
+def test_after_a_deploy_and_a_good_load_the_game_opens_offline_on_the_new_version_whole(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    _deploy_data_and_rules(site_copy)
+    # A module the version before never asked for: the copy has it only if it is taken whole.
+    site_copy.deploy("js/added.js", _mark("added"))
+    site_copy.deploy("js/main.js", "import './added.js';")
+    game.reload()
+    game.wait_until_kept_offline()
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert sorted(_new_scripts_running(game)) == ["added", "data", "rules"]
+
+
+def test_code_that_changes_on_the_server_while_the_copy_is_being_taken_is_not_kept(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.hold_server_only_request("js/rules.js")
+    game.reload()
+    site_copy.wait_until_holding()
+    site_copy.deploy("js/rules.js", _mark("rules"))
+    site_copy.release()
+    game.wait_until_kept_offline()
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert _new_scripts_running(game) == []
+
+
+def test_a_game_opened_with_no_network_runs_the_servers_version_again_once_it_is_back(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.page.context.set_offline(True)
+    game.reload()
+    _deploy_data_and_rules(site_copy)
+
+    game.page.context.set_offline(False)
+    game.reload()
+
+    assert sorted(_new_scripts_running(game)) == ["data", "rules"]
+
+
+def test_a_worker_that_restarts_during_a_visit_with_no_network_gives_no_code_rather_than_guess(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    game.page.context.set_offline(True)
+    game.reload()
+    assert game.js(SCRIPT_ARRIVES, "js/rules.js")
+
+    _restart_worker(game)
+
+    assert not game.js(SCRIPT_ARRIVES, "js/rules.js")
+    # The script the restarted worker would not guess at: the failure this test is about.
     game.problems.clear()
 
 
@@ -144,8 +227,6 @@ def test_a_player_with_no_network_is_told_nothing(new_game, site_copy):
     game.js(LOOK_FOR_NEWER_CODE)
 
     assert game.page.is_hidden(NOTE)
-    # The questions the page put to a server it could not reach: the failures this test is about.
-    game.problems.clear()
 
 
 def test_a_game_opened_with_no_network_is_told_of_the_new_version_once_the_network_is_back(new_game, site_copy):
@@ -167,8 +248,6 @@ def test_a_file_the_server_fails_to_give_is_not_told_as_a_new_version(new_game, 
     game.js(LOOK_FOR_NEWER_CODE)
 
     assert game.page.is_hidden(NOTE)
-    # The missing file the page asked for: the failure this test is about.
-    game.problems.clear()
 
 
 def test_a_page_is_told_of_a_new_version_that_another_page_has_already_loaded(new_game, site_copy):

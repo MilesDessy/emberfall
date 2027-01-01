@@ -1,54 +1,76 @@
 /* Emberfall's service worker: it lets the game open with no network. It sits at the root of the site because
    a worker only sees the requests of pages at or below its own folder.
 
-   The server is asked first and the copy answers only when the server cannot be reached. Never the other way
+   The server is asked first and a copy answers only when the server cannot be reached. Never the other way
    round: a merge to main is the deploy, and a worker that answered from its copy first would hold players on
    the version they first saw. There is no list of files and no version number here to keep up to date.
 
-   For the code (everything but the pictures) that choice is made once per page load, when the page itself is
-   asked for, and holds for every file of that load: all from the server or all from the copy. Made one file
-   at a time, a connection that drops in the middle of a load would leave a page running the server's new
-   files beside the copy's old ones, without a word. */
+   Two rules keep a player from ever running two versions of the code together (the code is everything but
+   the pictures):
+   - Reading. Server or copy is chosen once per page load, when the page itself is asked for, and holds for
+     every code file of that load. Chosen one file at a time, a connection that drops in the middle of a load
+     would leave a page running the server's new scripts beside the copy's old ones, without a word.
+   - Writing. This worker never writes code into the copy. A page that has started does, in one piece, and
+     only the code it was itself given (keepCodeForOffline in js/ui/app-shell.js). The copy is one entry,
+     replaced by one put: it is the code of one page that started, or it is still the one before. */
 const KEPT_FILES = 'emberfall-files';
+const CODE_COPY = 'code-copy';
 const PICTURES = new URL('art/', self.location).href;
-/* Whether the page last opened came from the copy. A restarted worker has forgotten, and then says no: code
-   it cannot place comes from the server or not at all, which shows the page's loading line, never a mix. */
-let isCopyLoad = false;
+/* The copy's code, as a promise, for as long as the page last opened came from the copy; null when it came
+   from the server. A restarted worker has forgotten, and null is then the strict answer: code it cannot
+   place comes from the server or not at all, which shows the page's loading line, never a mix. */
+let codeOfThisLoad = null;
 
 /* 'no-cache' makes the browser check its own copy with the server on every request. Without it the browser
    reuses a file for as long as the host allows (ten minutes on GitHub Pages) and a player could run new and
    old modules together. */
 const askServer = (request) => fetch(request, { cache: 'no-cache' });
 
-const keep = async (request, response) => (await caches.open(KEPT_FILES)).put(request, response);
-async function askServerAndKeep(event) {
-  const fresh = await askServer(event.request);
-  if (fresh.ok) event.waitUntil(keep(event.request, fresh.clone()));
-  return fresh;
+/* ---------- code: all of a page load from the server, or all of it from the copy ---------- */
+/* Either way the page is handed the file and its type, and none of the server's other headers: above all
+   not the one that lets a browser reuse the file (ten minutes on GitHub Pages). The browser has a cache of
+   its own in front of this worker, in the page's memory, which reuses a file for that long without asking
+   anyone: a tab reloaded with no network after a load that failed half-way was given, from that memory, the
+   new scripts that had arrived, and the old ones from the copy. 'no-store' says it outright. */
+const codeResponse = (body, type, status = 200) =>
+  new Response(body, { status, headers: { 'Content-Type': type, 'Cache-Control': 'no-store' } });
+async function serverCode(request) {
+  const fresh = await askServer(request);
+  return codeResponse(await fresh.blob(), fresh.headers.get('Content-Type'), fresh.status);
 }
-async function fromCopy(request) {
-  const kept = await caches.open(KEPT_FILES);
-  return (await kept.match(request)) || Response.error();
+async function readCodeCopy() {
+  const copy = await (await caches.open(KEPT_FILES)).match(CODE_COPY);
+  return new Map(copy ? await copy.json() : []);
 }
-async function page(event) {
+/* Found by address alone, so that a link with a ?query or a #part still opens the game with no network. */
+async function fromCodeCopy(codeCopy, request) {
+  const { origin, pathname } = new URL(request.url);
+  const file = (await codeCopy).get(origin + pathname);
+  return file ? codeResponse(file.text, file.type) : Response.error();
+}
+async function page({ request }) {
   try {
-    const fresh = await askServerAndKeep(event);
-    isCopyLoad = false;
+    const fresh = await serverCode(request);
+    codeOfThisLoad = null;
     return fresh;
   } catch {
     // The server cannot be reached: this page, and all the code it asks for, comes from the copy.
-    isCopyLoad = true;
-    return fromCopy(event.request);
+    codeOfThisLoad = readCodeCopy();
+    return fromCodeCopy(codeOfThisLoad, request);
   }
 }
-const code = (event) => (isCopyLoad ? fromCopy(event.request) : askServerAndKeep(event));
-/* A picture is not code: an old one beside a new one breaks nothing, so each falls back by itself. */
+const code = ({ request }) => (codeOfThisLoad ? fromCodeCopy(codeOfThisLoad, request) : serverCode(request));
+
+/* ---------- pictures: an old one beside a new one breaks nothing, so each falls back by itself ---------- */
 async function picture(event) {
+  const kept = await caches.open(KEPT_FILES);
   try {
-    return await askServerAndKeep(event);
+    const fresh = await askServer(event.request);
+    if (fresh.ok) event.waitUntil(kept.put(event.request, fresh.clone()));
+    return fresh;
   } catch {
     // The server cannot be reached: the picture as it was last seen, or none.
-    return fromCopy(event.request);
+    return (await kept.match(event.request)) || Response.error();
   }
 }
 const answerFor = (request) => {
@@ -61,9 +83,8 @@ const answerFor = (request) => {
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 /* Left to the network as if there were no worker: another host's file (the web font), anything but a GET,
-   and a request the page marked as a question to the server only. The page asks those to learn whether the
-   server has newer code than it is running (lookForNewerCode in js/ui/app-shell.js): the answer must be the
-   server's whatever this load came from, and must not enter the copy. */
+   and a request the page marked as meant for the server itself, whatever this load came from. The page marks
+   what it asks to learn whether the server has newer code than it runs, and what it fetches to keep. */
 const SERVER_ONLY = 'X-Server-Only';
 self.addEventListener('fetch', (event) => {
   const { request } = event;

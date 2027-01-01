@@ -57,20 +57,24 @@ FIND_SWAP_WITHOUT_MATCH = """() => {
     }
 }"""
 
-# Only a promise can say what the worker holds, and page.wait_for_function does not wait for one:
-# this polls in the page, and gives up after the time it is handed.
-WORKER_HOLDS_THE_PAGE = """async timeoutMs => {
-    const isHeld = async () => {
+# Resolves once the game can open with no network: the worker controls the page, holds every
+# picture the page has loaded, and the page has taken (or declined) the copy of its code. Only
+# promises can say so, and page.wait_for_function does not wait for one: this polls in the page,
+# and gives up after the time it is handed.
+GAME_IS_KEPT_FOR_OFFLINE = """async timeoutMs => {
+    const shell = await import('./js/ui/app-shell.js');
+    const isKept = async () => {
         const loaded = performance.getEntriesByType('resource').map(entry => entry.name);
-        const ownFiles = [location.href, ...loaded].filter(url => url.startsWith(location.origin));
-        const copies = await Promise.all(ownFiles.map(url => caches.match(url)));
-        return navigator.serviceWorker.controller !== null && copies.every(Boolean);
+        const pictures = loaded.filter(url => url.startsWith(new URL('art/', location.href).href));
+        const copies = await Promise.all(pictures.map(url => caches.match(url)));
+        return navigator.serviceWorker.controller !== null && shell.codeCopyTaken !== null && copies.every(Boolean);
     };
     const deadlineMs = performance.now() + timeoutMs;
-    while (!(await isHeld())) {
-        if (performance.now() > deadlineMs) throw new Error('the worker does not hold every file the page loaded');
+    while (!(await isKept())) {
+        if (performance.now() > deadlineMs) throw new Error('the game is not kept for offline play');
         await new Promise(resolve => setTimeout(resolve, 20));
     }
+    await shell.codeCopyTaken;
 }"""
 
 SaveEdit = Callable[[dict], None]
@@ -226,15 +230,21 @@ class Game:
         page.on("requestfailed", self._note_failed_request)
         page.on("response", self._note_error_response)
 
+    def _is_file_the_game_needs(self, request: Request) -> bool:
+        # What the page asks of the server itself (is there newer code? may I keep this?) it can do
+        # without: with no network those requests fail, and the game is none the worse.
+        is_question = SERVER_ONLY_HEADER.lower() in request.headers
+        return request.url.startswith(self.base_url) and not is_question
+
     def _note_failed_request(self, request: Request) -> None:
         # A reload cancels whatever the page was still fetching; that is not a
         # failed load. A missing file answers 404 and is caught as a response.
         was_cancelled = request.failure == "net::ERR_ABORTED"
-        if request.url.startswith(self.base_url) and not was_cancelled:
+        if self._is_file_the_game_needs(request) and not was_cancelled:
             self.problems.append(f"request failed: {request.url} ({request.failure})")
 
     def _note_error_response(self, response: Response) -> None:
-        if response.url.startswith(self.base_url) and response.status >= 400:
+        if self._is_file_the_game_needs(response.request) and response.status >= 400:
             self.problems.append(f"HTTP {response.status}: {response.url}")
 
     def open(self, save: SaveEdit | None = None) -> None:
@@ -301,8 +311,8 @@ class Game:
         self.wait_player_turn()
 
     def wait_until_kept_offline(self) -> None:
-        """Wait until the service worker controls the page and holds every file the page has loaded."""
-        self.js(WORKER_HOLDS_THE_PAGE, WAIT_TIMEOUT_MS)
+        """Wait until what this page loaded is kept for a visit with no network."""
+        self.js(GAME_IS_KEPT_FOR_OFFLINE, WAIT_TIMEOUT_MS)
 
     def leave_tab(self) -> None:
         self.js(SET_TAB_HIDDEN, True)
