@@ -114,175 +114,200 @@
       "kind": "foe",
       "seed": 21,
       "name": "the Bog Goblin",
-      "subject": "a hunched swamp goblin with mottled green skin, huge pointed ears, yellow eyes and a scarred brow, crooked fangs, a ragged brown hooded cloak, clutching a rusty jagged dagger, moss and mud dripping from it"
+      "subject": "a hunched swamp goblin with mottled green skin, huge pointed ears, yellow eyes and a scarred brow, crooked fangs, a ragged brown hooded cloak, clutching a rusty jagged dagger, moss and mud dripping from it",
+      "figureScale": 0.6
     },
     {
       "id": "foes/imp",
       "kind": "foe",
       "seed": 21,
       "name": "the Cinder Imp",
-      "subject": "a small wiry fire imp with glowing red skin, curved bone horns, tattered crimson bat wings, burning yellow eyes, needle teeth in a wicked grin, a barbed tail, embers trailing from its claws"
+      "subject": "a small wiry fire imp with glowing red skin, curved bone horns, tattered crimson bat wings, burning yellow eyes, needle teeth in a wicked grin, a barbed tail, embers trailing from its claws",
+      "figureScale": 0.6
     },
     {
       "id": "foes/wisp",
       "kind": "foe",
       "seed": 21,
       "name": "the Mire Wisp",
-      "subject": "a floating will-o'-the-wisp spirit, a teardrop of pale blue ghost-flame with a skull-like face of dark hollow eyes inside it, trailing misty tendrils, small sparks of light orbiting it"
+      "subject": "a floating will-o'-the-wisp spirit, a teardrop of pale blue ghost-flame with a skull-like face of dark hollow eyes inside it, trailing misty tendrils, small sparks of light orbiting it",
+      "figureScale": 0.55
     },
     {
       "id": "foes/golem",
       "kind": "foe",
       "seed": 21,
       "name": "the Rune Golem",
-      "subject": "a hulking golem built of cracked mossy stone blocks, a glowing golden rune carved into its chest, glowing golden eyes in a square stone head, massive stone fists, golden light leaking from the cracks between its blocks"
+      "subject": "a hulking golem built of cracked mossy stone blocks, a glowing golden rune carved into its chest, glowing golden eyes in a square stone head, massive stone fists, golden light leaking from the cracks between its blocks",
+      "figureScale": 0.9
     },
     {
       "id": "foes/wolf",
       "kind": "foe",
       "seed": 21,
       "name": "the Dusk Wolf",
-      "subject": "a huge snarling shadow wolf with shaggy dark violet fur, glowing red eyes, bared fangs, hackles raised, wisps of darkness rising off its pelt, prowling toward the viewer"
+      "subject": "a huge snarling shadow wolf with shaggy dark violet fur, glowing red eyes, bared fangs, hackles raised, wisps of darkness rising off its pelt, prowling toward the viewer",
+      "figureScale": 0.75
     },
     {
       "id": "foes/wyrm",
       "kind": "foe",
       "seed": 21,
       "name": "the Ashen Wyrm",
-      "subject": "a colossal horned dragon whose black volcanic-rock hide is split by glowing molten lava cracks, huge wings spread wide, rearing up and roaring, fire in its throat"
+      "subject": "a colossal horned dragon whose black volcanic-rock hide is split by glowing molten lava cracks, huge wings spread wide, rearing up and roaring, fire in its throat",
+      "figureScale": 1.0
     },
     {
       "id": "foes/troll",
       "kind": "foe",
       "seed": 21,
       "name": "the Frost Troll",
-      "subject": "a massive frost troll with pale blue-grey skin, a heavy brow, yellowed tusks, shaggy white fur over its shoulders, icicles hanging from its arms, a crude ice-crusted stone club in one fist"
+      "subject": "a massive frost troll with pale blue-grey skin, a heavy brow, yellowed tusks, shaggy white fur over its shoulders, icicles hanging from its arms, a crude ice-crusted stone club in one fist",
+      "figureScale": 0.9
     },
     {
       "id": "foes/shard",
       "kind": "foe",
       "seed": 21,
       "name": "the Shardling",
-      "subject": "a living cluster of sharp pale-blue ice crystals floating upright, a single glowing golden eye inside its tall central crystal, smaller shards orbiting it, glittering frost"
+      "subject": "a living cluster of sharp pale-blue ice crystals floating upright, a single glowing golden eye inside its tall central crystal, smaller shards orbiting it, glittering frost",
+      "figureScale": 0.7
     },
     {
       "id": "foes/wraith",
       "kind": "foe",
       "seed": 21,
       "name": "the Hollow Wraith",
-      "subject": "a floating wraith, an empty tattered purple hooded robe with only darkness inside and two glowing violet eyes, skeletal clawed hands reaching out, its ragged hem dissolving into smoke"
+      "subject": "a floating wraith, an empty tattered purple hooded robe with only darkness inside and two glowing violet eyes, skeletal clawed hands reaching out, its ragged hem dissolving into smoke",
+      "figureScale": 0.8
     },
     {
       "id": "foes/lich",
       "kind": "foe",
       "seed": 21,
       "name": "the Rime Lich",
-      "subject": "an undead sorcerer king, a bare skull face with glowing icy blue eye sockets, a crown of jagged ice, royal dark-blue robes with gold trim and ice pauldrons, raising a staff topped with a glowing frost crystal, swirling snow"
+      "subject": "an undead sorcerer king, a bare skull face with glowing icy blue eye sockets, a crown of jagged ice, royal dark-blue robes with gold trim and ice pauldrons, raising a staff topped with a glowing frost crystal, swirling snow",
+      "figureScale": 0.9
     },
     {
       "id": "foes/ogre",
       "kind": "foe",
       "seed": 21,
       "name": "the Cinder Ogre",
-      "subject": "a towering brutish ogre with scorched red-orange skin cracked by glowing lava veins, short horns, huge lower tusks, iron-studded shoulder plates, a massive smouldering club resting on its shoulder"
+      "subject": "a towering brutish ogre with scorched red-orange skin cracked by glowing lava veins, short horns, huge lower tusks, iron-studded shoulder plates, a massive smouldering club resting on its shoulder",
+      "figureScale": 0.95
     },
     {
       "id": "foes/witch",
       "kind": "foe",
       "seed": 21,
       "name": "the Ash Witch",
-      "subject": "a sinister witch with ashen grey-green skin, glowing orange eyes, long lank grey hair under a dark purple hood and robes, holding a crooked staff topped with a burning orb, ash and cinders swirling around her"
+      "subject": "a sinister witch with ashen grey-green skin, glowing orange eyes, long lank grey hair under a dark purple hood and robes, holding a crooked staff topped with a burning orb, ash and cinders swirling around her",
+      "figureScale": 0.8
     },
     {
       "id": "foes/yeti",
       "kind": "foe",
       "seed": 21,
       "name": "the Frost Yeti",
-      "subject": "a colossal yeti with thick white fur, a pale blue face, curved ram horns, roaring with fangs bared, enormous clawed arms raised, snow flying off its fur"
+      "subject": "a colossal yeti with thick white fur, a pale blue face, curved ram horns, roaring with fangs bared, enormous clawed arms raised, snow flying off its fur",
+      "figureScale": 0.95
     },
     {
       "id": "foes/knight",
       "kind": "foe",
       "seed": 21,
       "name": "the Glacier Knight",
-      "subject": "a towering faceless knight in polished silver plate armour encrusted with ice spikes, a closed great helm with a glowing golden visor slit and an ice-crystal crest, a white and gold tabard, a great frozen sword held point down in both gauntlets"
+      "subject": "a towering faceless knight in polished silver plate armour encrusted with ice spikes, a closed great helm with a glowing golden visor slit and an ice-crystal crest, a white and gold tabard, a great frozen sword held point down in both gauntlets",
+      "figureScale": 0.9
     },
     {
       "id": "foes/thorn",
       "kind": "foe",
       "seed": 21,
       "name": "the Thornling",
-      "subject": "a small malicious plant creature, a round green bulb body with a fanged grin and glowing yellow eyes, a sprout of leaves on its head, whipping thorny vine arms, stubby root feet"
+      "subject": "a small malicious plant creature, a round green bulb body with a fanged grin and glowing yellow eyes, a sprout of leaves on its head, whipping thorny vine arms, stubby root feet",
+      "figureScale": 0.55
     },
     {
       "id": "foes/weaver",
       "kind": "foe",
       "seed": 21,
       "name": "the Venom Weaver",
-      "subject": "a giant dark purple spider with a glowing green marking on its bloated abdomen, many glowing green eyes, long fangs dripping green venom, long spindly legs spread wide"
+      "subject": "a giant dark purple spider with a glowing green marking on its bloated abdomen, many glowing green eyes, long fangs dripping green venom, long spindly legs spread wide",
+      "figureScale": 0.75
     },
     {
       "id": "foes/beetle",
       "kind": "foe",
       "seed": 21,
       "name": "the Sunshell Beetle",
-      "subject": "a giant scarab beetle with a gleaming polished golden domed shell, dark bronze legs and a curved horn, small glowing amber eyes, warm light radiating from the shell"
+      "subject": "a giant scarab beetle with a gleaming polished golden domed shell, dark bronze legs and a curved horn, small glowing amber eyes, warm light radiating from the shell",
+      "figureScale": 0.65
     },
     {
       "id": "foes/bloom",
       "kind": "foe",
       "seed": 21,
       "name": "the Corpse Bloom",
-      "subject": "a monstrous carnivorous flower, fleshy crimson and pink petals around a gaping round maw ringed with teeth, thick thorned stalks and grasping roots, glowing green spores drifting around it"
+      "subject": "a monstrous carnivorous flower, fleshy crimson and pink petals around a gaping round maw ringed with teeth, thick thorned stalks and grasping roots, glowing green spores drifting around it",
+      "figureScale": 0.9
     },
     {
       "id": "foes/viper",
       "kind": "foe",
       "seed": 21,
       "name": "the Nightfang Viper",
-      "subject": "a giant coiled cobra with dark purple-black scales, a flared hood marked with a glowing green ring, slit glowing green eyes, long venomous fangs, rearing up to strike"
+      "subject": "a giant coiled cobra with dark purple-black scales, a flared hood marked with a glowing green ring, slit glowing green eyes, long venomous fangs, rearing up to strike",
+      "figureScale": 0.85
     },
     {
       "id": "foes/treant",
       "kind": "foe",
       "seed": 21,
       "name": "the Elder Treant",
-      "subject": "an ancient towering tree giant, a gnarled bark body with a scowling face and glowing green eyes, a crown of leafy branches, massive root legs and long branch arms, moss and hanging vines"
+      "subject": "an ancient towering tree giant, a gnarled bark body with a scowling face and glowing green eyes, a crown of leafy branches, massive root legs and long branch arms, moss and hanging vines",
+      "figureScale": 1.0
     },
     {
       "id": "gems/fire",
       "kind": "gem",
       "seed": 32,
       "name": "a fire ruby",
-      "subject": "a deep red hexagon-shaped ruby with six straight sides and an ember glowing at its heart"
+      "subject": "a deep red hexagon-shaped ruby with six straight sides and an ember glowing at its heart",
+      "figureScale": 1.0
     },
     {
       "id": "gems/water",
       "kind": "gem",
       "seed": 32,
       "name": "a water sapphire",
-      "subject": "a bright blue teardrop-shaped sapphire, the point at the top and the round end at the bottom, with a ripple of light inside"
+      "subject": "a bright blue teardrop-shaped sapphire, the point at the top and the round end at the bottom, with a ripple of light inside",
+      "figureScale": 1.0
     },
     {
       "id": "gems/nature",
       "kind": "gem",
       "seed": 32,
       "name": "a nature emerald",
-      "subject": "a vivid green tall rectangular emerald-cut emerald with cut corners and a soft leaf-green glow inside"
+      "subject": "a vivid green tall rectangular emerald-cut emerald with cut corners and a soft leaf-green glow inside",
+      "figureScale": 1.0
     },
     {
       "id": "gems/light",
       "kind": "gem",
       "seed": 32,
       "name": "a light topaz",
-      "subject": "a radiant golden yellow perfectly round brilliant-cut topaz with a sunburst of star-like facets, shining like a small sun"
+      "subject": "a radiant golden yellow perfectly round brilliant-cut topaz with a sunburst of star-like facets, shining like a small sun",
+      "figureScale": 1.0
     },
     {
       "id": "gems/dark",
       "kind": "gem",
       "seed": 32,
       "name": "a dark amethyst",
-      "subject": "a deep violet triangle-shaped trillion-cut amethyst with three straight sides, one point at the top, and a dim purple glow inside"
+      "subject": "a deep violet triangle-shaped trillion-cut amethyst with three straight sides, one point at the top, and a dim purple glow inside",
+      "figureScale": 1.0
     },
     {
       "id": "backgrounds/ashen-vale",
