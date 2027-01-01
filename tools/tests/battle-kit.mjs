@@ -2,7 +2,7 @@
 // by hand, dice it seeds, and the few steps every test takes to start a fight and play it.
 import assert from 'node:assert/strict';
 import { beforeEach } from 'node:test';
-import { COLS, HEROES, TIER } from '../../js/data.js';
+import { COLS, ELEMENTS, HEROES, TIER, TUNING } from '../../js/data.js';
 import * as battle from '../../js/battle.js';
 import { findMatches, prng, stageCfg } from '../../js/rules.js';
 import { freshSave, setSave } from '../../js/save.js';
@@ -10,6 +10,9 @@ import { freshSave, setSave } from '../../js/save.js';
 const STARTING_TEAM = [0, 1, 2, 3, 4];
 const FIRST_STAGE = 0, LAST_STAGE = 44;
 const HELD_COOLDOWN = 9;
+// The game gives no clock before the first swap. These tests do: letting it run out is how a test passes a
+// turn without touching a gem.
+const THINK_SECONDS = 10;
 
 let seen, clock, dice;
 const COMBO_REWARDS = { ...TIER };
@@ -40,6 +43,7 @@ function seededDice(seed) {
   return dice;
 }
 
+const colOf = (cell) => cell % COLS;
 const settled = () => new Promise((done) => setImmediate(done));
 const told = (event) => seen.filter((call) => call.event === event);
 const lastTold = (event) => told(event).at(-1);
@@ -51,6 +55,7 @@ function noBonusMoves() {
 
 beforeEach(() => {
   Object.assign(TIER, COMBO_REWARDS);
+  TUNING.thinkSeconds = THINK_SECONDS;
   seen = [];
   clock = handClock();
   dice = seededDice(7);
@@ -80,8 +85,14 @@ function firstMatchingSwap(S) {
   throw new Error('no swap matches');
 }
 
+// One swap and no more: the run it starts is ended at once, and the turn plays out.
+async function swapAndEnd(a, b) {
+  await battle.trySwap(a, b);
+  await battle.endRun();
+}
+
 async function playMove(S) {
-  await battle.trySwap(...firstMatchingSwap(S));
+  await swapAndEnd(...firstMatchingSwap(S));
 }
 
 async function playToTheEnd(S) {
@@ -106,7 +117,23 @@ async function cast(S, skill) {
   return lastTold('heroSpecial');
 }
 
+// During a fever each new gem first rolls for a team colour. The highest roll the dice can queue is above that
+// chance, and leaves the gem the colour queued after it.
+const rollsForGem = (S, colour) => (S.fever.movesLeft > 0 ? [ELEMENTS.length - 1, colour] : [colour]);
+
+// Queues the colours of the gems that fall in once `cleared` (the runs standing on the board, if not given) is
+// gone, so that no three line up: the
+// new gem at (row, col) is given a colour that differs from its neighbours along the row and down the column.
+function queueQuietRefill(S, cleared = [...findMatches(S.board).cells]) {
+  for (let col = 0; col < COLS; col++) {
+    const gemCount = cleared.filter((cell) => colOf(cell) === col).length;
+    // A column fills from its lowest empty cell upwards.
+    for (let row = gemCount - 1; row >= 0; row--) dice.thenRoll(rollsForGem(S, (row + 2 * col) % ELEMENTS.length));
+  }
+}
+
 export {
   HELD_COOLDOWN, LAST_STAGE, STARTING_TEAM, cast, clock, dice, disarm, fight, firstMatchingSwap, holdFoes, lastTold,
-  layBoard, noBonusMoves, playMove, playToTheEnd, recordingView, seededDice, seen, settled, slotOf, told,
+  layBoard, noBonusMoves, playMove, playToTheEnd, queueQuietRefill, recordingView, seededDice, seen, settled, slotOf, swapAndEnd, told,
+  THINK_SECONDS,
 };

@@ -438,7 +438,7 @@ class Game:
 
     def play_best_move(self) -> None:
         """Make the bot's best swap and wait until the turn has played out."""
-        self.js("async () => { const [a, b] = BOT.best(); await G.trySwap(a, b); }")
+        self.js("() => BOT.playTurn(1)")
         self._wait_turn_played_out()
 
     def fire_special(self, slot: int) -> None:

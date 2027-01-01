@@ -81,29 +81,69 @@ const RECIPES = {
     ],
   },
 
-  /* ---------- power gems: `source` the gem's cell, `target` the line it clears or the cells it sweeps ---------- */
+  /* ---------- power gems: `source` the gems' cells, `target` the board or the stage ---------- */
   powerMade: { parts: [{ texture: 'star-burst', size: 2, ms: 340, ...SWELLS }] },
-  lineBlast: {
-    landsMs: 120,
-    parts: [
-      { texture: 'lightning', size: [1.04, 1.5], ms: 360, from: {}, to: { scale: 1.04 }, fade: [0, 0.55] },
-      { texture: 'star-burst', over: 'source', size: 2, ms: 300, ...SWELLS },
-    ],
-  },
-  prismBlast: {
-    landsMs: 140,
+  powerSpent: {
+    landsMs: 180,
     parts: [
       {
         texture: 'star-burst',
         over: 'source',
         size: 5,
-        ms: 440,
+        ms: 480,
         from: { scale: 0.15 },
         to: { turns: 0.12 },
         fade: [0, 0.55],
       },
-      { texture: 'impact', size: 1.4, ms: 300, delayMs: 80, eachMs: 15, most: 10, ...SWELLS },
+      { texture: 'lightning', over: 'source', size: [7, 1.6], ms: 400, from: {}, to: { scale: 1.05 }, fade: [0, 0.55] },
+      {
+        texture: 'lightning',
+        over: 'source',
+        size: [6, 1.6],
+        ms: 400,
+        delayMs: 60,
+        from: { turns: 0.25 },
+        to: { turns: 0.25, scale: 1.05 },
+        fade: [0, 0.55],
+      },
     ],
+  },
+  powerPair: {
+    landsMs: 300,
+    parts: [
+      { texture: 'impact', over: 'source', size: 3.2, ms: 380, ...SWELLS },
+      {
+        texture: 'star-burst',
+        size: 1.5,
+        ms: 700,
+        delayMs: 80,
+        from: { scale: 0.1 },
+        to: { turns: 0.2 },
+        fade: [0, 0.5],
+      },
+      { texture: 'lightning', size: [1.1, 0.5], ms: 520, delayMs: 80, from: {}, to: { scale: 1.05 }, fade: [0, 0.5] },
+      {
+        texture: 'lightning',
+        size: [1.1, 0.5],
+        ms: 520,
+        delayMs: 160,
+        from: { turns: 0.25 },
+        to: { turns: 0.25, scale: 1.05 },
+        fade: [0, 0.5],
+      },
+      {
+        texture: 'star-burst',
+        size: 1,
+        ms: 520,
+        delayMs: 260,
+        from: { scale: 0.3, turns: 0.1 },
+        to: { scale: 1.3, turns: 0.3 },
+        fade: [0, 0.6],
+      },
+    ],
+  },
+  sweep: {
+    parts: [{ texture: BURST, size: 1.15, ms: 560, from: { scale: 0.4 }, to: { scale: 1.15 }, fade: [0.1, 0.5] }],
   },
 
   /* ---------- specials: `source` the caster, `target` the foes it hits, and the places named below ---------- */

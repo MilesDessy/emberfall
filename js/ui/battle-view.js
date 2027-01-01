@@ -1,4 +1,4 @@
-import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, POWER, ROWS, TIER, TUNING, asPct } from '../data.js';
+import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, ROWS, TIER, TIER_NUMERALS, TUNING, asPct } from '../data.js';
 import { adv, beatBy, foeMoveKey, spDesc } from '../rules.js';
 import { persist, save } from '../save.js';
 import { foeFigureTopPct, foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
@@ -15,9 +15,11 @@ const boardEl = $('board'),
   timerEl = $('timer');
 /* How long the player is given to read what a blow did, once it has landed. */
 const HIT_READ_MS = 70,
-  MOVE_READ_MS = 260,
-  POWER_GEM_BLAST_MS = 120;
-const DEFAULT_INFO = 'Swipe gems to match 3 or more',
+  MOVE_READ_MS = 260;
+/* The clock turns red for the last part of its time. */
+const LOW_TIME_FRACTION = 0.3;
+const DEFAULT_INFO = `Match 3, then keep matching for ${TUNING.comboSeconds} seconds`,
+  RUN_INFO = 'Keep matching! A swap that matches nothing ends your turn.',
   STICKY = { sticky: true },
   TITLE_COLOUR = '#ffcf6b',
   HEAL_COLOUR = '#7dffaa';
@@ -132,17 +134,27 @@ function buildGems() {
   boardEl.classList.remove('nt');
 }
 /* A power gem holds its energy inside the stone: the overlay is cut to the shape of the gem's own picture. */
-function setPw(gem, kind, colour) {
-  const held = gem.querySelector('.held');
-  if (held) held.remove();
-  gem.classList.remove('pw1', 'pw2', 'pw3', 'holds');
-  if (!kind) return;
+function setPw(gem, tier, colour) {
+  for (const old of gem.querySelectorAll('.held, .tier')) old.remove();
+  gem.classList.remove('pw1', 'pw2', 'pw3', 'pw4', 'holds');
+  if (!tier) return;
   const stone = `url(${gemURL(colour)})`;
-  gem.classList.add('pw' + kind, 'holds');
+  gem.classList.add('pw' + tier, 'holds');
   gem.insertAdjacentHTML(
     'beforeend',
-    `<i class="held" style="background-image:${stone};-webkit-mask-image:${stone};mask-image:${stone}"></i>`,
+    `<i class="held" style="background-image:${stone};-webkit-mask-image:${stone};mask-image:${stone}"></i><b class="tier">${TIER_NUMERALS[tier]}</b>`,
   );
+}
+/* While a run is on, a group large enough shows the numeral of the power gem it will leave, on the gem it
+   will leave it on. */
+function showTiersToCome(powerGems) {
+  for (const old of boardEl.querySelectorAll('.tier.soon')) old.remove();
+  for (const { cell: i, tier } of powerGems)
+    gemEl[i].insertAdjacentHTML('beforeend', `<b class="tier soon">${TIER_NUMERALS[tier]}</b>`);
+}
+function emptyTimer() {
+  timerEl.firstElementChild.style.transform = 'scaleX(0)';
+  timerEl.classList.remove('low');
 }
 /* Where cells are in the window: an effect is placed on them, and they have no element of their own. */
 function cellBoxes(cells) {
@@ -153,21 +165,6 @@ function cellBoxes(cells) {
     width: cell,
     height: cell,
   }));
-}
-/* The row or the column through a cell, as a box that runs along it: a column is a row turned a quarter. */
-function lineBox(i, kind) {
-  const board = boardEl.getBoundingClientRect(),
-    isRow = kind === POWER.row,
-    lengthPx = cell * (isRow ? COLS : ROWS),
-    centreX = board.left + BOARD_EDGE_PX + cell * (isRow ? COLS / 2 : colOf(i) + 0.5),
-    centreY = board.top + BOARD_EDGE_PX + cell * (isRow ? rowOf(i) + 0.5 : ROWS / 2);
-  return {
-    left: centreX - lengthPx / 2,
-    top: centreY - cell / 2,
-    width: lengthPx,
-    height: cell,
-    turns: isRow ? 0 : 0.25,
-  };
 }
 function swell(cells) {
   for (const i of cells) playMotion(gemEl[i].firstElementChild, 'swell');
@@ -468,6 +465,7 @@ function showMatched(cells, colour) {
 }
 const REWARD_NAMES = { surge: 'Surge', shockwave: 'Shockwave', bonusMove: 'Bonus move' };
 const REFUSALS = {
+  matched: 'Matched gems stay where they are until your turn ends.',
   rooted: "Rooted gems can't move. Make a match next to them to break the roots.",
   frozen: "Frozen gems can't move, but still shatter in a match.",
 };
@@ -490,12 +488,13 @@ const battleView = {
     renderTeam();
     updHp();
     updBuffs();
+    emptyTimer();
     if (isInfoSticky) return;
     say(DEFAULT_INFO);
     if (readySlot >= 0) sayReady(readySlot);
   },
   turnTimeLeft({ leftMs, turnMs }) {
-    const isLow = leftMs < TUNING.turnWarningSeconds * 1000;
+    const isLow = leftMs < turnMs * LOW_TIME_FRACTION;
     timerEl.firstElementChild.style.transform = `scaleX(${Math.max(0, leftMs / turnMs).toFixed(4)})`;
     if (timerEl.classList.contains('low') !== isLow) timerEl.classList.toggle('low', isLow);
   },
@@ -521,31 +520,34 @@ const battleView = {
     place(gemEl[b], b);
     return wait(200);
   },
-  powerGemsFired({ fired }) {
-    if (!fired.length) return undefined;
-    for (const { cell: i, kind, swept } of fired) {
-      const source = cellBoxes([i]);
-      if (kind === POWER.prism) playEffect('prismBlast', { source, target: cellBoxes(swept) });
-      else playEffect('lineBlast', { source, target: lineBox(i, kind) });
-    }
-    return wait(POWER_GEM_BLAST_MS);
+  runStarts() {
+    say(RUN_INFO, STICKY);
+  },
+  groupsGrew({ cells, combo, powerGems }) {
+    for (const i of cells) gemEl[i].classList.add('matched');
+    swell(cells);
+    showTiersToCome(powerGems);
+    say(emphasised(`Combo ×${combo}.`, ` ${RUN_INFO}`), STICKY);
+  },
+  runEnds() {
+    clearSel();
+    emptyTimer();
+  },
+  async powerGemsSpent({ spent, pair }) {
+    playMotion($('app'), 'quake');
+    if (pair) await playEffect('powerPair', { source: cellBoxes(pair), target: boardEl });
+    else await playEffect('powerSpent', { source: cellBoxes(spent.map((gem) => gem.cell)) });
   },
   comboGrew: ({ combo }) => callOutCombo(combo),
   powerGemsMade({ made }) {
     playEffect('powerMade', { target: cellBoxes(made.map((gem) => gem.cell)) });
-    for (const { cell: i, kind } of made) {
+    for (const { cell: i, tier } of made) {
       gemEl[i].classList.remove('ice');
-      setPw(gemEl[i], kind, S.board[i]);
+      setPw(gemEl[i], tier, S.board[i]);
     }
     if (hasShownPowerGemTip) return;
     hasShownPowerGemTip = true;
-    const hasPrism = made.some((gem) => gem.kind === POWER.prism);
-    say(
-      hasPrism
-        ? 'Prism made! Match it to clear every gem of its color.'
-        : 'Line gem made! Match it to clear its whole line.',
-      STICKY,
-    );
+    say('Power gem made! Match it, and the heroes of its color hit every enemy.', STICKY);
   },
   gemsCleared({ cells }) {
     boardEl.classList.add('dim');
@@ -561,6 +563,7 @@ const battleView = {
   },
   gemsFell({ cleared, moves, spawned }) {
     boardEl.classList.remove('dim');
+    for (const gem of boardEl.querySelectorAll('.matched')) gem.classList.remove('matched');
     for (const i of cleared) {
       gemEl[i].remove();
       gemEl[i] = null;
@@ -588,6 +591,15 @@ const battleView = {
     playEffect(hit.isStrong ? 'strongHit' : 'hit', { target, element: hit.element });
     showFoeHits([hit]);
     await wait(HIT_READ_MS);
+  },
+  async heroSweeps({ slot, element, hits }) {
+    const targets = hits.map((hit) => figureOf(hit.foeIndex));
+    playMotion(teamEl.children[slot], 'surge');
+    playEffect('sweep', { target: $('stage'), element });
+    await playEffect('heroShot', { source: portraitOf(slot), target: targets, element });
+    playEffect('strongHit', { target: targets, element });
+    showFoeHits(hits);
+    await wait(2 * HIT_READ_MS);
   },
   chargesChanged: () => renderTeam(),
   async shockwave({ hits }) {
@@ -702,8 +714,10 @@ function swipedCell(from, dx, dy) {
     col = colOf(from) + (isUpright ? 0 : Math.sign(dx));
   return row >= 0 && row < ROWS && col >= 0 && col < COLS ? row * COLS + col : -1;
 }
+/* Gems are swapped before the first match of a turn and all through the run that follows it. */
+const canSwap = () => S && (S.phase === 'player' || S.phase === 'run');
 function onBoardPress(e) {
-  if (!S || S.phase !== 'player') return;
+  if (!canSwap()) return;
   const i = cellAt(e);
   if (i < 0) return;
   dragStart = { i, x: e.clientX, y: e.clientY };

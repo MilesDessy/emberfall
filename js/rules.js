@@ -6,7 +6,6 @@ import {
   FOES,
   HEROES,
   HERO_IDS,
-  POWER,
   ROLE,
   ROWS,
   STAGES,
@@ -109,7 +108,6 @@ function moveCell(grid, from, to) {
 function swapCells(grid, a, b) {
   for (const layer of [grid.board, grid.ice, grid.pw, grid.vine]) [layer[a], layer[b]] = [layer[b], layer[a]];
 }
-const sameColourCells = (board, cell) => board.flatMap((colour, other) => (colour === board[cell] ? [other] : []));
 function sideNeighbours(cell) {
   const row = (cell / COLS) | 0,
     col = cell % COLS,
@@ -119,63 +117,6 @@ function sideNeighbours(cell) {
   if (row > 0) out.push(cell - COLS);
   if (row < ROWS - 1) out.push(cell + COLS);
   return out;
-}
-function powerGemKind(run) {
-  if (run.cells.length >= TUNING.prismRunLength) return POWER.prism;
-  return run.direction === 'row' ? POWER.row : POWER.column;
-}
-/* A long run leaves a power gem behind: on the cell the player moved when the run holds one (`movedCells`),
-   otherwise in the middle of the run. Returns a Map of cell -> kind. */
-function pickPowerGems(runs, powerGems, movedCells) {
-  const made = new Map();
-  for (const run of runs) {
-    if (run.cells.length < TUNING.lineGemRunLength) continue;
-    const free = run.cells.filter((cell) => !powerGems[cell] && !made.has(cell));
-    if (!free.length) continue;
-    const moved = movedCells ? free.find((cell) => movedCells.includes(cell)) : undefined;
-    made.set(moved ?? free[free.length >> 1], powerGemKind(run));
-  }
-  return made;
-}
-function sweptBy(board, cell, kind) {
-  if (kind === POWER.row) return rowCells(cell);
-  if (kind === POWER.column) return columnCells(cell);
-  return sameColourCells(board, cell);
-}
-/* Every power gem among the matched cells goes off, and so does any other it reaches. Returns the gems that
-   fired, with the cells each swept, and the cells cleared only because a power gem reached them. */
-function firePowerGems(board, powerGems, matchedCells) {
-  const cleared = new Set(matchedCells),
-    reached = new Set(),
-    fired = [],
-    hasFired = new Set(),
-    waiting = [...matchedCells].filter((cell) => powerGems[cell]);
-  while (waiting.length) {
-    const cell = waiting.pop();
-    if (hasFired.has(cell)) continue;
-    hasFired.add(cell);
-    const swept = sweptBy(board, cell, powerGems[cell]);
-    fired.push({ cell, kind: powerGems[cell], swept });
-    for (const other of swept.filter((c) => !cleared.has(c))) {
-      cleared.add(other);
-      reached.add(other);
-      if (powerGems[other]) waiting.push(other);
-    }
-  }
-  return { cleared, reached, fired };
-}
-/* What one pass over the board clears. A gem a power gem reached counts for half; the gem a new power gem is
-   made from stays on the board and counts for one. */
-function planClear(grid, matches, movedCells) {
-  const made = pickPowerGems(matches.runs, grid.pw, movedCells),
-    { cleared, reached, fired } = firePowerGems(grid.board, grid.pw, matches.cells),
-    counts = ELEMENTS.map(() => 0);
-  for (const cell of made.keys()) {
-    cleared.delete(cell);
-    counts[grid.board[cell]]++;
-  }
-  for (const cell of cleared) counts[grid.board[cell]] += reached.has(cell) ? 0.5 : 1;
-  return { made, fired, cleared, reached, counts };
 }
 /* ---------- groups and power gems ---------- */
 /* Matched gems of one colour that touch, side by side or one above the other, are one group. */
@@ -574,7 +515,6 @@ export {
   elementAdv,
   evolve,
   findMatches,
-  firePowerGems,
   foeMoveKey,
   foeMoves,
   hasMove,
@@ -587,13 +527,11 @@ export {
   msGold,
   msShards,
   newBoard,
-  own,
-  ownedHeroes,
   matchedGroups,
   matchesGrownBy,
-  pickPowerGems,
+  own,
+  ownedHeroes,
   planAll,
-  planClear,
   planClearing,
   planGroups,
   planOne,

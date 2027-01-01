@@ -1,12 +1,9 @@
-"""Battle rules: roots, poison, enemy moves, bonus moves, the turn timer, specials."""
+"""Battle rules: roots, poison, enemy moves, bonus moves, the run and its clock, specials."""
 import json
 
-from tools.harness import FAST_SPEED, TIMER_BAR, played
+from tools.harness import played
 
-# The turn timer runs on the wall clock (10 s a turn), whatever the game speed.
-TURN_MS = 10_000
-TURN_TIMEOUT_MS = 15_000
-# A swap that matches nothing is undone in 0.4 s at this speed.
+# The speed a player sees: the clock of a run is on the wall clock whatever the speed, the gems are not.
 PLAYER_SPEED = 1
 NEVER = float("inf")
 # Turns before a held foe would act: more than any test here plays.
@@ -27,23 +24,6 @@ FIND_CELL_BESIDE_MATCH = """([a, b]) => {
 
 
 # A board with no match on it. Swapping the third and fourth gems of the fourth
-# row lines up three water gems (1) in the third column; the fire gem (0) above
-# them then falls into the gap in the bottom row and makes a run of four there.
-CASCADE_BOARD = [
-    [2, 3, 4, 2, 3, 4, 2],
-    [3, 4, 2, 3, 4, 2, 3],
-    [4, 2, 0, 4, 2, 3, 4],
-    [2, 3, 4, 1, 3, 4, 2],
-    [3, 4, 1, 2, 4, 2, 3],
-    [0, 0, 1, 0, 2, 1, 2],
-]
-CASCADE_SWAP = (3 * 7 + 2, 3 * 7 + 3)
-# Colours of the gems that fall in, in the order the game draws them: none of
-# them makes a further match, so the cascade ends after the run of four.
-CASCADE_REFILL = [1, 1, 0, 1, 4, 1]
-CASCADE_RUN_OF_FOUR = [5 * 7 + column for column in range(4)]
-
-# A board with no match on it. Swapping the third and fourth gems of the fourth
 # row lines up three water gems (1) in the third column and three dark gems (4)
 # in the fourth, in one move.
 TWO_COLOUR_BOARD = [
@@ -58,21 +38,8 @@ TWO_COLOUR_SWAP = (3 * 7 + 2, 3 * 7 + 3)
 # Mira and Isolde (both water) with Vex (dark) between them, then Brann and Thorn.
 WATER_DARK_WATER_TEAM = [1, 4, 6, 0, 2]
 
-# The next gems to fall in take these colours; after them the draw is random again.
-QUEUE_NEXT_GEM_COLOURS = """colours => {
-    const queue = [...colours], random = Math.random, COLOURS = 5;
-    Math.random = () => queue.length ? (queue.shift() + 0.5) / COLOURS : random();
-}"""
-
-
-# Jumps the page's clock to `msBeforeEnd` before the end of the turn, then swaps.
-# The time left is read off the timer bar, which shrinks from full to nothing.
-SWAP_JUST_BEFORE_TIME_RUNS_OUT = f"""async ([a, b, turnMs, msBeforeEnd]) => {{
-    const barFraction = parseFloat(/scaleX\\(([\\d.]+)\\)/.exec({TIMER_BAR})[1]);
-    const skippedMs = barFraction * turnMs - msBeforeEnd, now = performance.now.bind(performance);
-    performance.now = () => now() + skippedMs;
-    await G.trySwap(a, b);
-}}"""
+# One swap and no more: the run it starts is ended at once, and the turn plays out.
+SWAP_AND_END_THE_RUN = "async ([a, b]) => { await G.trySwap(a, b); await G.endRun(); }"
 
 
 def _fight(new_game, foes):
@@ -158,27 +125,13 @@ def test_match_next_to_a_rooted_gem_frees_it(new_game):
     assert not any(game.js("G.S.vine"))
 
 
-def test_line_gem_made_by_falling_gems_appears_in_the_run_that_made_it(new_game):
-    game = _fight(new_game, ["goblin"])
-    _disarm_team(game)
-    _hold_foes(game)
-    _lay_board(game, CASCADE_BOARD)
-    game.js(QUEUE_NEXT_GEM_COLOURS, CASCADE_REFILL)
-
-    game.js("([a, b]) => G.trySwap(a, b)", CASCADE_SWAP)
-
-    power_gem_cells = [cell for cell, kind in enumerate(game.js("G.S.pw")) if kind]
-    assert len(power_gem_cells) == 1
-    assert power_gem_cells[0] in CASCADE_RUN_OF_FOUR
-
-
 def test_heroes_after_the_killing_blow_still_charge_from_their_gems(new_game):
     game = new_game(played(all_recruited=True, team=WATER_DARK_WATER_TEAM))
     _start_fight(game, ["goblin"])
     _lay_board(game, TWO_COLOUR_BOARD)
     game.js("G.S.foes[0].hp = 1")
 
-    game.js("([a, b]) => G.trySwap(a, b)", TWO_COLOUR_SWAP)
+    game.js(SWAP_AND_END_THE_RUN, TWO_COLOUR_SWAP)
 
     first_water, _, second_water, *_ = game.js("G.S.charges")
     assert game.js("G.S.foes[0].hp") == 0
@@ -282,55 +235,111 @@ def test_bonus_move_skips_the_enemy_turn(new_game):
     assert game.js("G.S.phase") == "player"
 
 
-def test_turn_timer_warns_then_gives_the_enemies_their_turn(new_game):
-    game = _fight(new_game, ["goblin"])
-    _hold_foes(game)
-    before = _cooldowns(game)
+# A board with nothing matched on it and three swaps that matter: the fourth gem of the bottom row, moved one to
+# the left, lines up three fire gems there; the third gem of the second row, moved up, lines up three more on
+# the top row; and the last two gems of the fourth row match nothing whichever way round they lie.
+RUN_BOARD = [
+    [0, 0, 2, 3, 4, 0, 1],
+    [2, 3, 0, 0, 1, 2, 3],
+    [4, 0, 1, 2, 3, 4, 0],
+    [1, 2, 3, 4, 0, 1, 2],
+    [3, 4, 0, 1, 2, 3, 4],
+    [0, 0, 2, 0, 4, 0, 1],
+]
+BOTTOM_ROW_SWIPE = ((5, 3), (5, 2))
+TOP_ROW_SWIPE = ((1, 2), (0, 2))
+IDLE_SWIPE = ((3, 5), (3, 6))
+LIT_GEM_SWIPE = ((5, 0), (4, 0))
+LIT_GEMS = "document.querySelectorAll('#board .gem.matched').length"
+CENTRE_OF_CELL = """([row, col]) => {
+    const board = document.getElementById('board').getBoundingClientRect();
+    const first = document.querySelector('#board .gem').getBoundingClientRect();
+    const cellPx = first.width, edgePx = (board.width - cellPx * BOT.boardCols()) / 2;
+    return [board.left + edgePx + (col + 0.5) * cellPx, board.top + edgePx + (row + 0.5) * cellPx];
+}"""
 
-    game.wait_for("document.getElementById('timer').classList.contains('low')", TURN_TIMEOUT_MS)
-    assert _cooldowns(game) == before
 
-    game.wait_for(f"G.S.foes[0].turnsUntilMove < {HELD_COOLDOWN}", TURN_TIMEOUT_MS)
+def _fight_on_the_run_board(new_game):
+    """A battle drawn on RUN_BOARD, against one foe that waits."""
+    game = new_game(played(hero_level=5))
+    board = [colour for row in RUN_BOARD for colour in row]
+    game.js(
+        """board => G.startBattle(Object.assign(G.stageCfg(0), {
+            waves: [['troll']],
+            carry: {board, pw: board.map(() => 0), fever: {meterPct: 0, movesLeft: 0}},
+        }))""",
+        board,
+    )
     game.wait_player_turn()
-    assert game.js("G.S.turns") == 0
-
-
-def test_turn_still_ends_when_time_runs_out_during_a_swap_that_matches_nothing(new_game):
-    game = _fight(new_game, ["goblin"])
+    _set_bonus_move_combo(game, NEVER)
     _hold_foes(game)
+    return game
+
+
+def _swipe(game, swipe):
+    """Drag a gem onto its neighbour with the pointer, as a player does."""
+    (from_x, from_y), (to_x, to_y) = (game.js(CENTRE_OF_CELL, list(cell)) for cell in swipe)
+    game.page.mouse.move(from_x, from_y)
+    game.page.mouse.down()
+    game.page.mouse.move(to_x, to_y, steps=4)
+    game.page.mouse.up()
+
+
+def test_nothing_is_timed_before_the_first_swap(new_game):
+    game = _fight_on_the_run_board(new_game)
+
+    assert not game.turn_timer_is_running()
+    assert game.js("G.S.phase") == "player"
+
+
+def test_swipes_during_the_run_are_taken_at_once_and_light_the_gems_they_match(new_game):
+    game = _fight_on_the_run_board(new_game)
     game.set_speed(PLAYER_SPEED)
 
-    game.js(SWAP_JUST_BEFORE_TIME_RUNS_OUT, [*game.swap_without_match(), TURN_MS, 150])
+    _swipe(game, BOTTOM_ROW_SWIPE)
+    _swipe(game, TOP_ROW_SWIPE)
 
-    game.set_speed(FAST_SPEED)
-    game.wait_for(f"G.S.foes[0].turnsUntilMove < {HELD_COOLDOWN}", 3_000)
-    assert game.js("G.S.turns") == 0
+    assert game.js("G.S.phase") == "run"
+    assert game.js(LIT_GEMS) == game.js("G.S.run.matched.size") == 6
+    assert game.turn_timer_is_running()
+    assert _foe_hp(game) == game.js("G.S.foes[0].max")
 
 
-def test_turn_timer_pauses_while_the_element_chart_is_open(new_game):
-    game = _fight(new_game, ["goblin"])
+def test_a_lit_gem_cannot_be_swiped_away_and_the_run_goes_on(new_game):
+    game = _fight_on_the_run_board(new_game)
+    _swipe(game, BOTTOM_ROW_SWIPE)
+    board = game.js("G.S.board")
+
+    _swipe(game, LIT_GEM_SWIPE)
+
+    assert game.js("G.S.board") == board
+    assert game.js("G.S.phase") == "run"
+
+
+def test_a_swipe_that_matches_nothing_ends_the_turn_and_costs_nothing_else(new_game):
+    game = _fight_on_the_run_board(new_game)
+    _swipe(game, BOTTOM_ROW_SWIPE)
+
+    _swipe(game, IDLE_SWIPE)
+    game.wait_player_turn()
+
+    assert _foe_hp(game) < game.js("G.S.foes[0].max")
+    assert game.js("G.S.hp") == game.js("G.S.maxHp")
+    assert game.js("G.S.turns") == 1
+    assert _cooldowns(game) == [HELD_COOLDOWN - 1]
+    assert game.js(LIT_GEMS) == 0
+
+
+def test_the_run_clock_waits_while_the_element_chart_is_open(new_game):
+    game = _fight_on_the_run_board(new_game)
+    _swipe(game, BOTTOM_ROW_SWIPE)
 
     game.page.click("#elh")
     assert not game.turn_timer_is_running()
 
     game.page.click("#ok")
     assert game.turn_timer_is_running()
-
-
-def test_turn_timer_runs_after_closing_a_chart_opened_during_the_enemy_turn(new_game):
-    game = _fight(new_game, ["goblin"])
-    _disarm_team(game)
-    _hold_foes(game)
-    game.set_speed(PLAYER_SPEED)
-    game.js("() => { const [a, b] = BOT.best(); G.trySwap(a, b); }")
-    game.wait_for("G.S.phase === 'resolve'")
-
-    game.page.click("#elh")
-    game.set_speed(FAST_SPEED)
-    game.wait_player_turn()
-    game.page.click("#ok")
-
-    assert game.turn_timer_is_running()
+    assert game.js("G.S.phase") == "run"
 
 
 def test_charged_hero_is_flagged_and_a_tap_fires_the_special(new_game):
