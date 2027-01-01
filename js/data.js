@@ -76,26 +76,26 @@ const HEROES=[
 {n:'Morrow',t:'Grave Reaper',e:4,atk:140,hp:700,k:'reap',sp:'Reap',px:[4,6],cost:25,d:p=>`${p}× damage to the weakest enemy, doubled below ${asPct(TUNING.reapFinishBelowHealthFraction)}% health`}
 ];
 const FOES={
-goblin:{n:'Bog Goblin',e:2,hp:1500,atk:320,cd:2},
-imp:{n:'Cinder Imp',e:0,hp:1300,atk:360,cd:2},
-wisp:{n:'Mire Wisp',e:1,hp:1600,atk:300,cd:2},
-golem:{n:'Rune Golem',e:3,hp:2400,atk:400,cd:3},
-wolf:{n:'Dusk Wolf',e:4,hp:2200,atk:460,cd:3},
-wyrm:{n:'Ashen Wyrm',e:0,hp:9000,atk:780,cd:3,boss:1},
-troll:{n:'Frost Troll',e:1,hp:2900,atk:430,cd:3,regen:.06,tr:'regenerates'},
-shard:{n:'Shardling',e:3,hp:1700,atk:360,cd:2,frozenGemCount:2,tr:'freezes gems'},
-wraith:{n:'Hollow Wraith',e:4,hp:2000,atk:540,cd:3,tr:'hits hard'},
-lich:{n:'Rime Lich',e:1,hp:11000,atk:720,cd:2,boss:1,pat:['bolt','freeze','nova'],tr:'Freeze, then Glacial Nova'},
-ogre:{is:.86,n:'Cinder Ogre',e:0,hp:10500,atk:700,cd:2,boss:1,pat:['smash','smash','erupt'],tr:'Eruption every third move'},
-witch:{is:.86,n:'Ash Witch',e:4,hp:10000,atk:740,cd:2,boss:1,pat:['hex','drain'],tr:'drains your health'},
-yeti:{is:.86,n:'Frost Yeti',e:1,hp:11000,atk:740,cd:2,boss:1,pat:['smash','freeze','smash'],tr:'Freeze'},
-knight:{is:.86,n:'Glacier Knight',e:3,hp:10000,atk:720,cd:2,boss:1,pat:['smash','guard','cleave'],tr:'Ice Guard, then Glacial Cleave'},
-thorn:{n:'Thornling',e:2,hp:2200,atk:440,cd:2,rootedGemCount:2,tr:'tangles gems'},
-weaver:{is:.78,n:'Venom Weaver',e:4,hp:2100,atk:480,cd:3,poisonMultiplier:.35,tr:'poisons'},
-beetle:{n:'Sunshell Beetle',e:3,hp:3400,atk:380,cd:3,mend:.08,tr:'heals allies'},
-bloom:{is:.74,n:'Corpse Bloom',e:2,hp:8000,atk:600,cd:2,boss:1,pat:['bite','spores','roots'],tr:'Spores and roots'},
-viper:{is:.8,n:'Nightfang Viper',e:4,hp:7600,atk:700,cd:2,boss:1,pat:['bite','bite','venom'],tr:'Venom Strike'},
-treant:{is:.7,n:'Elder Treant',e:2,hp:14000,atk:760,cd:2,boss:1,pat:['slam','roots','quake','spores'],tr:'Roots, Earthquake, spores'}
+goblin:{n:'Bog Goblin',e:2,hp:1500,atk:320,cooldownTurns:2},
+imp:{n:'Cinder Imp',e:0,hp:1300,atk:360,cooldownTurns:2},
+wisp:{n:'Mire Wisp',e:1,hp:1600,atk:300,cooldownTurns:2},
+golem:{n:'Rune Golem',e:3,hp:2400,atk:400,cooldownTurns:3},
+wolf:{n:'Dusk Wolf',e:4,hp:2200,atk:460,cooldownTurns:3},
+wyrm:{n:'Ashen Wyrm',e:0,hp:9000,atk:780,cooldownTurns:3,isBoss:true},
+troll:{n:'Frost Troll',e:1,hp:2900,atk:430,cooldownTurns:3,regenFraction:.06,trait:'regenerates'},
+shard:{n:'Shardling',e:3,hp:1700,atk:360,cooldownTurns:2,frozenGemCount:2,trait:'freezes gems'},
+wraith:{n:'Hollow Wraith',e:4,hp:2000,atk:540,cooldownTurns:3,trait:'hits hard'},
+lich:{n:'Rime Lich',e:1,hp:11000,atk:720,cooldownTurns:2,isBoss:true,pattern:['bolt','freeze','nova'],trait:'Freeze, then Glacial Nova'},
+ogre:{iconScale:.86,n:'Cinder Ogre',e:0,hp:10500,atk:700,cooldownTurns:2,isBoss:true,pattern:['smash','smash','erupt'],trait:'Eruption every third move'},
+witch:{iconScale:.86,n:'Ash Witch',e:4,hp:10000,atk:740,cooldownTurns:2,isBoss:true,pattern:['hex','drain'],trait:'drains your health'},
+yeti:{iconScale:.86,n:'Frost Yeti',e:1,hp:11000,atk:740,cooldownTurns:2,isBoss:true,pattern:['smash','freeze','smash'],trait:'Freeze'},
+knight:{iconScale:.86,n:'Glacier Knight',e:3,hp:10000,atk:720,cooldownTurns:2,isBoss:true,pattern:['smash','guard','cleave'],trait:'Ice Guard, then Glacial Cleave'},
+thorn:{n:'Thornling',e:2,hp:2200,atk:440,cooldownTurns:2,rootedGemCount:2,trait:'tangles gems'},
+weaver:{iconScale:.78,n:'Venom Weaver',e:4,hp:2100,atk:480,cooldownTurns:3,poisonMultiplier:.35,trait:'poisons'},
+beetle:{n:'Sunshell Beetle',e:3,hp:3400,atk:380,cooldownTurns:3,mendFraction:.08,trait:'heals allies'},
+bloom:{iconScale:.74,n:'Corpse Bloom',e:2,hp:8000,atk:600,cooldownTurns:2,isBoss:true,pattern:['bite','spores','roots'],trait:'Spores and roots'},
+viper:{iconScale:.8,n:'Nightfang Viper',e:4,hp:7600,atk:700,cooldownTurns:2,isBoss:true,pattern:['bite','bite','venom'],trait:'Venom Strike'},
+treant:{iconScale:.7,n:'Elder Treant',e:2,hp:14000,atk:760,cooldownTurns:2,isBoss:true,pattern:['slam','roots','quake','spores'],trait:'Roots, Earthquake, spores'}
 };
 /* What each foe move does. damageMultiplier scales the foe's attack (0: the move does not hit); where there is
    an `enraged` twin of a value, a boss below half health uses it. `banner` is the colour the move's name is
@@ -124,50 +124,51 @@ const STAGES=[
 {n:'Cinder Path',m:.6,w:[['imp'],['imp','goblin']],x:24},
 {n:'Misty Ford',m:.65,w:[['wisp','wisp'],['wisp','imp']],x:58},
 {n:'Old Watchtower',m:.7,w:[['golem'],['goblin','golem']],x:80},
-{n:"Brute's Hollow",m:.72,mini:1,fs:2,w:[['goblin','imp'],['ogre']],x:50},
+{n:"Brute's Hollow",m:.72,isMiniBoss:true,fs:2,w:[['goblin','imp'],['ogre']],x:50},
 {n:'Duskwood',m:.76,w:[['wolf'],['wolf','wolf']],x:22},
 {n:'Sunken Shrine',m:.8,w:[['wisp','wisp','wisp'],['golem','wolf']],x:50},
 {n:'Ember Gate',m:.84,w:[['imp','imp'],['wolf','golem','imp']],x:78},
 {n:'Scorched Steps',m:.88,w:[['imp','goblin','imp'],['golem','wolf']],x:52},
-{n:"Witch's Pyre",m:.88,mini:1,fs:2,w:[['wolf','imp'],['wisp','golem'],['witch']],x:28},
+{n:"Witch's Pyre",m:.88,isMiniBoss:true,fs:2,w:[['wolf','imp'],['wisp','golem'],['witch']],x:28},
 {n:'Ashfall Ridge',m:.92,w:[['golem','imp'],['wolf','wolf','imp']],x:60},
 {n:'Smoldering Bridge',m:.95,w:[['wisp','imp','wisp'],['goblin','golem','goblin']],x:82},
 {n:'Cinder Keep',m:.98,w:[['golem','golem'],['imp','wolf','imp']],x:54},
 {n:'Obsidian Stair',m:1,w:[['wolf','imp','wolf'],['golem','wisp','golem']],x:26},
-{n:"Wyrm's Lair",m:1.05,boss:1,w:[['goblin','imp'],['wisp','wolf','goblin'],['wyrm']],x:50},
+{n:"Wyrm's Lair",m:1.05,isBoss:true,w:[['goblin','imp'],['wisp','wolf','goblin'],['wyrm']],x:50},
 {n:'Frozen Pass',ch:1,m:1.2,fs:2,w:[['shard','wisp'],['troll']],x:50},
 {n:'Rimewood',ch:1,m:1.24,fs:2,w:[['wolf','shard'],['wraith','wolf']],x:26},
 {n:'Hollow Cairn',ch:1,m:1.28,fs:2,w:[['wraith'],['shard','wraith','shard']],x:60},
 {n:'Glacier Steps',ch:1,m:1.32,fs:2,w:[['troll','shard'],['golem','troll']],x:80},
-{n:'Yeti Cavern',ch:1,m:1.3,mini:1,fs:3,w:[['shard','wisp'],['yeti']],x:50},
+{n:'Yeti Cavern',ch:1,m:1.3,isMiniBoss:true,fs:3,w:[['shard','wisp'],['yeti']],x:50},
 {n:'Moonlit Tarn',ch:1,m:1.38,fs:2,w:[['wisp','wisp','shard'],['wraith','troll']],x:22},
 {n:'Bone Chapel',ch:1,m:1.42,fs:2,w:[['wraith','wraith'],['shard','troll','wolf'],['wraith','golem']],x:50},
 {n:'Shiver Gate',ch:1,m:1.46,fs:2,w:[['troll','troll'],['wraith','shard','wraith']],x:78},
 {n:'Whiteout Trail',ch:1,m:1.5,fs:2,w:[['troll','wisp'],['shard','wraith','shard']],x:52},
-{n:"Knight's Vigil",ch:1,m:1.48,mini:1,fs:3,w:[['wraith','shard'],['troll','wisp'],['knight']],x:28},
+{n:"Knight's Vigil",ch:1,m:1.48,isMiniBoss:true,fs:3,w:[['wraith','shard'],['troll','wisp'],['knight']],x:28},
 {n:'Frozen Bastion',ch:1,m:1.55,fs:2,w:[['troll','shard'],['wraith','troll','wisp']],x:60},
 {n:'Hailstone Ridge',ch:1,m:1.6,fs:2,w:[['shard','shard','shard'],['troll','wraith']],x:82},
 {n:'Crystal Vault',ch:1,m:1.64,fs:2,w:[['wraith','wisp','wraith'],['troll','shard','golem']],x:54},
 {n:'Rimebound Stair',ch:1,m:1.68,fs:2,w:[['troll','wraith','troll'],['shard','wraith','shard']],x:26},
-{n:"Lich's Throne",ch:1,m:1.75,boss:1,fs:5,w:[['shard','wraith'],['troll','shard','wraith'],['lich']],x:50},
+{n:"Lich's Throne",ch:1,m:1.75,isBoss:true,fs:5,w:[['shard','wraith'],['troll','shard','wraith'],['lich']],x:50},
 {n:'Tangled Path',ch:2,m:1.6,fs:2,w:[['thorn','wolf'],['thorn','shard']],x:50},
 {n:'Fernhollow',ch:2,m:1.65,fs:2,w:[['weaver','thorn'],['troll','thorn']],x:24},
 {n:'Canopy Bridge',ch:2,m:1.7,fs:2,w:[['beetle','thorn'],['weaver','weaver']],x:56},
 {n:'Mossy Shrine',ch:2,m:1.75,fs:2,w:[['thorn','beetle','thorn'],['weaver','golem']],x:80},
-{n:'Bloom Grotto',ch:2,m:1.7,mini:1,fs:4,w:[['thorn','weaver'],['bloom']],x:50},
+{n:'Bloom Grotto',ch:2,m:1.7,isMiniBoss:true,fs:4,w:[['thorn','weaver'],['bloom']],x:50},
 {n:'Glowcap Marsh',ch:2,m:1.8,fs:2,w:[['weaver','beetle'],['thorn','thorn','wraith']],x:22},
 {n:'Vine Ruins',ch:2,m:1.85,fs:2,w:[['beetle','beetle'],['weaver','thorn','weaver']],x:50},
 {n:'Sunken Idol',ch:2,m:1.9,fs:2,w:[['thorn','troll','thorn'],['beetle','wraith']],x:78},
 {n:'Strangler Fig',ch:2,m:1.95,fs:2,w:[['weaver','thorn','beetle'],['weaver','weaver']],x:52},
-{n:"Viper's Den",ch:2,m:1.9,mini:1,fs:4,w:[['weaver','thorn'],['beetle','weaver'],['viper']],x:28},
+{n:"Viper's Den",ch:2,m:1.9,isMiniBoss:true,fs:4,w:[['weaver','thorn'],['beetle','weaver'],['viper']],x:28},
 {n:'Amber Falls',ch:2,m:2,fs:2,w:[['beetle','thorn','beetle'],['weaver','wraith','weaver']],x:60},
 {n:'Rotwood',ch:2,m:2.05,fs:2,w:[['thorn','thorn','thorn'],['beetle','weaver','troll']],x:82},
 {n:'Elder Grove',ch:2,m:2.02,fs:2,w:[['weaver','beetle','weaver'],['thorn','shard','thorn']],x:54},
 {n:'Heartroot Gate',ch:2,m:2.08,fs:2,w:[['beetle','weaver','beetle'],['thorn','weaver','thorn']],x:26},
-{n:"Treant's Heart",ch:2,m:2.25,boss:1,fs:6,w:[['thorn','weaver'],['beetle','thorn','weaver'],['treant']],x:50}
+{n:"Treant's Heart",ch:2,m:2.25,isBoss:true,fs:6,w:[['thorn','weaver'],['beetle','thorn','weaver'],['treant']],x:50}
 ];
 const CHAPTERS=[{n:'Ashen Vale',a:0,b:15,goal:'Climb to the Wyrm',bg:0,g0:80,gk:15},{n:'Frostfang Peaks',a:15,b:30,goal:'Climb to the Rime Lich',frost:1,bg:1,g0:320,gk:15},{n:'Thornwild',a:30,b:45,goal:'Reach the Elder Treant',jungle:1,bg:3,g0:560,gk:30}];
 const NH=HEROES.length;
+const STAGE_IDS=STAGES.map((_,stage)=>stage);
 const ELEMENTS=NAME.map((_,element)=>element),DARK=4,LIGHT=3;
 /* BEATS[element] is the element it hits hard. Fire, water and nature go round in a ring; light and dark beat each other. */
 const BEATS=[2,0,1,4,3];
@@ -177,4 +178,4 @@ const RCOL={Damage:'#ff9a6a',Healer:'#7dffaa',Control:'#9fdcff',Support:'#ffd86b
 const TPOOL=['goblin','imp','wisp','golem','wolf','troll','shard','wraith','thorn','weaver','beetle'];
 /* The combo sizes that pay a reward. */
 const TIER={surge:4,bonus:6,shock:8};
-export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};
+export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,STAGE_IDS,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};

@@ -9,6 +9,7 @@ import {
   NH,
   RCOL,
   STAGES,
+  STAGE_IDS,
   TEAM_SIZE,
   TIER,
   TUNING,
@@ -66,7 +67,7 @@ const classes = (base, flags) => [base, ...Object.keys(flags).filter((name) => f
 const starsHTML = (stars) => [0, 1, 2].map((slot) => star(slot < stars)).join('');
 const elementTag = (e) => `<span style="color:${COL[e]}">${NAME[e]}</span>`;
 const roleTag = (i) => `<span class="role" style="color:${RCOL[role(i)]}">${role(i)}</span>`;
-const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].tr ? ', ' + FOES[k].tr : ''})`;
+const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].trait ? ', ' + FOES[k].trait : ''})`;
 const foePreviewHTML = (foes) =>
   `<div class="preview">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>`;
 const portraitPreviewHTML = (i, ev) =>
@@ -127,7 +128,7 @@ const MAP_LOOKS = {
 const MAP_MARGIN_PX = 72,
   STAGE_GAP_PX = 120,
   BOSS_GAP_PX = 178;
-const isBossStage = (i) => !!(STAGES[i].boss || STAGES[i].mini);
+const isBossStage = (i) => !!(STAGES[i].isBoss || STAGES[i].isMiniBoss);
 function mapLook(chapter) {
   if (chapter.frost) return MAP_LOOKS.frost;
   return chapter.jungle ? MAP_LOOKS.jungle : MAP_LOOKS.ember;
@@ -148,7 +149,7 @@ function mapModel() {
   /* A save can name a chapter that is not open yet; the map then shows the first one. */
   const chapterIndex = chUnlocked(save, save.ch) ? save.ch : 0,
     chapter = CHAPTERS[chapterIndex],
-    stageIds = STAGES.map((_, i) => i).slice(chapter.a, chapter.b),
+    stageIds = STAGE_IDS.slice(chapter.a, chapter.b),
     { heightPx, ys } = stageHeights(stageIds),
     next = stageIds.find((i) => unlocked(save, i) && save.stages[i].c === 0) ?? -1;
   return {
@@ -187,7 +188,7 @@ function mapPathHTML(map) {
 }
 function stageIconHTML(node) {
   if (node.isLocked) return LOCK;
-  const scale = FOES[node.iconFoe].is,
+  const scale = FOES[node.iconFoe].iconScale,
     size = scale ? ` style="width:${scale * 100}%;height:${scale * 100}%"` : '';
   return `<img src="${foeURL(node.iconFoe)}" alt=""${size}>`;
 }
@@ -472,7 +473,7 @@ function renderTower() {
 
 /* ---------- where gold and shards come from ---------- */
 function explainGold() {
-  const cleared = STAGES.map((_, i) => i).filter((i) => save.stages[i].c > 0),
+  const cleared = STAGE_IDS.filter((i) => save.stages[i].c > 0),
     best = cleared.at(-1),
     example = cleared.length ? `: ${STAGES[best].n} pays ${stageGold(best)} gold` : '';
   notice(
@@ -482,9 +483,8 @@ function explainGold() {
 }
 /* The shards the player could go and collect right now. */
 function shardsWaitingHTML() {
-  const stageIds = STAGES.map((_, i) => i),
-    firstClears = stageIds.filter((i) => unlocked(save, i) && !save.stages[i].c),
-    missingStars = stageIds.filter((i) => save.stages[i].c > 0 && save.stages[i].s < 3),
+  const firstClears = STAGE_IDS.filter((i) => unlocked(save, i) && !save.stages[i].c),
+    missingStars = STAGE_IDS.filter((i) => save.stages[i].c > 0 && save.stages[i].s < 3),
     nextMilestone = (Math.floor(save.tower.ms / TUNING.towerMilestoneFloors) + 1) * TUNING.towerMilestoneFloors,
     stageNames = (ids) => names(ids.slice(0, 3).map((i) => STAGES[i].n)),
     lines = [];
@@ -584,7 +584,8 @@ function unlockedNoteHTML(i, isFirstClear) {
   const chapterIndex = STAGES[i].ch | 0,
     nextChapter = CHAPTERS[chapterIndex + 1];
   if (!isFirstClear) return '';
-  if (!STAGES[i].boss) return i + 1 < CHAPTERS[chapterIndex].b ? `<p>Next stage unlocked: ${STAGES[i + 1].n}</p>` : '';
+  if (!STAGES[i].isBoss)
+    return i + 1 < CHAPTERS[chapterIndex].b ? `<p>Next stage unlocked: ${STAGES[i + 1].n}</p>` : '';
   if (!nextChapter) return '<p>Chapter cleared! Replay any stage for more gold and shards.</p>';
   return `<p><b style="color:#bfe8ff">Chapter ${chapterIndex + 2} unlocked: ${nextChapter.n}.</b>${chapterIndex === 0 ? ' The Endless Tower is open too.' : ''}</p>`;
 }
@@ -593,7 +594,7 @@ function victory(result) {
     healthFraction = result.hp / result.maxHp,
     stars = starsFor(healthFraction),
     paid = reward(save, i, stars, Math.random),
-    opensChapter = paid.first && STAGES[i].boss && (STAGES[i].ch | 0) + 1 < CHAPTERS.length;
+    opensChapter = paid.first && STAGES[i].isBoss && (STAGES[i].ch | 0) + 1 < CHAPTERS.length;
   persist();
   card(`<h2>Victory</h2><div class="bigstars">${starsHTML(stars)}</div>
 ${rewardRowHTML(paid.gold, paid.shards)}

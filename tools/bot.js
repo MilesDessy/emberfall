@@ -52,7 +52,7 @@ window.BOT = {
     const heroesPerColour = [0, 0, 0, 0, 0];
     S.team.forEach(hero => heroesPerColour[G.HEROES[hero].e]++);
     const foe = S.foes.find(f => f.hp > 0);
-    const foeColour = foe ? G.FOES[foe.k].e : 0;
+    const foeColour = foe ? G.FOES[foe.key].e : 0;
     let best = null, bestScore = -1;
     for (let i = 0; i < S.board.length; i++) {
       if (isStuck(i)) continue;

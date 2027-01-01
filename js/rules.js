@@ -220,11 +220,11 @@ function collapse(grid, nextColour) {
 /* ---------- foes ---------- */
 /* The move a foe makes next: the next one of its pattern, or a plain attack if it has none. */
 function foeMoveKey(foe) {
-  const pattern = FOES[foe.k].pat;
-  return pattern ? pattern[foe.pi % pattern.length] : 'attack';
+  const pattern = FOES[foe.key].pattern;
+  return pattern ? pattern[foe.patternIndex % pattern.length] : 'attack';
 }
 /* A boss weighs as much as three ordinary foes when a team is judged against a list of them. */
-const weightedByBoss = (foeKeys) => foeKeys.flatMap((k) => (FOES[k].boss ? [k, k, k] : [k]));
+const weightedByBoss = (foeKeys) => foeKeys.flatMap((k) => (FOES[k].isBoss ? [k, k, k] : [k]));
 
 /* ---------- heroes: stats, levels, recruiting ---------- */
 const lvMult = (save, i) =>
@@ -363,7 +363,7 @@ const stageGold = (i) => {
   const C = CHAPTERS[chOf(i)];
   return C.g0 + C.gk * (i - C.a);
 };
-const stageShards = (i) => STAGES[i].fs || (STAGES[i].boss ? TUNING.bossFirstClearShards : 1);
+const stageShards = (i) => STAGES[i].fs || (STAGES[i].isBoss ? TUNING.bossFirstClearShards : 1);
 function stageCfg(i) {
   const s = STAGES[i];
   return { mode: 'stage', stage: i, name: s.n, waves: s.w, m: s.m, bg: CHAPTERS[s.ch | 0].bg };

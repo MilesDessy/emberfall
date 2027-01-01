@@ -103,7 +103,7 @@ def _disarm_team(game):
 
 def _hold_foes(game):
     """Keep the foes from attacking for the length of a test."""
-    game.js("turns => G.S.foes.forEach(foe => { foe.cd = turns; })", HELD_COOLDOWN)
+    game.js("turns => G.S.foes.forEach(foe => { foe.turnsUntilMove = turns; })", HELD_COOLDOWN)
 
 
 def _slot_of(game, special_kind):
@@ -112,12 +112,12 @@ def _slot_of(game, special_kind):
 
 def _move_position(game, move):
     """Where `move` sits in the first foe's repeating pattern of moves."""
-    return game.js("move => G.FOES[G.S.foes[0].k].pat.indexOf(move)", move)
+    return game.js("move => G.FOES[G.S.foes[0].key].pattern.indexOf(move)", move)
 
 
 def _arm_foe_move(game, position):
     """Make the first foe act on its next turn, with the move at `position`."""
-    game.js("position => { G.S.foes[0].pi = position; G.S.foes[0].cd = 1; }", position)
+    game.js("position => { G.S.foes[0].patternIndex = position; G.S.foes[0].turnsUntilMove = 1; }", position)
 
 
 def _lay_board(game, rows):
@@ -129,7 +129,7 @@ def _foe_hp(game, index=0):
 
 
 def _cooldowns(game):
-    return game.js("G.S.foes.map(foe => foe.cd)")
+    return game.js("G.S.foes.map(foe => foe.turnsUntilMove)")
 
 
 def test_rooted_gem_cannot_be_swapped(new_game):
@@ -213,7 +213,7 @@ def test_knight_raises_its_guard(new_game):
 
     game.play_best_move()
 
-    assert game.js("G.S.foes[0].gd") > 0
+    assert game.js("G.S.foes[0].guardTurnsLeft") > 0
 
 
 def test_guarding_foe_takes_less_damage(new_game):
@@ -223,7 +223,7 @@ def test_guarding_foe_takes_less_damage(new_game):
     game.fire_special(strike)
     open_damage = hp_start - _foe_hp(game)
 
-    game.js("G.S.foes[0].gd = 2")
+    game.js("G.S.foes[0].guardTurnsLeft = 2")
     game.fire_special(strike)
     guarded_damage = hp_start - open_damage - _foe_hp(game)
 
@@ -235,7 +235,7 @@ def test_guarding_foe_takes_less_damage_from_a_shockwave(new_game):
     # shockwave, which strikes every foe with the same force.
     game = _fight(new_game, ["goblin", "knight", "knight"])
     _hold_foes(game)
-    game.js("() => { G.S.foes[0].hp = G.S.foes[0].max = 1e9; G.S.foes[2].gd = 2; G.TIER.shock = 1; }")
+    game.js("() => { G.S.foes[0].hp = G.S.foes[0].max = 1e9; G.S.foes[2].guardTurnsLeft = 2; G.TIER.shock = 1; }")
     open_knight_hp, guarding_knight_hp = _foe_hp(game, 1), _foe_hp(game, 2)
 
     game.play_best_move()
@@ -290,7 +290,7 @@ def test_turn_timer_warns_then_gives_the_enemies_their_turn(new_game):
     game.wait_for("document.getElementById('timer').classList.contains('low')", TURN_TIMEOUT_MS)
     assert _cooldowns(game) == before
 
-    game.wait_for(f"G.S.foes[0].cd < {HELD_COOLDOWN}", TURN_TIMEOUT_MS)
+    game.wait_for(f"G.S.foes[0].turnsUntilMove < {HELD_COOLDOWN}", TURN_TIMEOUT_MS)
     game.wait_player_turn()
     assert game.js("G.S.turns") == 0
 
@@ -303,7 +303,7 @@ def test_turn_still_ends_when_time_runs_out_during_a_swap_that_matches_nothing(n
     game.js(SWAP_JUST_BEFORE_TIME_RUNS_OUT, [*game.swap_without_match(), TURN_MS, 150])
 
     game.set_speed(FAST_SPEED)
-    game.wait_for(f"G.S.foes[0].cd < {HELD_COOLDOWN}", 3_000)
+    game.wait_for(f"G.S.foes[0].turnsUntilMove < {HELD_COOLDOWN}", 3_000)
     assert game.js("G.S.turns") == 0
 
 
@@ -366,7 +366,7 @@ def test_every_move_of_every_foe_plays_out(new_game):
     game = new_game(played())
     foe_moves = game.js(
         """() => Object.entries(G.FOES).flatMap(([foe, spec]) =>
-            (spec.pat || ['attack']).map((_, position) => [foe, position]))"""
+            (spec.pattern || ['attack']).map((_, position) => [foe, position]))"""
     )
 
     for foe, position in foe_moves:
@@ -374,5 +374,5 @@ def test_every_move_of_every_foe_plays_out(new_game):
         _disarm_team(game)
         _arm_foe_move(game, position)
         game.play_best_move()
-        has_restarted_its_countdown = game.js("G.S.foes[0].cd") > 1
+        has_restarted_its_countdown = game.js("G.S.foes[0].turnsUntilMove") > 1
         assert has_restarted_its_countdown, f"{foe}, move {position}"

@@ -198,8 +198,8 @@ function repaint() {
 function buildFoes() {
   foesEl.innerHTML = S.foes
     .map((f, i) => {
-      const F = FOES[f.k];
-      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.boss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.k)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;
+      const F = FOES[f.key];
+      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.isBoss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;
     })
     .join('');
   $('wave').textContent = S.mode === 'tower' ? `Floor ${S.floor}` : `Wave ${S.wave + 1} of ${S.waves.length}`;
@@ -208,12 +208,12 @@ function buildFoes() {
 }
 function cooldownLabel(f) {
   const moveName = MOVES[foeMoveKey(f)].name || 'Attacks';
-  return f.cd <= 1 ? `${moveName} next turn` : `${moveName} in ${f.cd}`;
+  return f.turnsUntilMove <= 1 ? `${moveName} next turn` : `${moveName} in ${f.turnsUntilMove}`;
 }
 function moodLabel(f) {
   if (f.hp <= 0) return '';
-  if (f.gd > 0) return 'GUARD';
-  return FOES[f.k].boss && f.hp < f.max * TUNING.enragedBelowHealthFraction ? 'ENRAGED' : '';
+  if (f.guardTurnsLeft > 0) return 'GUARD';
+  return FOES[f.key].isBoss && f.hp < f.max * TUNING.enragedBelowHealthFraction ? 'ENRAGED' : '';
 }
 function updFoes() {
   [...foesEl.children].forEach((el, i) => {
@@ -223,7 +223,7 @@ function updFoes() {
       scale = `scaleX(${(f.hp / f.max).toFixed(4)})`;
     if (bar.style.transform !== scale) bar.style.transform = scale;
     cd.textContent = cooldownLabel(f);
-    cd.classList.toggle('now', f.cd <= 1);
+    cd.classList.toggle('now', f.turnsUntilMove <= 1);
     el.querySelector('.rage').textContent = moodLabel(f);
     el.classList.toggle('tgt', i === S.tgt && f.hp > 0);
     el.classList.toggle('dead', f.hp <= 0);
@@ -545,7 +545,7 @@ const battleView = {
   },
   async foeActs(outcome) {
     const move = MOVES[outcome.move],
-      foeSpec = FOES[S.foes[outcome.foeIndex].k];
+      foeSpec = FOES[S.foes[outcome.foeIndex].key];
     if (move.banner) banner(move.name, move.banner === 'element' ? COL[foeSpec.e] : move.banner);
     for (const [what, show] of Object.entries(MOVE_SHOWS))
       if (what in outcome) show(outcome[what], foeSpec.n, outcome.foeIndex);
@@ -648,7 +648,7 @@ function onFoeTap(e) {
   const button = e.target.closest('.foe');
   if (!button || !S || !aimAt(+button.dataset.i)) return;
   updFoes();
-  const F = FOES[S.foes[S.tgt].k],
+  const F = FOES[S.foes[S.tgt].key],
     resisted = ELEMENTS.filter((element) => adv(element, F.e) < 1);
   say(
     emphasised(

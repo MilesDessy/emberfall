@@ -109,8 +109,8 @@ test('every fifth tower floor ends with a boss, the others have none', () => {
   for (let floor = 1; floor <= 60; floor++) {
     const foes = towerFoes(floor);
     assert.ok(foes.length >= 1);
-    const bosses = foes.filter(foe => FOES[foe].boss);
-    if (floor % 5 === 0) assert.ok(FOES[foes.at(-1)].boss && bosses.length === 1, `floor ${floor}`);
+    const bosses = foes.filter(foe => FOES[foe].isBoss);
+    if (floor % 5 === 0) assert.ok(FOES[foes.at(-1)].isBoss && bosses.length === 1, `floor ${floor}`);
     else assert.equal(bosses.length, 0, `floor ${floor}`);
   }
 });
@@ -392,13 +392,13 @@ test('a milestone floor pays gold and a chest every time, and its shards the fir
 });
 
 test('a foe with a pattern goes through it in order and starts over; one without only attacks', () => {
-  const [patterned, pattern] = Object.entries(FOES).map(([key, foe]) => [key, foe.pat]).find(([, moves]) => moves?.length > 1);
-  const plain = Object.keys(FOES).find((key) => !FOES[key].pat);
+  const [patterned, pattern] = Object.entries(FOES).map(([key, foe]) => [key, foe.pattern]).find(([, moves]) => moves?.length > 1);
+  const plain = Object.keys(FOES).find((key) => !FOES[key].pattern);
 
-  const moves = pattern.concat(pattern).map((_, turn) => foeMoveKey({ k: patterned, pi: turn }));
+  const moves = pattern.concat(pattern).map((_, turn) => foeMoveKey({ key: patterned, patternIndex: turn }));
 
   assert.deepEqual(moves, pattern.concat(pattern));
-  assert.equal(foeMoveKey({ k: plain, pi: 3 }), 'attack');
+  assert.equal(foeMoveKey({ key: plain, patternIndex: 3 }), 'attack');
 });
 
 test('cells are drawn without repeats, from the candidates only, the same way for the same dice', () => {

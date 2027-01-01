@@ -97,7 +97,7 @@ async function playToTheEnd(S) {
 }
 
 const disarm = (S) => { S.atk = S.atk.map(() => 0); };
-const holdFoes = (S) => S.foes.forEach((foe) => { foe.cd = HELD_COOLDOWN; });
+const holdFoes = (S) => S.foes.forEach((foe) => { foe.turnsUntilMove = HELD_COOLDOWN; });
 const layBoard = (S, rows) => { S.board = rows.flat(); };
 const slotOf = (S, skill) => S.team.findIndex((hero) => HEROES[hero].k === skill);
 
@@ -239,7 +239,7 @@ test('a guarding foe takes less from a shockwave than one with its guard down', 
   const S = await fight(['goblin', 'knight', 'knight']);
   holdFoes(S);
   S.foes[0].hp = S.foes[0].max = 1e9;
-  S.foes[2].gd = 2;
+  S.foes[2].guardTurnsLeft = 2;
   TIER.shock = 1;
 
   await playMove(S);
@@ -254,11 +254,11 @@ test('when the turn runs out the enemies act and no move is counted', async () =
 
   clock.advance(TUNING.turnSeconds * 1000 - 1);
   await settled();
-  assert.equal(S.foes[0].cd, HELD_COOLDOWN);
+  assert.equal(S.foes[0].turnsUntilMove, HELD_COOLDOWN);
 
   clock.advance(1);
   await settled();
-  assert.equal(S.foes[0].cd, HELD_COOLDOWN - 1);
+  assert.equal(S.foes[0].turnsUntilMove, HELD_COOLDOWN - 1);
   assert.equal(S.turns, 0);
   assert.equal(S.phase, 'player');
   assert.equal(told('timeIsUp').length, 1);
@@ -291,7 +291,7 @@ test('a frozen or rooted gem refuses to move and says why', async () => {
 });
 
 const movesOfEveryFoe = Object.entries(FOES).flatMap(([foe, spec]) =>
-  (spec.pat ?? ['attack']).map((move, position) => ({ foe, move, position })),
+  (spec.pattern ?? ['attack']).map((move, position) => ({ foe, move, position })),
 );
 
 test('every move of every foe lands and is shown as what it did', async () => {
@@ -300,7 +300,7 @@ test('every move of every foe lands and is shown as what it did', async () => {
     const S = await fight([foe, 'goblin']);
     disarm(S);
     holdFoes(S);
-    Object.assign(S.foes[0], { pi: position, cd: 1, hp: Math.round(S.foes[0].max * 0.9) });
+    Object.assign(S.foes[0], { patternIndex: position, turnsUntilMove: 1, hp: Math.round(S.foes[0].max * 0.9) });
     S.foes[1].hp = Math.round(S.foes[1].max * 0.5);
     const before = { teamHp: S.hp, foeHp: S.foes[0].hp, allyHp: S.foes[1].hp };
     seen = [];
@@ -311,8 +311,8 @@ test('every move of every foe lands and is shown as what it did', async () => {
     assert.equal(told('foeActs').length, 1, label);
     const shown = lastTold('foeActs');
     assert.equal(shown.move, move, label);
-    assert.ok(S.foes[0].cd > 1, label);
-    const pattern = FOES[foe].pat ?? ['attack'];
+    assert.ok(S.foes[0].turnsUntilMove > 1, label);
+    const pattern = FOES[foe].pattern ?? ['attack'];
     assert.equal(foeMoveKey(S.foes[0]), pattern[(position + 1) % pattern.length], label);
     const poisonTick = told('poisonHurts').reduce((sum, tick) => sum + tick.damage, 0);
     assert.equal(before.teamHp - S.hp, (shown.hurt ? shown.hurt.damage : 0) + poisonTick, label);
@@ -320,7 +320,7 @@ test('every move of every foe lands and is shown as what it did', async () => {
     for (const cell of shown.frozenCells ?? []) assert.ok(S.ice[cell] > 0, label);
     for (const cell of shown.rootedCells ?? []) assert.ok(S.vine[cell] > 0, label);
     if (shown.poison) assert.ok(S.poison.t > 0 && S.poison.d === shown.poison.damagePerTurn, label);
-    if (shown.guardTurns) assert.ok(S.foes[0].gd > 0, label);
+    if (shown.guardTurns) assert.ok(S.foes[0].guardTurnsLeft > 0, label);
     if (shown.drained) assert.equal(S.foes[0].hp, before.foeHp + shown.drained, label);
     for (const heal of shown.mended) assert.equal(S.foes[heal.foeIndex].hp, before.allyHp + heal.amount, label);
   }
@@ -336,7 +336,7 @@ test('the moves that freeze, root, poison, drain and guard each do so', async ()
     const { foe, position } = movesOfEveryFoe.find(({ move }) => MOVES[move][effect]);
     const S = await fight([foe]);
     disarm(S);
-    Object.assign(S.foes[0], { pi: position, cd: 1, hp: Math.round(S.foes[0].max * 0.9) });
+    Object.assign(S.foes[0], { patternIndex: position, turnsUntilMove: 1, hp: Math.round(S.foes[0].max * 0.9) });
 
     await playMove(S);
 
@@ -349,7 +349,7 @@ test('a foe with its own way of attacking freezes, roots or poisons as it hits',
   for (const [foe, shownAs] of [['shard', 'frozenCells'], ['thorn', 'rootedCells'], ['weaver', 'poison']]) {
     const S = await fight([foe]);
     disarm(S);
-    S.foes[0].cd = 1;
+    S.foes[0].turnsUntilMove = 1;
 
     await playMove(S);
 
@@ -411,7 +411,7 @@ test('the specials that help the team heal it, cure it, delay the foes, rally it
   assert.equal(S.poison.t, 0);
 
   await cast(S, 'seal');
-  assert.ok(S.foes.every((foe) => foe.cd > HELD_COOLDOWN));
+  assert.ok(S.foes.every((foe) => foe.turnsUntilMove > HELD_COOLDOWN));
 
   await cast(S, 'rally');
   assert.ok(S.buf.rally > 0 && S.buf.rm > 1);

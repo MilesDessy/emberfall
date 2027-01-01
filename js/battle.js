@@ -86,10 +86,17 @@ const feverM = () => (S.fever.t > 0 ? TUNING.feverDamageMultiplier : 1);
 
 /* ---------- start and end ---------- */
 function makeWave() {
-  S.foes = S.waves[S.wave].map((k) => {
-    const F = FOES[k],
+  S.foes = S.waves[S.wave].map((key) => {
+    const F = FOES[key],
       hp = Math.round(F.hp * S.m * TUNING.foeHealthMultiplier);
-    return { k, hp, max: hp, cd: F.cd, atk: Math.round(F.atk * S.m * TUNING.foeAttackMultiplier), pi: 0 };
+    return {
+      key,
+      hp,
+      max: hp,
+      turnsUntilMove: F.cooldownTurns,
+      atk: Math.round(F.atk * S.m * TUNING.foeAttackMultiplier),
+      patternIndex: 0,
+    };
   });
   S.tgt = 0;
 }
@@ -215,13 +222,13 @@ function aimAt(foeIndex) {
   return true;
 }
 function wound(foe, damage) {
-  if (foe.gd > 0) damage = Math.round(damage * TUNING.guardDamageMultiplier);
+  if (foe.guardTurnsLeft > 0) damage = Math.round(damage * TUNING.guardDamageMultiplier);
   foe.hp = Math.max(0, foe.hp - damage);
   return damage;
 }
 function strikeFoe(foeIndex, rawDamage, element) {
   const foe = S.foes[foeIndex],
-    advantage = adv(element, FOES[foe.k].e),
+    advantage = adv(element, FOES[foe.key].e),
     damage = wound(foe, Math.round(rawDamage * advantage));
   return {
     foeIndex,
@@ -389,11 +396,11 @@ async function playOut(startCells, movedCells, isMove) {
 /* ---------- the enemies' turn ---------- */
 function foePrepares(foeIndex) {
   const foe = S.foes[foeIndex],
-    spec = FOES[foe.k],
+    spec = FOES[foe.key],
     move = foeMoveKey(foe),
-    isEnraged = !!spec.boss && foe.hp < foe.max * TUNING.enragedBelowHealthFraction;
-  if (spec.pat) foe.pi++;
-  foe.cd = spec.cd;
+    isEnraged = !!spec.isBoss && foe.hp < foe.max * TUNING.enragedBelowHealthFraction;
+  if (spec.pattern) foe.patternIndex++;
+  foe.turnsUntilMove = spec.cooldownTurns;
   return {
     foeIndex,
     move,
@@ -406,7 +413,7 @@ function foePrepares(foeIndex) {
 function moveValue({ foeIndex, move, isEnraged }, field) {
   const spec = MOVES[move],
     enragedField = 'enraged' + field[0].toUpperCase() + field.slice(1),
-    ownValue = move === 'attack' ? FOES[S.foes[foeIndex].k][field] : undefined;
+    ownValue = move === 'attack' ? FOES[S.foes[foeIndex].key][field] : undefined;
   return (isEnraged ? spec[enragedField] : undefined) ?? spec[field] ?? ownValue;
 }
 function moveAfflicts(action) {
@@ -430,10 +437,10 @@ function mendAllies(foeIndex, mendFraction) {
 function moveHelpsFoes({ foeIndex, move, attack: foeAttack }) {
   const foe = S.foes[foeIndex],
     { drainFraction, guardTurns } = MOVES[move],
-    mendFraction = FOES[foe.k].mend,
+    mendFraction = FOES[foe.key].mendFraction,
     help = { mended: mendFraction ? mendAllies(foeIndex, mendFraction) : [] };
   if (drainFraction) help.drained = healFoe(foe, Math.round(foeAttack * drainFraction));
-  if (guardTurns) help.guardTurns = foe.gd = guardTurns;
+  if (guardTurns) help.guardTurns = foe.guardTurnsLeft = guardTurns;
   return help;
 }
 function foeMoveLands(action) {
@@ -445,10 +452,10 @@ function foeMoveLands(action) {
 }
 function foesRegenerate() {
   return aliveFoes()
-    .filter((foeIndex) => FOES[S.foes[foeIndex].k].regen && S.foes[foeIndex].hp < S.foes[foeIndex].max)
+    .filter((foeIndex) => FOES[S.foes[foeIndex].key].regenFraction && S.foes[foeIndex].hp < S.foes[foeIndex].max)
     .map((foeIndex) => {
       const foe = S.foes[foeIndex];
-      return { foeIndex, amount: healFoe(foe, Math.round(foe.max * FOES[foe.k].regen)) };
+      return { foeIndex, amount: healFoe(foe, Math.round(foe.max * FOES[foe.key].regenFraction)) };
     });
 }
 async function poisonTicks() {
@@ -458,9 +465,9 @@ async function poisonTicks() {
   await view.poisonHurts({ ...hurt, turnsLeft: S.poison.t });
 }
 async function enemyTurn() {
-  for (const foe of S.foes) if (foe.gd > 0) foe.gd--;
+  for (const foe of S.foes) if (foe.guardTurnsLeft > 0) foe.guardTurnsLeft--;
   for (const foeIndex of aliveFoes()) {
-    if (--S.foes[foeIndex].cd > 0) continue;
+    if (--S.foes[foeIndex].turnsUntilMove > 0) continue;
     const action = foePrepares(foeIndex);
     await view.foeWindsUp({ foeIndex, move: action.move, isEnraged: action.isEnraged });
     await view.foeActs(foeMoveLands(action));
@@ -514,8 +521,8 @@ async function nextWaveOrTurn() {
   S.wave++;
   if (S.wave >= S.waves.length) return endBattle(true);
   makeWave();
-  const boss = S.foes.find((foe) => FOES[foe.k].boss);
-  await view.waveStarts({ waveNumber: S.wave + 1, waveCount: S.waves.length, bossKey: boss ? boss.k : null });
+  const boss = S.foes.find((foe) => FOES[foe.key].isBoss);
+  await view.waveStarts({ waveNumber: S.wave + 1, waveCount: S.waves.length, bossKey: boss ? boss.key : null });
   return playerTurn();
 }
 async function trySwap(a, b) {
@@ -572,7 +579,7 @@ const SKILLS = {
   },
   seal({ power }) {
     const foeIndexes = aliveFoes();
-    for (const foeIndex of foeIndexes) S.foes[foeIndex].cd += power;
+    for (const foeIndex of foeIndexes) S.foes[foeIndex].turnsUntilMove += power;
     return { delayed: { foeIndexes, turns: power } };
   },
   rally({ power }) {
