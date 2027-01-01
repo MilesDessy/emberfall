@@ -4,6 +4,7 @@ import { loadLocal, persist, save, setSave } from './save.js';
 import { S, setUpBattles, special, startBattle, trySwap } from './battle.js';
 import { battleView, initBattleView, setSpeed } from './ui/battle-view.js';
 import { battleOver, initScreens, intro, preCard, show, startTower } from './ui/screens.js';
+import { initAppShell } from './ui/app-shell.js';
 
 function start() {
   loadLocal();
@@ -40,6 +41,7 @@ window.G = {
 };
 initScreens();
 initBattleView();
+initAppShell();
 setUpBattles({
   /* The battle's first and last events belong to the screens: one brings the battle screen up before the
      view draws on it, the other hands the result to the card that pays it out. */

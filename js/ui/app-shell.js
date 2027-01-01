@@ -1,0 +1,74 @@
+import { installOffer, isIosSafari } from '../install-offer.js';
+import { $ } from './dom.js';
+
+/* What makes the page an app: the offer to install it. Everything it says goes into one note on the home
+   screens: a line of text with up to two buttons. The note sits inside #home, which a battle hides, so
+   nothing said here can interrupt a fight. */
+
+/* Kept under its own key, not in the save: it says something about this browser, not about the player's
+   progress, and the save's format is a contract that a new field would change. */
+const OFFER_ANSWERED_KEY = 'emberfall-install-offer-answered';
+const NOTES = {
+  prompt: { text: 'Play Emberfall as an app, offline too.', buttons: { install: 'Install', dismiss: 'Not now' } },
+  iosHint: { text: 'To install Emberfall: tap Share, then Add to Home Screen.', buttons: { dismiss: 'Got it' } },
+};
+const noteEl = $('appnote');
+let heldInstallPrompt = null;
+let isOfferAnswered = false;
+
+function readOfferAnswered() {
+  try {
+    return localStorage.getItem(OFFER_ANSWERED_KEY) !== null;
+  } catch {
+    // Storage blocked: an answer could not be kept, and the offer would come back on every visit. Not made.
+    return true;
+  }
+}
+const installFacts = () => ({
+  isInstalled: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  isOfferAnswered,
+  canPrompt: heldInstallPrompt !== null,
+  isIosSafari: isIosSafari(navigator),
+});
+
+const buttonHTML = ([tap, label]) => `<button type="button" class="appnote-btn" data-note="${tap}">${label}</button>`;
+function drawNote() {
+  const note = NOTES[installOffer(installFacts())];
+  noteEl.hidden = !note;
+  noteEl.innerHTML = note
+    ? `<span class="appnote-text">${note.text}</span>${Object.entries(note.buttons).map(buttonHTML).join('')}`
+    : '';
+}
+
+/* Installed or turned down, the offer has had its answer and is not made again; the browser's own menu
+   still installs the game. */
+function answerOffer() {
+  isOfferAnswered = true;
+  try {
+    localStorage.setItem(OFFER_ANSWERED_KEY, '1');
+  } catch {
+    // Storage full: the answer holds until the page is closed, and the offer comes back on the next visit.
+  }
+  drawNote();
+}
+function openInstallDialog() {
+  heldInstallPrompt.prompt();
+  answerOffer();
+}
+/* Chromium sends this when the game can be installed. The event is the only way to open the browser's
+   install dialog, and only from a tap, so it is kept until the player asks; preventDefault stops Android
+   from showing its own banner over the game as well. */
+function onInstallPromptReady(event) {
+  event.preventDefault();
+  heldInstallPrompt = event;
+  drawNote();
+}
+const TAPS = { install: openInstallDialog, dismiss: answerOffer };
+
+function initAppShell() {
+  isOfferAnswered = readOfferAnswered();
+  noteEl.addEventListener('click', (event) => TAPS[event.target.dataset.note]?.());
+  addEventListener('beforeinstallprompt', onInstallPromptReady);
+  drawNote();
+}
+export { initAppShell };
