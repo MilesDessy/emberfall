@@ -1,0 +1,251 @@
+"""Battle rules: roots, poison, enemy moves, bonus moves, the turn timer, specials."""
+import json
+
+from tools.harness import played
+
+# The turn timer runs on the wall clock (10 s a turn), whatever the game speed.
+TURN_TIMEOUT_MS = 15_000
+NEVER = float("inf")
+# Turns before a held foe would act: more than any test here plays.
+HELD_COOLDOWN = 9
+
+# A neighbour of the cells `swap` will match that is not itself part of the move.
+FIND_CELL_BESIDE_MATCH = """([a, b]) => {
+    const board = G.S.board.slice(), cols = BOT.boardCols();
+    [board[a], board[b]] = [board[b], board[a]];
+    const matched = G.findMatches(board).cells;
+    for (const cell of matched) {
+        const sameRow = [cell - 1, cell + 1].filter(n => Math.floor(n / cols) === Math.floor(cell / cols));
+        for (const n of [...sameRow, cell - cols, cell + cols]) {
+            if (n >= 0 && n < board.length && !matched.has(n) && n !== a && n !== b) return n;
+        }
+    }
+}"""
+
+
+def _fight(new_game, foes):
+    """Open a game in a one-wave battle against `foes`."""
+    game = new_game(played())
+    _start_fight(game, foes)
+    return game
+
+
+def _start_fight(game, foes):
+    game.start_battle(f"Object.assign(G.stageCfg(0), {{waves: [{json.dumps(foes)}]}})")
+    _set_bonus_move_combo(game, NEVER)
+
+
+def _set_bonus_move_combo(game, combo):
+    """Set the combo size that grants a bonus move.
+
+    About one bot move in twelve cascades far enough to earn one, and a bonus
+    move skips the enemy turn most of these tests are waiting for.
+    """
+    game.js("combo => { G.TIER.bonus = combo; }", combo)
+
+
+def _disarm_team(game):
+    """Keep the foes alive whatever the player matches."""
+    game.js("G.S.atk = G.S.atk.map(() => 0)")
+
+
+def _hold_foes(game):
+    """Keep the foes from attacking for the length of a test."""
+    game.js("turns => G.S.foes.forEach(foe => { foe.cd = turns; })", HELD_COOLDOWN)
+
+
+def _slot_of(game, special_kind):
+    return game.js("kind => G.S.team.findIndex(hero => G.HEROES[hero].k === kind)", special_kind)
+
+
+def _move_position(game, move):
+    """Where `move` sits in the first foe's repeating pattern of moves."""
+    return game.js("move => G.FOES[G.S.foes[0].k].pat.indexOf(move)", move)
+
+
+def _arm_foe_move(game, position):
+    """Make the first foe act on its next turn, with the move at `position`."""
+    game.js("position => { G.S.foes[0].pi = position; G.S.foes[0].cd = 1; }", position)
+
+
+def _foe_hp(game, index=0):
+    return game.js("index => G.S.foes[index].hp", index)
+
+
+def _cooldowns(game):
+    return game.js("G.S.foes.map(foe => foe.cd)")
+
+
+def test_rooted_gem_cannot_be_swapped(new_game):
+    game = _fight(new_game, ["goblin"])
+    board_before = game.js("G.S.board")
+    rooted, neighbour = game.js("BOT.best()")
+    game.js("cell => { G.S.vine[cell] = 1; }", rooted)
+
+    game.js("([a, b]) => G.trySwap(a, b)", [rooted, neighbour])
+
+    assert game.js("G.S.board") == board_before
+    assert game.js("G.S.turns") == 0
+
+
+def test_match_next_to_a_rooted_gem_frees_it(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    swap = game.js("BOT.best()")
+    rooted = game.js(FIND_CELL_BESIDE_MATCH, swap)
+    # A gem of no colour can never be matched away in the cascade, so only
+    # the match beside it can be what clears its roots.
+    game.js("cell => { G.S.vine[cell] = 1; G.S.board[cell] = 5; }", rooted)
+
+    game.play_best_move()
+
+    assert not any(game.js("G.S.vine"))
+
+
+def test_poison_hurts_every_turn_until_regrowth_cures_it(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    game.js("G.S.poison = {d: 100, t: 3}")
+    full_hp = game.js("G.S.hp")
+
+    game.play_best_move()
+    poisoned_hp = game.js("G.S.hp")
+    assert poisoned_hp == full_hp - 100
+    assert 0 < game.js("G.S.poison.t") < 3
+
+    game.fire_special(_slot_of(game, "heal"))
+    assert game.js("G.S.poison.t") == 0
+
+    cured_hp = game.js("G.S.hp")
+    game.play_best_move()
+    assert game.js("G.S.hp") >= cured_hp
+
+
+def test_knight_raises_its_guard(new_game):
+    game = _fight(new_game, ["knight"])
+    _disarm_team(game)
+    _arm_foe_move(game, _move_position(game, "guard"))
+
+    game.play_best_move()
+
+    assert game.js("G.S.foes[0].gd") > 0
+
+
+def test_guarding_foe_takes_less_damage(new_game):
+    game = _fight(new_game, ["knight"])
+    strike = _slot_of(game, "strike")
+    hp_start = _foe_hp(game)
+    game.fire_special(strike)
+    open_damage = hp_start - _foe_hp(game)
+
+    game.js("G.S.foes[0].gd = 2")
+    game.fire_special(strike)
+    guarded_damage = hp_start - open_damage - _foe_hp(game)
+
+    assert 0 < guarded_damage < open_damage
+
+
+def test_life_drain_hurts_the_team_and_heals_the_witch(new_game):
+    game = _fight(new_game, ["witch"])
+    _disarm_team(game)
+    game.js("G.S.foes[0].hp = Math.round(G.S.foes[0].max * 0.6)")
+    _arm_foe_move(game, _move_position(game, "drain"))
+    witch_hp, team_hp = _foe_hp(game), game.js("G.S.hp")
+
+    game.play_best_move()
+
+    assert _foe_hp(game) > witch_hp
+    assert game.js("G.S.hp") < team_hp
+
+
+def test_enemies_count_down_after_a_move(new_game):
+    game = _fight(new_game, ["goblin", "goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    before = _cooldowns(game)
+
+    game.play_best_move()
+
+    assert _cooldowns(game) == [turns - 1 for turns in before]
+
+
+def test_bonus_move_skips_the_enemy_turn(new_game):
+    game = _fight(new_game, ["goblin", "goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    _set_bonus_move_combo(game, 1)
+    before = _cooldowns(game)
+
+    game.play_best_move()
+
+    assert _cooldowns(game) == before
+    assert game.js("G.S.phase") == "player"
+
+
+def test_turn_timer_warns_then_gives_the_enemies_their_turn(new_game):
+    game = _fight(new_game, ["goblin"])
+    _hold_foes(game)
+    before = _cooldowns(game)
+
+    game.wait_for("document.getElementById('timer').classList.contains('low')", TURN_TIMEOUT_MS)
+    assert _cooldowns(game) == before
+
+    game.wait_for(f"G.S.foes[0].cd < {HELD_COOLDOWN}", TURN_TIMEOUT_MS)
+    game.wait_player_turn()
+    assert game.js("G.S.turns") == 0
+
+
+def test_turn_timer_pauses_while_the_element_chart_is_open(new_game):
+    game = _fight(new_game, ["goblin"])
+
+    game.page.click("#elh")
+    assert not game.turn_timer_is_running()
+
+    game.page.click("#ok")
+    assert game.turn_timer_is_running()
+
+
+def test_charged_hero_is_flagged_and_a_tap_fires_the_special(new_game):
+    game = _fight(new_game, ["knight"])
+    _hold_foes(game)
+    strike = _slot_of(game, "strike")
+    hero_button = game.page.locator(f'#team .hero[data-i="{strike}"]')
+    game.js("slot => { G.S.ch[slot] = 100; }", strike)
+    game.play_best_move()
+    assert "ready" in hero_button.get_attribute("class")
+    hp_before = _foe_hp(game)
+
+    hero_button.click()
+    game.wait_for(f"G.S.ch[{strike}] < 100 && G.S.phase === 'player'")
+
+    assert _foe_hp(game) < hp_before
+    assert "ready" not in hero_button.get_attribute("class")
+
+
+def test_tapped_foe_becomes_the_target(new_game):
+    game = _fight(new_game, ["wraith", "troll", "shard"])
+    hp_before = [_foe_hp(game, index) for index in range(3)]
+
+    game.page.click('.foe[data-i="1"]')
+    game.fire_special(_slot_of(game, "strike"))
+
+    hp_after = [_foe_hp(game, index) for index in range(3)]
+    assert hp_after[1] < hp_before[1]
+    assert (hp_after[0], hp_after[2]) == (hp_before[0], hp_before[2])
+
+
+def test_every_move_of_every_foe_plays_out(new_game):
+    game = new_game(played())
+    foe_moves = game.js(
+        """() => Object.entries(G.FOES).flatMap(([foe, spec]) =>
+            (spec.pat || ['attack']).map((_, position) => [foe, position]))"""
+    )
+
+    for foe, position in foe_moves:
+        _start_fight(game, [foe])
+        _disarm_team(game)
+        _arm_foe_move(game, position)
+        game.play_best_move()
+        has_restarted_its_countdown = game.js("G.S.foes[0].cd") > 1
+        assert has_restarted_its_countdown, f"{foe}, move {position}"
