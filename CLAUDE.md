@@ -7,12 +7,12 @@ You are working on a single-player match-3 hero RPG that ships as static files o
 | Rule | Why |
 |---|---|
 | Never commit or push to `main`. Branch, open a pull request, wait for CI, and leave the merge to a human. | Pages serves the root of `main` at https://milesdessy.github.io/emberfall/: **a merge is the production deploy**, with nothing in between. |
-| The game stays standalone: progress lives in the browser's `localStorage` only. Add no call to any outside service, no account, no analytics. | Owner's decision (2027-01-01). If sync is ever wanted it is a third-party service chosen on purpose, never the Claude artifact runtime (`window.claude`), which was removed. |
+| The game stays standalone: progress lives in the browser's `localStorage` only. Add no call to any outside service, no account, no analytics. | Owner's decision (2027-01-01). If sync is ever wanted it is a third-party service chosen on purpose, never the Claude artifact runtime (`window.claude`), which was removed. A second `localStorage` key, `emberfall-install-offer-answered`, holds a fact about the browser; it is not part of the save. |
 | No build step. The browser loads `js/*.js` as ES modules; relative URLs only. | The site lives under `/emberfall/`, and anyone must be able to serve the folder and play. Dev tools (tests, lint) may need `npm` and `pip`; the game may not. |
 | Do not raise the browser floor by accident. The code is ES2020 (modules, `?.`, `??`), but every picture is WebP, which Safari shows only from version 14: the real floor is Safari 14 and Chrome 80. Check a newer API (`Array.prototype.at`, `replaceChildren`, …) or CSS feature (the `inset` shorthand, `aspect-ratio` with nothing to fall back on) on caniuse before using it. | With no build step nothing downlevels the code, and an unsupported call leaves an older phone with a dead page and no message. Known soft spots on Safari 14.0, where the page works but looks worse: flex `gap`, `aspect-ratio` on the weakness badge, `:focus-visible`. |
 | Never reorder or remove an entry of `HEROES` or `STAGES`, and never rename a stored save field without a migration. | The save (documented at the top of `js/save.js`) stores heroes and stages by position. Breaking it wipes every player's progress. |
 | Change `window.G` or an element id only together with the tests that use it. | `tools/harness.py`, `tools/bot.js` and the page tests drive the game through them. |
-| Within one deploy, add exports and data keys; do not rename or remove one that an older copy of another file still reads. | Pages caches each file for ten minutes, so a phone can briefly hold old and new modules together. A renamed `TUNING` key read by a stale module turns a cost into `NaN` and a player's gold into 0. Rename in a later deploy, once the old name has no reader. |
+| Within one deploy, add exports and data keys; do not rename or remove one that an older copy of another file still reads, and do not make a script need an element or a stylesheet that only the new `index.html` has. Rename in a later deploy, once the old name has no reader. | A browser can hold files of two deploys together for a few minutes. The service worker (`sw.js`) gives a page all its code from the server or all of it from one stored copy, but three cases escape it: a visit it does not control (the first after it ships, a browser without workers), where Pages lets the browser reuse each file for ten minutes; a deploy that lands during the seconds of a load; and two pages opened in the same seconds, one reaching the server and one not. A renamed `TUNING` key read by a stale module turns a cost into `NaN` and a player's gold into 0. |
 
 Stop and ask the owner before: anything that changes the save format, removes something a player can see or do, adds a dependency the game itself loads, or touches deploy settings. Everything else, decide and proceed.
 
@@ -22,7 +22,7 @@ The last rule above means some clean-ups cannot ride with the change that made t
 
 - **Once the painted-effects change has been live for a day:** delete from `css/game.css` the rules only a battle view from before it still reads — the four `.gem.pw1::before` … `.gem.pw3::before` rules, `.fl`, `.fl small`, `.hpwrap .fl`, `.burst`, `.beam`, `.beam.v`, `.gem.flash img`, `.foe.atk`, `.hero.atk`, `#app.shake`, and the keyframes `fl`, `bu`, `beam`, `beamv`, `gf`, `sh` — and from `css/fx.css` the rule `.gem.holds::before{content:none}` that switches the old arrows off.
 - **Once the painted-art and chest-interface deploy is a day old:** delete `art/bg.jpg`, `art/gem0.webp` … `art/gem4.webp`, `art/golem.webp` and `art/wyrm.webp`. Nothing in the game loads them any more; the scripts deployed before it do, and a tab left open across the deploy, or a phone still holding those scripts, draws a board of 42 broken gems on a blank stage without them.
-- **Once the service worker of the installable-app change is live** (a worker that revalidates every file removes the window in which old and new modules meet): collapse the battle's start and end hooks. Drop `onStart` and `onOver` from `js/battle.js`; let `js/main.js` hand over a view whose `battleStarts` shows the battle screen and whose `battleOver` receives the whole result and gives it to the screens. Commit `801d832` did exactly this and was reverted: with an older `js/battle.js` and the new `js/main.js` a battle was won with no card and no reward.
+- **Once the service worker of the installable-app change is live** (the worker gives a page all its code from one deploy; a returning player's first visit after the worker ships is not yet under it, so wait until the worker has been live for a day): collapse the battle's start and end hooks. Drop `onStart` and `onOver` from `js/battle.js`; let `js/main.js` hand over a view whose `battleStarts` shows the battle screen and whose `battleOver` receives the whole result and gives it to the screens. Commit `801d832` did exactly this and was reverted: with an older `js/battle.js` and the new `js/main.js` a battle was won with no card and no reward.
 
 ## 2. Commands
 
@@ -32,7 +32,7 @@ python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
 npm ci
 
 npm test                 # rules, save and whole battles in Node, under a second
-.venv/bin/pytest         # the game in headless Chromium, about a minute
+.venv/bin/pytest         # the game in headless Chromium, about two minutes
 npm run lint             # ESLint, then Prettier --check
 npm run complexity       # lizard: no function above cyclomatic complexity 10 (needs .venv/bin on PATH)
 npm run format           # Prettier --write js
@@ -83,6 +83,8 @@ Recommended next, not yet done: type-checking the modules with `tsc --checkJs` t
 - **Pick the cheapest kind that can see the bug.** A rule or a whole battle: `tools/tests/*.test.mjs` (no browser; a recording view, a hand-moved clock, seeded dice). Something only a page can show — layout, input, saved progress across a reload: `tools/tests/test_*.py` through `tools/harness.py`.
 - **Wait on state, not on time.** Use the harness's waits; a fixed sleep is the last resort and says why.
 - `tools/dev/` holds reports to read, never tests.
+- No test reaches an outside host: the launcher starts Chromium with a resolver rule that sends them all to a local port. Do not add a Playwright route to the launcher: a route switches the browser's HTTP cache off.
+- A test of the service worker opens the game with `service_workers="allow"` on `site_copy`, which can drop, hold or redirect a file; `before_load_js=RUNS_AS_INSTALLED_APP` opens it as an installed app.
 
 ## 7. Reviews
 
@@ -107,6 +109,17 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 - `js/ui/battle-view.js` — that view in the browser: what each event looks like and how long it takes, plus the player's input.
 - `js/ui/fx-recipes.js` — what every effect looks like, as data: `RECIPES` (painted textures from `art/effects/` in motion) and `MOTIONS` (how an element of the page moves). `js/ui/fx.js` plays them on a layer it lays over the battle (`#fx`, with `css/fx.css`, which it loads itself); `js/ui/pace.js` is the speed it all runs at.
 - `js/ui/screens.js` — map, heroes, tower, cards. `js/art.js` — every picture. `js/main.js` — wires it together and exposes `window.G`.
+- `js/install-offer.js` — pure: which install offer a browser gets. Imports nothing; Node test.
+- `js/ui/app-shell.js` — what makes the page an app: registers `sw.js`, takes the copy of the code, fetches every picture ahead when the game runs installed, looks for newer code when the player returns to the tab, draws the one note (`#appnote`, buttons `data-note`, placed by the `.appnote` rules in `css/game.css`). Started last in `main.js`: nothing in it may stop the game.
+- `everyPicture()` in `js/art.js` and `everyTexture()` in `js/ui/fx-recipes.js` list every picture the game can show, from the tables that draw them. A new family of pictures (a new folder under `art/`, a piece a script draws) goes into one of them, or an installed game lacks it with no network. A picture only the stylesheet draws must be on a home screen.
+- `sw.js` — the service worker. Before touching it:
+  - It never answers from its copy first.
+  - Server or copy is chosen once per page load, on the request for the page; never add a fallback for one code file.
+  - It never writes code. The page writes the copy, as one cache entry in one `put`, and only the code it was given.
+  - Code is everything not under `art/` that the page asks for while it loads, a stylesheet a script links (`css/fx.css`) included. A new folder of files that are not code (fonts, sounds) must be named in `sw.js` beside `art/`, or those files are absent offline.
+  - Do not fetch code after the page has started (a dynamic `import()`, a script or data file fetched at run time) without rethinking it.
+  - It is a classic script and cannot import. The cache `emberfall-files`, the entry `code-copy` and the header `X-Server-Only` are written in both `sw.js` and `app-shell.js`, and are a contract with pages of the previous deploy.
+  - The page tests run without it unless they pass `service_workers="allow"`.
 
 ### Adding or changing an animation
 
