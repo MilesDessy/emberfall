@@ -167,7 +167,7 @@ const STAGES=[
 {n:"Treant's Heart",chapter:2,difficulty:2.25,isBoss:true,firstClearShards:6,waves:[['thorn','weaver'],['beetle','thorn','weaver'],['treant']],mapXPct:50}
 ];
 /* A chapter's stages run from firstStage up to, but not including, endStage. */
-const CHAPTERS=[{n:'Ashen Vale',firstStage:0,endStage:15,goal:'Climb to the Wyrm',bg:0,firstStageGold:80,goldPerStage:15},{n:'Frostfang Peaks',firstStage:15,endStage:30,goal:'Climb to the Rime Lich',frost:1,bg:1,firstStageGold:320,goldPerStage:15},{n:'Thornwild',firstStage:30,endStage:45,goal:'Reach the Elder Treant',jungle:1,bg:3,firstStageGold:560,goldPerStage:30}];
+const CHAPTERS=[{n:'Ashen Vale',firstStage:0,endStage:15,goal:'Climb to the Wyrm',look:'ember',bg:0,firstStageGold:80,goldPerStage:15},{n:'Frostfang Peaks',firstStage:15,endStage:30,goal:'Climb to the Rime Lich',look:'frost',bg:1,firstStageGold:320,goldPerStage:15},{n:'Thornwild',firstStage:30,endStage:45,goal:'Reach the Elder Treant',look:'jungle',bg:3,firstStageGold:560,goldPerStage:30}];
 const NH=HEROES.length;
 const STAGE_IDS=STAGES.map((_,stage)=>stage);
 const ELEMENTS=NAME.map((_,element)=>element),DARK=4,LIGHT=3;

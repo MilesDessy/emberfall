@@ -130,10 +130,6 @@ const MAP_MARGIN_PX = 72,
   STAGE_GAP_PX = 120,
   BOSS_GAP_PX = 178;
 const isBossStage = (i) => !!(STAGES[i].isBoss || STAGES[i].isMiniBoss);
-function mapLook(chapter) {
-  if (chapter.frost) return MAP_LOOKS.frost;
-  return chapter.jungle ? MAP_LOOKS.jungle : MAP_LOOKS.ember;
-}
 /* A boss stage shows its boss, any other stage the first foe met. */
 function stageIcon(i) {
   const waves = STAGES[i].waves;
@@ -156,7 +152,7 @@ function mapModel() {
   return {
     chapterIndex,
     chapter,
-    look: mapLook(chapter),
+    look: MAP_LOOKS[chapter.look],
     heightPx,
     isCleared: save.stages[chapter.endStage - 1].c > 0,
     walkedCount: stageIds.reduce((count, i, k) => (save.stages[i].c ? k + 1 : count), 0),
