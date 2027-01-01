@@ -26,6 +26,11 @@ FAST_SPEED = 0.05
 TIMER_SETTLE_MS = 400
 TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
 
+SET_TAB_HIDDEN = """hidden => {
+    Object.defineProperty(document, 'hidden', {configurable: true, get: () => hidden});
+    document.dispatchEvent(new Event('visibilitychange'));
+}"""
+
 # Two side-by-side gems whose swap lines nothing up, as [cellA, cellB].
 FIND_SWAP_WITHOUT_MATCH = """() => {
     const board = G.S.board, cols = BOT.boardCols();
@@ -184,6 +189,12 @@ class Game:
         self.page.click(".node.next")
         self.page.click("#fight")
         self.wait_player_turn()
+
+    def leave_tab(self) -> None:
+        self.js(SET_TAB_HIDDEN, True)
+
+    def return_to_tab(self) -> None:
+        self.js(SET_TAB_HIDDEN, False)
 
     def turn_timer_is_running(self) -> bool:
         # A stopped timer has no state to read: only the bar standing still shows it.
