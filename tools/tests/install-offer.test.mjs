@@ -16,6 +16,11 @@ const EDGE_ON_IPHONE = {
   userAgent: `${IPHONE} Version/17.0 EdgiOS/126.0.2592.56 Mobile/15E148 Safari/604.1`,
   maxTouchPoints: 5,
 };
+const GOOGLE_APP_ON_IPHONE = { userAgent: `${IPHONE} GSA/322.0.642804007 Mobile/15E148 Safari/604.1`, maxTouchPoints: 5 };
+const DUCKDUCKGO_ON_IPHONE = {
+  userAgent: `${IPHONE} Version/17.5 Mobile/15E148 DuckDuckGo/7 Safari/605.1.15`,
+  maxTouchPoints: 5,
+};
 const APP_WEBVIEW_ON_IPHONE = { userAgent: `${IPHONE} Mobile/15E148 [FBAN/FBIOS;FBAV/470.0]`, maxTouchPoints: 5 };
 const SAFARI_ON_IPAD = { userAgent: `${MAC} Version/17.5 Safari/605.1.15`, maxTouchPoints: 5 };
 const SAFARI_ON_MAC = { userAgent: `${MAC} Version/17.5 Safari/605.1.15`, maxTouchPoints: 0 };
@@ -59,6 +64,8 @@ test('a real Mac, an Android phone and the other browsers of an iPhone do not ge
     CHROME_ON_IPHONE,
     FIREFOX_ON_IPHONE,
     EDGE_ON_IPHONE,
+    GOOGLE_APP_ON_IPHONE,
+    DUCKDUCKGO_ON_IPHONE,
     APP_WEBVIEW_ON_IPHONE,
   ];
   for (const browser of others) assert.equal(isIosSafari(browser), false, browser.userAgent);

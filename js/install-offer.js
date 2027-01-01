@@ -4,7 +4,7 @@
 
 /* Only Safari is told "Share, then Add to Home Screen": the other browsers of an iPhone keep that command
    somewhere else, or (before iOS 16.4, and in an app's built-in browser) do not have it at all. */
-const OTHER_IOS_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS/;
+const OTHER_IOS_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo/;
 /* An iPad asks for desktop sites and so calls itself a Mac; only its touch screen tells the two apart. */
 const isIosDevice = ({ userAgent, maxTouchPoints }) =>
   /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
