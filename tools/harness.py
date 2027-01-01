@@ -7,9 +7,11 @@ A test that has to change a file of the game asks for `serve_site_copy`.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import socket
 import threading
+import time
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass, field
 from functools import partial
@@ -37,6 +39,9 @@ PAGES_MAX_AGE_S = 600
 # The header the page puts on a request meant for the server itself, which the service worker
 # leaves alone (ASK_SERVER_ONLY in js/ui/app-shell.js, SERVER_ONLY in sw.js).
 SERVER_ONLY_HEADER = "X-Server-Only"
+# The entry of the browser's cache storage in which a page keeps the code the game opens from with
+# no network (CODE_COPY in js/ui/app-shell.js and in sw.js).
+CODE_COPY_ENTRY = "code-copy"
 TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
 
 SET_TAB_HIDDEN = """hidden => {
@@ -56,26 +61,26 @@ FIND_SWAP_WITHOUT_MATCH = """() => {
     }
 }"""
 
-# Resolves once the game can open with no network: the worker controls the page, the page has taken
-# (or declined) the copy of its code and, if it runs installed, has fetched every picture ahead, and
-# the worker holds every picture the page has asked for. Only
+# Resolves once the game can open with no network: the worker controls the page, the page has
+# compared its code with the server's and there is a copy of the code, the page has fetched every
+# picture ahead if it runs installed, and the worker holds every picture the page has asked for. Only
 # promises can say so, and page.wait_for_function does not wait for one: this polls in the page,
 # and gives up after the time it is handed.
-GAME_IS_KEPT_FOR_OFFLINE = """async timeoutMs => {
+GAME_IS_KEPT_FOR_OFFLINE = """async ([timeoutMs, codeCopyEntry]) => {
     const shell = await import('./js/ui/app-shell.js');
     let hasPageDoneItsPart = false;
-    const watchThePage = () => Promise.all([shell.codeCopyTaken, shell.everyPictureKept]).then(() => { hasPageDoneItsPart = true; });
+    const watchThePage = () => Promise.all([shell.comparedAtLoad, shell.everyPictureKept]).then(() => { hasPageDoneItsPart = true; });
     const isKept = async () => {
         const loaded = performance.getEntriesByType('resource').map(entry => entry.name);
         const pictures = loaded.filter(url => url.startsWith(new URL('art/', location.href).href));
-        const copies = await Promise.all(pictures.map(url => caches.match(url)));
+        const copies = await Promise.all([codeCopyEntry, ...pictures].map(url => caches.match(url)));
         return hasPageDoneItsPart && navigator.serviceWorker.controller !== null && copies.every(Boolean);
     };
     const deadlineMs = performance.now() + timeoutMs;
     let isWatching = false;
     while (!(await isKept())) {
         if (performance.now() > deadlineMs) throw new Error('the game is not kept for offline play');
-        if (!isWatching && shell.codeCopyTaken !== null) isWatching = Boolean(watchThePage());
+        if (!isWatching && shell.comparedAtLoad !== null) isWatching = Boolean(watchThePage());
         await new Promise(resolve => setTimeout(resolve, 20));
     }
 }"""
@@ -89,8 +94,8 @@ BROWSER_IS_READY_TO_INSTALL = """() => {
     window.dispatchEvent(ready);
 }"""
 # What the page does each time the player comes back to the tab, called directly so that the caller
-# can wait for its end: when it finds nothing there is no change on the page to wait for.
-LOOK_FOR_NEWER_CODE = "import('./js/ui/app-shell.js').then(shell => shell.lookForNewerCode())"
+# can wait for its end: when it finds nothing new there is no change on the page to wait for.
+COMPARE_WITH_SERVER = "import('./js/ui/app-shell.js').then(shell => shell.compareWithServer())"
 # What iOS sets on a page opened from the home screen: the game then knows it runs installed.
 # Headless Chromium will not emulate the display mode an installed app has elsewhere.
 RUNS_AS_INSTALLED_APP = "Object.defineProperty(navigator, 'standalone', {value: true})"
@@ -116,6 +121,7 @@ class _QuietHandler(SimpleHTTPRequestHandler):
 class _Faults:
     """What a test has asked the server of a copy to do wrong."""
 
+    max_age_s: int = PAGES_MAX_AGE_S
     asked_files: list[str] = field(default_factory=list)
     refused_files: set[str] = field(default_factory=set)
     redirects: dict[str, str] = field(default_factory=dict)
@@ -131,12 +137,16 @@ class _PagesHandler(_QuietHandler):
     faults: _Faults
 
     def end_headers(self):
-        self.send_header("Cache-Control", f"max-age={PAGES_MAX_AGE_S}")
+        self.send_header("Cache-Control", f"max-age={self.faults.max_age_s}")
         super().end_headers()
 
     def do_GET(self):
         file = self.path.partition("?")[0].removeprefix(f"/{PAGES_FOLDER}/")
         self.faults.asked_files.append(file)
+        if self._is_held(file):
+            self.faults.is_holding.set()
+            self.faults.is_released.wait(WAIT_TIMEOUT_MS / 1000)
+        # Looked at after the hold, so that a test can make the network fail for a request already on its way.
         if file in self.faults.refused_files:
             # Hanging up without an answer is what a dropped connection looks like to the browser.
             self.close_connection = True
@@ -146,9 +156,6 @@ class _PagesHandler(_QuietHandler):
             self.send_header("Location", self.faults.redirects[file])
             self.end_headers()
             return
-        if self._is_held(file):
-            self.faults.is_holding.set()
-            self.faults.is_released.wait(WAIT_TIMEOUT_MS / 1000)
         super().do_GET()
 
     def _is_held(self, file: str) -> bool:
@@ -182,13 +189,44 @@ class SiteCopy:
     base_url: str
     faults: _Faults
 
-    def pictures_asked_for(self) -> int:
-        """How many requests for a picture the server has had so far."""
-        return sum(file.startswith("art/") for file in self.faults.asked_files)
+    def pictures_asked_for(self) -> set[str]:
+        """The pictures the server has been asked for so far, each named once.
+
+        Not a count of requests: a first visit asks for the pictures of its first screen a second
+        time, through the worker, whenever the worker takes control of the page.
+        """
+        return {file for file in self.faults.asked_files if file.startswith("art/")}
 
     def refuse(self, file: str) -> None:
         """Drop the connection on every later request for `file`, as a failing network does."""
         self.faults.refused_files.add(file)
+
+    def give_again(self, file: str) -> None:
+        """The network is back for `file`."""
+        self.faults.refused_files.discard(file)
+
+    def let_nothing_be_reused(self) -> None:
+        """Answer as if the ten minutes were already over: what a browser has kept, it must ask about again.
+
+        That is a player who comes back later than ten minutes after the last visit.
+        """
+        self.faults.max_age_s = 0
+
+    def roll_back_to_before_the_app_shell(self) -> None:
+        """Make the copy the deploy before the service worker: the same game with no worker and no app shell.
+
+        Its files are dated an hour ago, so that the deploy that follows is newer to the second.
+        """
+        (self.folder / "sw.js").unlink()
+        main = self.folder / "js" / "main.js"
+        main.write_text("\n".join(line for line in main.read_text().splitlines() if "AppShell" not in line))
+        an_hour_ago_s = time.time() - 3600
+        os.utime(main, (an_hour_ago_s, an_hour_ago_s))
+
+    def deploy_the_app_shell(self) -> None:
+        """Put back what `roll_back_to_before_the_app_shell` took out, as the merge that shipped it did."""
+        for file in ("sw.js", "js/main.js"):
+            shutil.copyfile(REPO_ROOT / file, self.folder / file)
 
     def redirect(self, file: str, to: str) -> None:
         """Answer every later request for `file` with a redirect to `to`."""
@@ -419,7 +457,7 @@ class Game:
 
     def wait_until_kept_offline(self) -> None:
         """Wait until what this page loaded is kept for a visit with no network."""
-        self.js(GAME_IS_KEPT_FOR_OFFLINE, WAIT_TIMEOUT_MS)
+        self.js(GAME_IS_KEPT_FOR_OFFLINE, [WAIT_TIMEOUT_MS, CODE_COPY_ENTRY])
 
     def leave_tab(self) -> None:
         self.js(SET_TAB_HIDDEN, True)

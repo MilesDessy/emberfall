@@ -1,6 +1,8 @@
 """The service worker (sw.js): the game with no network, never an old file when there is one, and the
 note that tells a player whose page is still open that a new version is out."""
-from tools.harness import FAST_SPEED, LOOK_FOR_NEWER_CODE, RUNS_AS_INSTALLED_APP, played
+import pytest
+
+from tools.harness import COMPARE_WITH_SERVER, RUNS_AS_INSTALLED_APP, played
 
 
 # Every picture in the battle has arrived and decoded.
@@ -34,10 +36,11 @@ EFFECTS_STYLESHEET_RULES = """() => {
 INSTALLED_AND_OUT_OF_SIGHT = (
     f"{RUNS_AS_INSTALLED_APP}; Object.defineProperty(document, 'hidden', {{configurable: true, get: () => true}})"
 )
-CODE_COPY_TAKEN = "import('./js/ui/app-shell.js').then(shell => shell.codeCopyTaken)"
-PLAYER_SPEED = 1
+COMPARED_AT_LOAD = "import('./js/ui/app-shell.js').then(shell => shell.comparedAtLoad)"
 LONG_ENOUGH_FOR_MANY_PICTURES_MS = 300
-LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS = 700
+# The background of the last chapter: only the fetching ahead asks for it on a first visit, after
+# the heroes and the foes and before the maps and the effects.
+A_PICTURE_A_NEW_PLAYER_IS_NOT_SHOWN = "art/backgrounds/thornwild.webp"
 LAST_STAGE = "G.stageCfg(G.STAGES.length - 1)"
 A_FOE_OF_THE_LAST_STAGE = f"import('./js/art.js').then(art => art.foeURL({LAST_STAGE}.waves.flat()[0]))"
 
@@ -214,7 +217,7 @@ def test_a_deploy_that_lands_while_a_page_is_starting_is_told_and_is_not_taken_a
     site_copy.release()
     game.wait_until_kept_offline()
 
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
     assert game.page.is_visible(RELOAD)
 
     game.page.context.set_offline(True)
@@ -277,7 +280,7 @@ def test_a_player_back_on_the_tab_is_told_of_a_new_version_and_reload_runs_it(ne
 def test_a_player_is_told_nothing_when_nothing_changed(new_game, site_copy):
     game = _first_visit(new_game, site_copy)
 
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
 
     assert game.page.is_hidden(NOTE)
 
@@ -287,7 +290,7 @@ def test_a_new_version_found_during_a_battle_is_told_only_once_back_on_the_map(n
     game.enter_next_stage()
     site_copy.deploy("js/data.js", MARK_NEW_VERSION)
 
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
     assert game.page.is_hidden(RELOAD)
 
     _retreat_to_the_map(game)
@@ -299,7 +302,7 @@ def test_a_player_with_no_network_is_told_nothing(new_game, site_copy):
     site_copy.deploy("js/data.js", MARK_NEW_VERSION)
     game.page.context.set_offline(True)
 
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
 
     assert game.page.is_hidden(NOTE)
 
@@ -311,7 +314,7 @@ def test_a_game_opened_with_no_network_is_told_of_the_new_version_once_the_netwo
     game.reload()
 
     game.page.context.set_offline(False)
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
 
     assert game.page.is_visible(RELOAD)
 
@@ -320,7 +323,7 @@ def test_a_file_the_server_fails_to_give_is_not_told_as_a_new_version(new_game, 
     game = _first_visit(new_game, site_copy)
     (site_copy.folder / "js" / "data.js").unlink()
 
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
 
     assert game.page.is_hidden(NOTE)
 
@@ -332,7 +335,7 @@ def test_a_page_is_told_of_a_new_version_that_another_page_has_already_loaded(ne
     other_page.goto(f"{site_copy.base_url}/index.html")
     other_page.wait_for_function(NEW_VERSION_RUNS)
 
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
 
     assert game.page.is_visible(RELOAD)
 
@@ -342,7 +345,7 @@ def test_a_new_version_told_but_not_yet_loaded_leaves_the_old_one_whole_for_offl
     # The new version has a module the old one never asked for, so only a page load can fetch it.
     site_copy.deploy("js/added.js", MARK_NEW_VERSION)
     site_copy.deploy("js/main.js", "import './added.js';")
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
     assert game.page.is_visible(RELOAD)
 
     game.page.context.set_offline(True)
@@ -350,6 +353,63 @@ def test_a_new_version_told_but_not_yet_loaded_leaves_the_old_one_whole_for_offl
 
     assert game.js(MAP_IS_DRAWN)
     assert not game.js(NEW_VERSION_RUNS)
+
+
+OUT_OF_SIGHT = "Object.defineProperty(document, 'hidden', {configurable: true, get: () => true})"
+
+
+def _one_visit_of_a_returning_player(new_game, site_copy, **options):
+    """A player who last came before the worker shipped, and comes back once, more than ten minutes later."""
+    site_copy.let_nothing_be_reused()
+    site_copy.roll_back_to_before_the_app_shell()
+    game = new_game(played(), site_url=site_copy.base_url, service_workers="allow", **options)
+    site_copy.deploy_the_app_shell()
+    game.reload()
+    game.wait_until_kept_offline()
+    return game
+
+
+def _one_visit_of_a_new_player(new_game, site_copy, **options):
+    game = new_game(site_url=site_copy.base_url, service_workers="allow", **options)
+    game.wait_until_kept_offline()
+    return game
+
+
+@pytest.mark.parametrize(
+    "one_visit, page",
+    [
+        (_one_visit_of_a_returning_player, {}),
+        (_one_visit_of_a_new_player, {"before_load_js": OUT_OF_SIGHT}),
+        (_one_visit_of_a_returning_player, {"before_load_js": OUT_OF_SIGHT}),
+    ],
+    ids=["a returning player", "a page out of sight", "a returning player, page out of sight"],
+)
+def test_one_visit_is_enough_to_open_the_game_with_no_network(new_game, site_copy, one_visit, page):
+    game = one_visit(new_game, site_copy, **page)
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN) or game.page.is_visible("#go")
+
+
+def test_a_copy_the_network_would_not_let_the_page_take_is_taken_when_the_player_comes_back_to_the_tab(
+    new_game, site_copy
+):
+    site_copy.hold_server_only_request("js/rules.js")
+    game = new_game(site_url=site_copy.base_url, service_workers="allow")
+    site_copy.wait_until_holding()
+    site_copy.refuse("js/rules.js")
+    site_copy.release()
+    game.js(COMPARED_AT_LOAD)
+
+    site_copy.give_again("js/rules.js")
+    game.return_to_tab()
+    game.wait_until_kept_offline()
+
+    game.page.context.set_offline(True)
+    game.reload()
+    assert game.page.is_visible("#go")
 
 
 def test_the_installed_game_fetches_every_picture_ahead_and_plays_its_last_stage_with_no_network(new_game, site_copy):
@@ -371,34 +431,37 @@ def test_the_installed_game_fetches_no_picture_ahead_while_its_page_is_out_of_si
     game = new_game(
         site_url=site_copy.base_url, service_workers="allow", before_load_js=INSTALLED_AND_OUT_OF_SIGHT
     )
-    game.js(CODE_COPY_TAKEN)
-    asked_while_loading = site_copy.pictures_asked_for()
+    # The page has loaded by then, so every picture of its own first screen has been asked for.
+    game.js(COMPARED_AT_LOAD)
+    shown = site_copy.pictures_asked_for()
 
     # Nothing to wait for: what is looked for is the absence of a request. Unpaused, twenty would have gone by.
     game.page.wait_for_timeout(LONG_ENOUGH_FOR_MANY_PICTURES_MS)
-    assert site_copy.pictures_asked_for() == asked_while_loading
+    assert site_copy.pictures_asked_for() == shown
 
     game.return_to_tab()
     game.wait_until_kept_offline()
-    assert site_copy.pictures_asked_for() > asked_while_loading
+    assert site_copy.pictures_asked_for() > shown
 
 
 def test_the_installed_game_fetches_no_picture_ahead_during_a_battle(new_game, site_copy):
+    # The fetching ahead is stopped at one picture, so that the battle starts while there are more to fetch.
+    site_copy.hold(A_PICTURE_A_NEW_PLAYER_IS_NOT_SHOWN)
     game = new_game(site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP)
-    # At the pace a player gets, so that the battle starts before the pictures have all been fetched.
-    game.set_speed(PLAYER_SPEED)
+    site_copy.wait_until_holding()
     game.page.click("#go")
     game.start_battle("G.stageCfg(0)")
-    asked_before_the_battle = site_copy.pictures_asked_for()
+    site_copy.release()
+    game.wait_for(BATTLE_PICTURES_ARE_DRAWN)
+    shown_or_fetched_before_the_battle = site_copy.pictures_asked_for()
 
-    # Nothing to wait for here either. Unpaused, at this pace, three more would have been fetched.
-    game.page.wait_for_timeout(LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS)
-    assert site_copy.pictures_asked_for() == asked_before_the_battle
+    # Nothing to wait for here either. Unpaused, twenty more would have been fetched.
+    game.page.wait_for_timeout(LONG_ENOUGH_FOR_MANY_PICTURES_MS)
+    assert site_copy.pictures_asked_for() == shown_or_fetched_before_the_battle
 
-    game.set_speed(FAST_SPEED)
     _retreat_to_the_map(game)
     game.wait_until_kept_offline()
-    assert site_copy.pictures_asked_for() > asked_before_the_battle
+    assert site_copy.pictures_asked_for() > shown_or_fetched_before_the_battle
 
 
 def test_a_game_in_a_browser_tab_keeps_only_the_pictures_it_has_shown(new_game, site_copy):

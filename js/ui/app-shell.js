@@ -55,6 +55,10 @@ function drawNote() {
     ? `<span class="appnote-text">${note.text}</span><span class="appnote-plates">${Object.entries(note.buttons).map(buttonHTML).join('')}</span>`
     : '';
 }
+function showNewVersion() {
+  isNewVersionReady = true;
+  drawNote();
+}
 
 /* Installed or turned down, the offer has had its answer and is not made again; the browser's own menu
    still installs the game. */
@@ -116,45 +120,49 @@ function rememberCodeAtLoad() {
   codeAtLoad = readCode(AS_THIS_LOAD_WAS_GIVEN).catch(() => null);
 }
 
-/* ---------- a new version is out ---------- */
-/* A page left open, or an installed app brought back from the background, keeps running the code it loaded.
-   Each time the player comes back to it, the server is asked for the same files: a different text is a new
-   version. Text, because every static host can be compared that way; an ETag is not there to rely on
-   everywhere. A file the server will not give says nothing. Pictures are not compared: each is asked of the
-   server again when it is drawn. There is no version file and no timer. The page never reloads by itself,
-   and the note is drawn where a battle hides it: the player finds it on the next home screen. */
-async function lookForNewerCode() {
+/* ---------- this page's code and the server's, compared ---------- */
+/* The same two names as in sw.js, which reads what is written here. */
+const KEPT_FILES = 'emberfall-files';
+const CODE_COPY = 'code-copy';
+let comparedAtLoad = null;
+let hasTakenCodeCopy = false;
+
+/* The copy of the code the game opens from with no network (see sw.js). It is taken by the page, not by the
+   worker as files go by: this page has started, so the code it was given is one whole version. It is one
+   entry written by one put, so it is this page's code or still the copy before. A browser with no worker
+   has nothing to read it. */
+async function takeCodeCopy(onServer) {
+  if (hasTakenCodeCopy || !navigator.serviceWorker) return;
+  const codeCopy = codeUrls.map((url, index) => [url, onServer[index]]);
+  await (await caches.open(KEPT_FILES)).put(CODE_COPY, new Response(JSON.stringify(codeCopy)));
+  hasTakenCodeCopy = true;
+}
+/* Once the page has loaded, and each time the player comes back to it, the server is asked for the files
+   this page was given. Text is compared, because every static host can be compared that way; an ETag is
+   not there to rely on everywhere. There is no version file and no timer.
+   - Every file is still the text this page runs: the copy may be taken. A deploy that landed since this
+     page fetched its scripts, or lands during the reading, is thus never kept, neither half nor under this
+     page's list of files.
+   - A file differs: a new version is out. A page left open, or an installed app brought back from the
+     background, keeps running the code it loaded; the page never reloads by itself, and the note is drawn
+     where a battle hides it, so the player finds it on the next home screen.
+   - A file the server will not give says nothing, and no copy is taken from a reading with a hole in it.
+   Asking again on every return is also what gets the copy taken when the first asking failed: on a poor
+   connection one request in twenty lost at load would otherwise cost the copy until the next visit. */
+async function compareWithServer() {
   try {
     const [atLoad, onServer] = await Promise.all([codeAtLoad, readCode(ASK_SERVER_ONLY)]);
-    if (!atLoad || onServer.every((file, index) => !file || isSameText(file, atLoad[index]))) return;
-    isNewVersionReady = true;
-    drawNote();
+    if (!atLoad) return;
+    const isAsGiven = (file, index) => isSameText(file, atLoad[index]);
+    if (onServer.every(isAsGiven)) await takeCodeCopy(onServer);
+    else if (onServer.some((file, index) => file && !isAsGiven(file, index))) showNewVersion();
   } catch {
-    // No network: nothing newer can be known. The next return to the page asks again.
+    // No network, or no room: nothing newer can be known and the copy stays the one before. The next
+    // return to the page asks again.
   }
 }
 
 /* ---------- the service worker (sw.js): the game with no network ---------- */
-/* The same two names as in sw.js, which reads what is written here. */
-const KEPT_FILES = 'emberfall-files';
-const CODE_COPY = 'code-copy';
-let codeCopyTaken = null;
-
-/* The copy of the code is taken by the page, not by the worker as files go by: this page has started, so
-   the code it was given is one whole version. The server is read once more and the copy is taken only if
-   every file is still the text this page was given: a deploy that landed since this page fetched its
-   scripts, or lands during the reading, is thus not kept, neither half nor under this page's list of files.
-   The copy is one entry written by one put, so it is this page's code or still the one before. */
-async function keepCodeForOffline() {
-  try {
-    const [atLoad, onServer] = [await codeAtLoad, await readCode(ASK_SERVER_ONLY)];
-    if (!atLoad || !onServer.every((file, index) => isSameText(file, atLoad[index]))) return;
-    const codeCopy = codeUrls.map((url, index) => [url, onServer[index]]);
-    await (await caches.open(KEPT_FILES)).put(CODE_COPY, new Response(JSON.stringify(codeCopy)));
-  } catch {
-    // No network, or no room: the copy stays the one before.
-  }
-}
 /* The worker keeps each picture as it is asked for, but the first visit asked for its pictures before there
    was a worker to see them. Asking again, now that it is there, is what makes one visit enough. */
 function keepPicturesLoadedBeforeWorker() {
@@ -191,7 +199,7 @@ function startWorker(workers) {
   workers.register('sw.js').catch(() => {
     // The browser refused the worker (storage blocked or full): the game plays on, with a network.
   });
-  codeCopyTaken = keepCodeForOffline();
+  comparedAtLoad = compareWithServer();
   everyPictureKept = isInstalled()
     ? keepEveryPicture().catch(() => {
         // The browser will not open its store (blocked, or full): the game keeps what it can as it is shown.
@@ -212,11 +220,11 @@ function initAppShell() {
   $('main').before(noteEl);
   addEventListener('load', onPageLoaded);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) lookForNewerCode();
+    if (!document.hidden) compareWithServer();
   });
   isOfferAnswered = readOfferAnswered();
   noteEl.addEventListener('click', (event) => TAPS[event.target.dataset.note]?.());
   addEventListener('beforeinstallprompt', onInstallPromptReady);
   drawNote();
 }
-export { codeCopyTaken, everyPictureKept, initAppShell, lookForNewerCode };
+export { compareWithServer, comparedAtLoad, everyPictureKept, initAppShell };
