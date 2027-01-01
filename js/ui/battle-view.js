@@ -169,30 +169,38 @@ function setSel(i) {
 const FOE_GAP_PX = 4,
   FOES_SIDE_PADDING_PX = 8,
   FULL_LINE_UP = 3;
-/* A boss takes the share of the row that its line-up leaves it. Foes without a boss always share the row as
-   a full line-up would, so that a goblin met alone is not drawn larger than a troll met in a trio: the sizes
-   painted into the pictures then hold from one battle to the next. */
-function foeBoxWidthPx(stage) {
-  const count = foesEl.children.length,
-    hasBoss = S.foes.some((foe) => FOES[foe.key].isBoss),
-    sharedBy = hasBoss ? count : Math.max(count, FULL_LINE_UP);
-  return (stage.clientWidth - FOES_SIDE_PADDING_PX - FOE_GAP_PX * (sharedBy - 1)) / sharedBy;
+/* An ordinary foe's box is always its share of a full row of three, however many foes are there: a goblin
+   met alone, or beside a boss, is then never drawn larger than a troll met in a trio, and the sizes painted
+   into the pictures hold from one battle to the next. A boss takes the width the others leave. */
+function foeBoxWidthsPx(rowPx, isBossAt) {
+  const ordinaryPx = (rowPx - FOE_GAP_PX * (FULL_LINE_UP - 1)) / FULL_LINE_UP,
+    ordinaryCount = isBossAt.filter((isBoss) => !isBoss).length,
+    bossCount = isBossAt.length - ordinaryCount,
+    bossPx = (rowPx - ordinaryCount * ordinaryPx - FOE_GAP_PX * (isBossAt.length - 1)) / bossCount;
+  return isBossAt.map((isBoss) => (isBoss ? bossPx : ordinaryPx));
 }
-/* Every foe is drawn in the same square box, as large as the stage allows: as tall as what the name plate
-   under a picture leaves, and no wider than its share of the row. How big a foe looks inside its box is
-   painted into its picture. */
+/* Every foe is drawn in a square box as large as the stage allows: as tall as what the name plate under a
+   picture leaves, and no wider than its share of the row. How big a foe looks inside its box is painted
+   into its picture. */
 function fitFoes() {
   const stage = $('stage'),
-    picture = foesEl.querySelector('.spr');
-  if (!picture) return;
-  const labelsPx = foesEl.offsetHeight - picture.offsetHeight;
-  stage.style.setProperty('--fs', Math.floor(Math.min(stage.clientHeight - labelsPx, foeBoxWidthPx(stage))) + 'px');
+    foes = [...foesEl.children];
+  if (!foes.length) return;
+  const picture = foes[0].querySelector('.spr'),
+    tallestFoePx = Math.max(...foes.map((foe) => foe.offsetHeight)),
+    aroundPicturePx = foesEl.offsetHeight - tallestFoePx + foes[0].offsetHeight - picture.offsetHeight,
+    tallestPx = stage.clientHeight - aroundPicturePx,
+    widthsPx = foeBoxWidthsPx(
+      stage.clientWidth - FOES_SIDE_PADDING_PX,
+      foes.map((foe) => foe.classList.contains('boss')),
+    );
+  foes.forEach((foe, i) => foe.style.setProperty('--fs', Math.floor(Math.min(tallestPx, widthsPx[i])) + 'px'));
 }
 function buildFoes() {
   foesEl.innerHTML = S.foes
     .map((f, i) => {
       const F = FOES[f.key];
-      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span><span class="cd tag iron"></span></span><span class="bar"><b></b><span class="nm"><i style="background:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span></span></button>`;
+      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.isBoss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span><span class="cd tag iron"></span></span><span class="bar"><b></b><span class="nm"><i style="background:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span></span></button>`;
     })
     .join('');
   $('wave').textContent = S.mode === 'tower' ? `Floor ${S.floor}` : `Wave ${S.wave + 1} of ${S.waves.length}`;

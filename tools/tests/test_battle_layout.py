@@ -14,7 +14,12 @@ TRIO_WITH_A_GOBLIN = "Object.assign(G.stageCfg(0), {waves: [['goblin', 'troll', 
 # On a short phone the stage is about 150 px high: the labels around a foe must leave it most of that.
 SMALLEST_FIGURE_SHARE_OF_STAGE = 0.75
 
-FIGURE_BOX_PX = "document.querySelector('.foe .spr').getBoundingClientRect().width"
+BOSS_WITH_AN_IMP = "G.towerCfg(15)"
+# The box of the first foe (null), of the first that is no boss (false) or of the boss (true).
+FIGURE_BOX_PX = """wantsBoss => {
+    const index = wantsBoss === null ? 0 : G.S.foes.findIndex(foe => !!G.FOES[foe.key].isBoss === wantsBoss);
+    return document.querySelectorAll('.foe .spr')[index].getBoundingClientRect().width;
+}"""
 FIGURE_SHARE_OF_STAGE = """() => {
     const figure = document.querySelector('.foe .spr').getBoundingClientRect();
     return figure.height / document.getElementById('stage').clientHeight;
@@ -48,9 +53,9 @@ def _overlap(a, b):
     return a["left"] < b["right"] and b["left"] < a["right"] and a["top"] < b["bottom"] and b["top"] < a["bottom"]
 
 
-def _figure_box_px(game, battle):
+def _figure_box_px(game, battle, wants_boss=None):
     game.start_battle(battle)
-    return game.js(FIGURE_BOX_PX)
+    return game.js(FIGURE_BOX_PX, wants_boss)
 
 
 @pytest.mark.parametrize("viewport", SHORT_PHONES, ids=lambda viewport: f"{viewport['width']}x{viewport['height']}")
@@ -69,6 +74,22 @@ def test_a_foe_met_alone_is_drawn_no_larger_than_in_a_line_up_of_three(new_game)
     in_a_trio_px = _figure_box_px(game, TRIO_WITH_A_GOBLIN)
 
     assert alone_px <= in_a_trio_px
+
+
+def test_a_foe_beside_a_boss_is_drawn_no_larger_than_in_a_line_up_of_three(new_game):
+    game = new_game(played(cleared_stages=15, hero_level=10))
+
+    beside_a_boss_px = _figure_box_px(game, BOSS_WITH_AN_IMP, wants_boss=False)
+    in_a_trio_px = _figure_box_px(game, TRIO_WITH_A_GOBLIN)
+
+    assert beside_a_boss_px <= in_a_trio_px
+
+
+def test_a_boss_is_drawn_larger_than_the_foe_beside_it(new_game):
+    game = new_game(played(cleared_stages=15, hero_level=10))
+    game.start_battle(BOSS_WITH_AN_IMP)
+
+    assert game.js(FIGURE_BOX_PX, True) > game.js(FIGURE_BOX_PX, False)
 
 
 def test_a_boss_met_alone_is_drawn_larger_than_a_line_up_of_three(new_game):
