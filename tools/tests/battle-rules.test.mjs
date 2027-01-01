@@ -354,3 +354,19 @@ test('the same foe is sturdier and hits harder on each tower floor than on the o
     below = goblin;
   }
 });
+
+// Not yet the rule: today a turn that runs out spends one move of each, though no gem was moved and the cards
+// say "for your next moves". Whether it should is the owner's to decide; this test waits for that answer.
+const TIMED_OUT_TURN = 'a timed-out turn uses up a Warcry move and a fever move: a rule change the owner has not decided';
+test('a turn that runs out uses up no move of a warcry or of a fever', { todo: TIMED_OUT_TURN }, async () => {
+  const S = await fight(['goblin']);
+  holdFoes(S);
+  await cast(S, 'rally');
+  S.fever = { meterPct: 0, movesLeft: TUNING.feverMoves, isFresh: false };
+
+  await passTurn();
+
+  assert.equal(S.turns, 0);
+  assert.equal(S.buffs.rallyMovesLeft, TUNING.rallyMoves);
+  assert.equal(S.fever.movesLeft, TUNING.feverMoves);
+});
