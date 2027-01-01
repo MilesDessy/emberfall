@@ -10,9 +10,6 @@ import { freshSave, setSave } from '../../js/save.js';
 const STARTING_TEAM = [0, 1, 2, 3, 4];
 const FIRST_STAGE = 0, LAST_STAGE = 44;
 const HELD_COOLDOWN = 9;
-// The game gives no clock before the first swap. These tests do: letting it run out is how a test passes a
-// turn without touching a gem.
-const THINK_SECONDS = 10;
 
 let seen, clock, dice;
 const COMBO_REWARDS = { ...TIER };
@@ -20,7 +17,6 @@ const COMBO_REWARDS = { ...TIER };
 // A view that shows nothing and takes no time, but remembers what it was told.
 function recordingView() {
   const view = Object.fromEntries(battle.VIEW_EVENTS.map((event) => [event, (payload) => void seen.push({ event, ...payload })]));
-  view.isPlayerWatching = () => true;
   return view;
 }
 
@@ -55,7 +51,6 @@ function noBonusMoves() {
 
 beforeEach(() => {
   Object.assign(TIER, COMBO_REWARDS);
-  TUNING.thinkSeconds = THINK_SECONDS;
   seen = [];
   clock = handClock();
   dice = seededDice(7);
@@ -89,6 +84,36 @@ function firstMatchingSwap(S) {
 async function swapAndEnd(a, b) {
   await battle.trySwap(a, b);
   await battle.endRun();
+}
+
+// Three fire gems that one swap lines up on the top row, on gems that are neither frozen nor rooted, so that
+// nothing else on the board matches or moves: no gem lies above the top row to fall.
+function layTopRowMatch(S) {
+  const FIRE = 0, isHeld = (cell) => S.ice[cell] || S.vine[cell];
+  for (let col = 0; col + 2 < COLS; col++) {
+    const row = [col, col + 1, col + 2], below = col + 2 + COLS;
+    if ([...row, below].some(isHeld)) continue;
+    const board = S.board.slice();
+    for (const cell of [col, col + 1, below]) board[cell] = FIRE;
+    if (board[col + 2] === FIRE) continue;
+    const swapped = board.slice();
+    [swapped[col + 2], swapped[below]] = [swapped[below], swapped[col + 2]];
+    if (findMatches(board).cells.size || [...findMatches(swapped).cells].some((cell) => cell >= COLS)) continue;
+    S.board = board;
+    return [below, col + 2];
+  }
+  throw new Error('no room on the top row');
+}
+
+// A turn in which only the enemies matter: the heroes strike for nothing and are given nothing for it, no gem
+// heals, and but for three gems of the top row the board stays as it lies.
+async function passTurn(S) {
+  const { atk, charges } = S,
+    healFraction = TUNING.lightGemHealFraction;
+  S.atk = atk.map(() => 0);
+  TUNING.lightGemHealFraction = 0;
+  await swapAndEnd(...layTopRowMatch(S)).finally(() => (TUNING.lightGemHealFraction = healFraction));
+  Object.assign(S, { atk, charges: charges.slice() });
 }
 
 async function playMove(S) {
@@ -134,6 +159,5 @@ function queueQuietRefill(S, cleared = [...findMatches(S.board).cells]) {
 
 export {
   HELD_COOLDOWN, LAST_STAGE, STARTING_TEAM, cast, clock, dice, disarm, fight, firstMatchingSwap, holdFoes, lastTold,
-  layBoard, noBonusMoves, playMove, playToTheEnd, queueQuietRefill, recordingView, seededDice, seen, settled, slotOf, swapAndEnd, told,
-  THINK_SECONDS,
+  layBoard, noBonusMoves, passTurn, playMove, playToTheEnd, queueQuietRefill, recordingView, seededDice, seen, settled, slotOf, swapAndEnd, told,
 };

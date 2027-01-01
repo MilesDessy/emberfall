@@ -4,15 +4,13 @@ const COLS=7,ROWS=6,TEAM_SIZE=5;
 const POWER={row:1,column:2,prism:3};
 /* A cell of the pw array holds 0, or the tier of its power gem: the numeral it is shown with. */
 const TIER_NUMERALS=['','I','II','III','IV'];
-/* Every number that sets how a fight, a reward or a level-up plays out. `thinkSeconds` is how long a player may
-   look at the board before the first swap (0: as long as they like); `comboSeconds` is how long they may go on
-   matching after it. turnSeconds, turnWarningSeconds, lineGemRunLength and prismRunLength are read only by
+/* Every number that sets how a fight, a reward or a level-up plays out. `comboSeconds` is how long a player may
+   go on matching after the first swap of a turn, which nothing times. turnSeconds, turnWarningSeconds, lineGemRunLength and prismRunLength are read only by
    copies of the game from before that turn (CLAUDE.md, "Held for a later deploy"). The unit is in the name:
    Pct is 0 to 100, Fraction and Chance are 0 to 1, Multiplier scales a value, the rest are whole amounts. */
 const TUNING={
   turnSeconds:10,
   turnWarningSeconds:3,
-  thinkSeconds:0,
   comboSeconds:5,
   comboSecondsPerSwap:.5,
   strongHitMultiplier:1.5,

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { COLS, DARK, FOES, HEROES, LIGHT, MOVES, POWER, ROWS, TIER, TUNING } from '../../js/data.js';
 import * as battle from '../../js/battle.js';
 import { findMatches, hasMove, towerCfg } from '../../js/rules.js';
-import { STARTING_TEAM, queueQuietRefill, cast, clock, fight, holdFoes, lastTold, settled, slotOf, told, swapAndEnd, THINK_SECONDS } from './battle-kit.mjs';
+import { STARTING_TEAM, firstMatchingSwap, passTurn, queueQuietRefill, cast, clock, fight, holdFoes, lastTold, settled, slotOf, told, swapAndEnd } from './battle-kit.mjs';
 import { CELL_COUNT, cellAt, deadBoard } from './boards.mjs';
 
 const heroWith = (skill) => HEROES.findIndex((hero) => hero.skill === skill);
@@ -13,16 +13,10 @@ const heroWith = (skill) => HEROES.findIndex((hero) => hero.skill === skill);
 const powerOf = (skill) => HEROES[heroWith(skill)].specialPower[0];
 const specialDamage = (S, skill, multiplier = 1) => Math.round(S.atk[slotOf(S, skill)] * powerOf(skill) * multiplier);
 
-// Lets the turn run out: the enemies take their turn with no gem moved, so nothing but them changes the fight.
-async function passTurn() {
-  clock.advance(THINK_SECONDS * 1000);
-  await settled();
-}
-
 async function healthLostToFirstFoe(S) {
   const healthBefore = S.hp;
   S.foes[0].turnsUntilMove = 1;
-  await passTurn();
+  await passTurn(battle.S);
   return healthBefore - S.hp;
 }
 
@@ -75,12 +69,12 @@ test("a foe's guard cuts what it takes for its turns, then wears off", async () 
   const wholeDamage = specialDamage(S, 'strike');
   Object.assign(knight, { patternIndex: FOES.knight.pattern.indexOf('guard'), turnsUntilMove: 1 });
 
-  await passTurn();
+  await passTurn(battle.S);
   holdFoes(S);
 
   for (let turn = 1; turn <= MOVES.guard.guardTurns; turn++) {
     assert.equal(await healthTakenBy(S, 'strike'), Math.round(wholeDamage * TUNING.guardDamageMultiplier), `turn ${turn}`);
-    await passTurn();
+    await passTurn(battle.S);
   }
   assert.equal(await healthTakenBy(S, 'strike'), wholeDamage);
 });
@@ -91,12 +85,12 @@ test('a regenerating foe gets back its share of full health each enemy turn, and
   const [troll, goblin] = S.foes;
   troll.hp = goblin.hp = 1;
 
-  await passTurn();
+  await passTurn(battle.S);
   assert.equal(troll.hp, 1 + Math.round(troll.max * FOES.troll.regenFraction));
   assert.equal(goblin.hp, 1);
 
   troll.hp = troll.max - 1;
-  await passTurn();
+  await passTurn(battle.S);
   assert.equal(troll.hp, troll.max);
 });
 
@@ -108,7 +102,7 @@ test('a mending foe heals its allies as it acts, up to full health, and never it
   scratched.hp = scratched.max - 1;
   beetle.turnsUntilMove = 1;
 
-  await passTurn();
+  await passTurn(battle.S);
 
   assert.equal(wounded.hp, 1 + Math.round(wounded.max * FOES.beetle.mendFraction));
   assert.equal(scratched.hp, scratched.max);
@@ -118,15 +112,15 @@ test('a mending foe heals its allies as it acts, up to full health, and never it
 test('gems frozen by a foe stay frozen for their turns, then thaw', async () => {
   const S = await fight(['shard']);
   S.foes[0].turnsUntilMove = 1;
-  await passTurn();
+  await passTurn(battle.S);
   holdFoes(S);
   const frozenCells = lastTold('foeActs').frozenCells.slice().sort((a, b) => a - b);
 
   for (let turn = 1; turn < TUNING.freezeTurns; turn++) {
-    await passTurn();
+    await passTurn(battle.S);
     assert.ok(frozenCells.every((cell) => S.ice[cell] > 0), `turn ${turn}`);
   }
-  await passTurn();
+  await passTurn(battle.S);
 
   assert.ok(frozenCells.length > 0);
   assert.deepEqual(lastTold('moveOver').thawedCells, frozenCells);
@@ -308,7 +302,7 @@ test('a board with no move left is dealt afresh as the turn starts, with nothing
     S.ice[cellAt(0, 0)] = TUNING.freezeTurns + 1;
     S.pw[cellAt(1, 1)] = POWER.row;
 
-    await passTurn();
+    await cast(S, 'heal');
 
     assert.ok(lastTold('boardShuffled'), label);
     assert.ok(hasMove(S.board), label);
@@ -322,7 +316,7 @@ test('a board that still has a move is left as it lies', async () => {
   holdFoes(S);
   const board = S.board.slice();
 
-  await passTurn();
+  await cast(S, 'heal');
 
   assert.deepEqual(S.board, board);
   assert.equal(told('boardShuffled').length, 0);
@@ -342,18 +336,17 @@ test('the same foe is sturdier and hits harder on each tower floor than on the o
   }
 });
 
-// Not yet the rule: today a turn that runs out spends one move of each, though no gem was moved and the cards
-// say "for your next moves". Whether it should is the owner's to decide; this test waits for that answer.
-const TIMED_OUT_TURN = 'a timed-out turn uses up a Warcry move and a fever move: a rule change the owner has not decided';
-test('a turn that runs out uses up no move of a warcry or of a fever', { todo: TIMED_OUT_TURN }, async () => {
-  const S = await fight(['goblin'], { team: teamWithRecruit('rally') });
+test('a run that ends by its clock has made a move: it uses up one of a warcry and one of a fever', async () => {
+  const S = await fight(['goblin']);
   holdFoes(S);
-  await cast(S, 'rally');
+  Object.assign(S.buffs, { rallyMovesLeft: TUNING.rallyMoves, rallyMultiplier: 2 });
   S.fever = { meterPct: 0, movesLeft: TUNING.feverMoves, isFresh: false };
 
-  await passTurn();
+  battle.trySwap(...firstMatchingSwap(S));
+  clock.advance(TUNING.comboSeconds * 1000);
+  await settled();
 
-  assert.equal(S.turns, 0);
-  assert.equal(S.buffs.rallyMovesLeft, TUNING.rallyMoves);
-  assert.equal(S.fever.movesLeft, TUNING.feverMoves);
+  assert.equal(S.turns, 1);
+  assert.equal(S.buffs.rallyMovesLeft, TUNING.rallyMoves - 1);
+  assert.equal(S.fever.movesLeft, TUNING.feverMoves - 1);
 });

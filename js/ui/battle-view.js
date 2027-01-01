@@ -477,8 +477,6 @@ const REFUSALS = {
 /* ---------- the view the battle is given: what each thing that happens in a battle looks like, and how
    long it takes. See VIEW_EVENTS in battle.js. ---------- */
 const battleView = {
-  isPlayerWatching: () => !document.hidden && $('ov').hidden,
-
   battleStarts({ mode, name, floor }) {
     buildAll();
     hasShownPowerGemTip = false;
@@ -502,11 +500,6 @@ const battleView = {
     timerEl.firstElementChild.style.transform = `scaleX(${Math.max(0, leftMs / turnMs).toFixed(4)})`;
     if (timerEl.classList.contains('low') !== isLow) timerEl.classList.toggle('low', isLow);
   },
-  timeIsUp() {
-    clearSel();
-    say("Time's up!");
-  },
-
   swapRefused({ cell: i, reason }) {
     clearSel();
     if (gemEl[i]) replay(gemEl[i], 'nope');

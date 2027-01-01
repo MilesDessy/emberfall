@@ -6,8 +6,8 @@ import { DARK, FOES, HEROES, MOVES, TIER, } from '../../js/data.js';
 import * as battle from '../../js/battle.js';
 import { findMatches, foeMoveKey } from '../../js/rules.js';
 import {
-  HELD_COOLDOWN, LAST_STAGE, STARTING_TEAM, cast, clock, dice, disarm, fight, firstMatchingSwap, holdFoes, lastTold,
-  layBoard, noBonusMoves, playMove, playToTheEnd, recordingView, seededDice, seen, settled, told, swapAndEnd, THINK_SECONDS
+  HELD_COOLDOWN, LAST_STAGE, STARTING_TEAM, cast, dice, disarm, fight, firstMatchingSwap, holdFoes, lastTold,
+  layBoard, noBonusMoves, playMove, playToTheEnd, recordingView, seededDice, seen, told, swapAndEnd
 } from './battle-kit.mjs';
 import { cellAt } from './boards.mjs';
 
@@ -132,22 +132,6 @@ test('a guarding foe takes less from a shockwave than one with its guard down', 
 
   const [, open, guarded] = lastTold('shockwave').hits;
   assert.ok(guarded.damage > 0 && guarded.damage < open.damage);
-});
-
-test('when the turn runs out the enemies act and no move is counted', async () => {
-  const S = await fight(['goblin']);
-  holdFoes(S);
-
-  clock.advance(THINK_SECONDS * 1000 - 1);
-  await settled();
-  assert.equal(S.foes[0].turnsUntilMove, HELD_COOLDOWN);
-
-  clock.advance(1);
-  await settled();
-  assert.equal(S.foes[0].turnsUntilMove, HELD_COOLDOWN - 1);
-  assert.equal(S.turns, 0);
-  assert.equal(S.phase, 'player');
-  assert.equal(told('timeIsUp').length, 1);
 });
 
 test('a swap that matches nothing is shown going and coming back, and costs no move', async () => {

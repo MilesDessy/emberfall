@@ -29,7 +29,6 @@ const VIEW_EVENTS = [
   'battleStarts',
   'playerTurnStarts',
   'turnTimeLeft',
-  'timeIsUp',
   'swapRefused',
   'gemsSwapped',
   'runStarts',
@@ -66,7 +65,6 @@ const VIEW_EVENTS = [
   'battleOver',
 ];
 const silentView = Object.fromEntries(VIEW_EVENTS.map((event) => [event, () => undefined]));
-silentView.isPlayerWatching = () => true;
 const stoppedClock = { now: () => 0, setInterval: () => 0, clearInterval() {} };
 const TIMER_TICK_MS = 100;
 
@@ -78,7 +76,7 @@ let view = silentView,
 
 function setUpBattles(parts) {
   const given = parts.view ?? view,
-    missing = [...VIEW_EVENTS, 'isPlayerWatching'].filter((event) => typeof given[event] !== 'function');
+    missing = VIEW_EVENTS.filter((event) => typeof given[event] !== 'function');
   if (missing.length) throw new Error(`the battle view lacks: ${missing.join(', ')}`);
   ({ view = view, clock = clock, random = random, onStart = onStart, onOver = onOver } = parts);
 }
@@ -184,8 +182,7 @@ function abandonBattle() {
 }
 
 /* ---------- the clock ---------- */
-/* One clock at a time: the run's, or the one a player has to make a first swap when `thinkSeconds` gives one.
-   It counts down `spanMs` to `deadlineMs` and then calls `whenOut`. */
+/* The clock of a run: it counts down `spanMs` to `deadlineMs` and then calls `whenOut`. */
 let timerId = 0,
   spanMs = 0,
   deadlineMs = 0,
@@ -227,13 +224,6 @@ function resumeTurnTimer() {
   pausedWithMsLeft = null;
   runClock(leftMs);
 }
-async function timeUp() {
-  if (S.phase !== 'player') return;
-  S.phase = 'resolve';
-  await view.timeIsUp();
-  await afterPlayer();
-}
-
 /* ---------- damage, healing and what sticks ---------- */
 function target() {
   if (S.foes[S.tgt] && S.foes[S.tgt].hp > 0) return S.tgt;
@@ -550,7 +540,6 @@ async function playerTurn() {
   }
   S.phase = 'player';
   await view.playerTurnStarts({ readySlot: S.charges.findIndex((charge) => charge >= 100) });
-  if (TUNING.thinkSeconds && view.isPlayerWatching()) startClock(TUNING.thinkSeconds, timeUp);
 }
 async function nextWaveOrTurn() {
   await view.waveCleared();

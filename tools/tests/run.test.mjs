@@ -31,7 +31,6 @@ function layAGroupOfFiveToMake(S) {
 
 // A fight in which only the gems change anything: the foes wait, and nothing that falls in matches.
 async function quietFight(lay, foes = ['goblin']) {
-  TUNING.thinkSeconds = 0;
   const S = await fight(foes);
   holdFoes(S);
   lay(S);
