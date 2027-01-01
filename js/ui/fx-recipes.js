@@ -495,4 +495,12 @@ const MOTIONS = {
     ],
   },
 };
-export { MOTIONS, POINTS_DEG, RECIPES };
+/* The textures a battle can play: those of the recipes every battle shares, of its heroes' specials and of its
+   foes' moves. A recipe named after a special or a move belongs to that one alone. */
+function texturesFor(skills, moves) {
+  const own = new Set([...skills.map((skill) => `skill.${skill}`), ...moves.map((move) => `move.${move}`)]),
+    isPlayed = (name) => own.has(name) || !/^(skill|move)\./.test(name),
+    played = Object.keys(RECIPES).filter(isPlayed);
+  return [...new Set(played.flatMap((name) => RECIPES[name].parts.flatMap((part) => part.texture)))];
+}
+export { MOTIONS, POINTS_DEG, RECIPES, texturesFor };

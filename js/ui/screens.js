@@ -25,6 +25,7 @@ import {
   chapterOf,
   elementAdv,
   evolve,
+  foeMoves,
   heroAtk,
   heroHp,
   levelUp,
@@ -365,6 +366,14 @@ function fightWithPick() {
   if (pickCfg.mode === 'tower') startTower(pickCfg.floor);
   else startBattle(stageCfg(pickCfg.stage));
 }
+/* Asks for the effects of the battle ahead while there is still time: the specials of every hero the player
+   could take into it, and the moves of the foes it holds. */
+function preloadEffectsFor(cfg) {
+  preloadEffects(
+    ownedHeroes(save).map((i) => HEROES[i].skill),
+    cfgFoes(cfg).flatMap(foeMoves),
+  );
+}
 function preCard(cfg) {
   const isTower = cfg.mode === 'tower',
     foes = [...new Set(cfgFoes(cfg))],
@@ -372,7 +381,7 @@ function preCard(cfg) {
   pickCfg = cfg;
   pickT = lastTeam();
   preloadBattle((isTower ? towerCfg(cfg.floor) : stageCfg(cfg.stage)).bg);
-  preloadEffects();
+  preloadEffectsFor(cfg);
   card(
     `${head}${pickHTML()}<button class="btn" id="fight">${isTower ? 'Enter the tower' : 'Fight'}</button><button class="btn alt" id="close">Back</button>`,
   );
@@ -707,6 +716,7 @@ function towerWin(result) {
       },
     };
   persist();
+  preloadEffectsFor({ mode: 'tower', floor: result.floor + 1 });
   if (save.tower.auto) showClimbCountdown(climb, paid);
   else showClimbCard(climb, paid);
 }

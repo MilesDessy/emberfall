@@ -1,5 +1,5 @@
 import { $ } from './dom.js';
-import { MOTIONS, POINTS_DEG, RECIPES } from './fx-recipes.js';
+import { MOTIONS, POINTS_DEG, RECIPES, texturesFor } from './fx-recipes.js';
 import { isMotionReduced, scaled, wait } from './pace.js';
 
 /* Plays the recipes of fx-recipes.js on a layer laid over the battle. Only `transform` and `opacity` are ever
@@ -149,10 +149,10 @@ function playEffect(name, places) {
   return wait(landsMs === undefined ? endsMs : landsMs);
 }
 /* Asked for with the battle's other pictures while the player picks a team: an effect is over before a
-   texture fetched on its first use would arrive. */
-function preloadEffects() {
-  const textures = new Set(Object.values(RECIPES).flatMap((recipe) => recipe.parts.flatMap((part) => part.texture)));
-  for (const texture of textures) new Image().src = textureURL(texture);
+   texture fetched on its first use would arrive. Only what that battle can play is asked for: the specials
+   of the heroes who could be taken, and the moves of the foes ahead. */
+function preloadEffects(skills, moves) {
+  for (const texture of texturesFor(skills, moves)) new Image().src = textureURL(texture);
 }
 /* A number pops where a blow landed. Numbers that follow on the same place while it still shows one would hide
    each other, so each takes the next of three spots: on the place, then up to one side and to the other. A
