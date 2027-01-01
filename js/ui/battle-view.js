@@ -248,6 +248,11 @@ function updFoes() {
     el.classList.toggle('dead', f.hp <= 0);
   });
 }
+/* A foe that fell keeps its place while the blows of the turn still land around it, so that nothing aimed at
+   a neighbour misses. When the player's turn comes round, those left standing close up over it. */
+function closeRanks() {
+  for (const foe of foesEl.children) foe.classList.toggle('gone', foe.classList.contains('dead'));
+}
 let wasReady = [];
 function buildTeam() {
   teamEl.innerHTML = S.team
@@ -481,6 +486,7 @@ const battleView = {
   },
   playerTurnStarts({ readySlot }) {
     updFoes();
+    closeRanks();
     renderTeam();
     updHp();
     updBuffs();

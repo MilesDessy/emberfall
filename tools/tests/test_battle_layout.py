@@ -72,6 +72,16 @@ WATCH_NAME_PLATES = """() => {
     };
     watch();
 }"""
+GOBLIN_THEN_TROLL = "Object.assign(G.stageCfg(0), {waves: [['goblin', 'troll']]})"
+# The first foe falls to the next blow; the second outlives the battle.
+FIRST_FOE_FALLS = "() => { G.S.foes[0].hp = 1; G.S.foes[1].hp = G.S.foes[1].max = 1e9; G.S.tgt = 0; }"
+# How far the middle of the last foe's picture is from the middle of the stage.
+LAST_FOE_OFF_CENTRE_PX = """(() => {
+    const middle = box => box.left + box.width / 2;
+    const pictures = document.querySelectorAll('.foe .spr');
+    return Math.abs(middle(pictures[pictures.length - 1].getBoundingClientRect())
+        - middle(document.getElementById('stage').getBoundingClientRect()));
+})()"""
 BOXES = """selector => [...document.querySelectorAll(selector)].map(element => {
     const box = element.getBoundingClientRect();
     return {left: box.left, right: box.right, top: box.top, bottom: box.bottom};
@@ -185,3 +195,13 @@ def test_a_foe_that_strikes_keeps_its_name_inside_the_stage(new_game):
 
     assert game.js("window.plateBelowStagePx") <= 0
 
+
+def test_when_a_foe_falls_the_one_left_standing_takes_the_middle_of_the_stage(new_game):
+    game = new_game(played(hero_level=10))
+    game.start_battle(GOBLIN_THEN_TROLL)
+    game.js(FIRST_FOE_FALLS)
+
+    game.play_best_move()
+    assert game.js("G.S.foes[0].hp") == 0
+
+    game.wait_for(f"{LAST_FOE_OFF_CENTRE_PX} < 2")

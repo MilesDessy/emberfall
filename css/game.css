@@ -315,6 +315,9 @@ h3{color:var(--gold)}
 .foe .spr .wk img{width:82%;height:82%}
 .foe .cd{position:absolute;left:0;top:0;z-index:2;margin:0;padding:3px 7px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;color:var(--gold)}
 .foe .cd.now{color:#fff;background:linear-gradient(180deg,#c92f3f,#8e1224);box-shadow:inset 0 0 0 1px rgba(255,200,200,.4),0 0 10px rgba(255,90,106,.6)}
+/* A fallen foe gives up its place once the turn is over (the battle view says when), and the others slide
+   together: the negative margin takes back the gap that an empty place would still hold. */
+.foe.gone,.foe.boss.gone{width:0;min-width:0;margin-right:-4px;overflow:hidden;pointer-events:none;transition:width .3s ease,margin .3s ease}
 /* White letters have to read on the fill and on the empty channel alike: the fill is a deep red, and the
    glint is kept to the top edge, clear of the letters. */
 .foe .bar{width:100%;max-width:150px;height:19px}
