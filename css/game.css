@@ -31,7 +31,8 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;width:124px}
 .node .disc{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3a1a2a,#140a10);display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 2px #120910,0 0 0 4px #4a2636,0 8px 18px rgba(0,0,0,.5)}
 .node.boss .disc{width:92px;height:92px}
-.node .disc svg,.node .disc img{width:86%;height:86%}
+.node .disc svg{width:86%;height:86%}
+.node .disc img{width:100%;height:100%;transform:translateY(-4%)}
 .node.done .disc{box-shadow:0 0 0 2px #120910,0 0 0 4px #c48a3a,0 8px 18px rgba(0,0,0,.5)}
 .node.next .disc{box-shadow:0 0 0 2px #120910,0 0 0 4px var(--gold)}.node .halo{position:absolute;top:0;left:50%;width:70px;height:70px;margin-left:-35px;border-radius:50%;box-shadow:0 0 24px 6px rgba(255,207,107,.55);opacity:.75;pointer-events:none;will-change:opacity;animation:gp3 1.4s ease-in-out 3}@keyframes gp3{50%{opacity:.25}}.node.boss .halo{width:92px;height:92px;margin-left:-46px}
 .node.lock{cursor:default}.node.lock .disc svg,.node.lock .disc img,.node.lock .lbl,.node.lock .stars{opacity:.4}
@@ -260,6 +261,6 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .bigstars{display:flex;justify-content:center;gap:6px}.bigstars svg{width:44px;height:44px;filter:drop-shadow(0 0 8px rgba(255,207,107,.35))}
 .rw{display:flex;justify-content:center;gap:12px;font-size:20px;font-weight:800}
 .rw span{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 8px}.rw .ico{width:24px;height:24px}
-.preview{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}.preview>img{width:60px;height:60px}
+.preview{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}.preview>img{width:76px;height:76px}
 .note{font-size:12px}
 .boot{text-align:center;color:var(--mute);padding:40px 16px}
