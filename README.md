@@ -68,7 +68,6 @@ GitHub Actions runs the checks and both test suites on every push. `CLAUDE.md` h
 ```
 .venv/bin/python -m tools.dev.sim stages 0,7,14 --level 8   # bot win rate per stage
 .venv/bin/python -m tools.dev.sim tower --level 10          # how high the bot climbs
-.venv/bin/python -m tools.dev.art_sheet                     # every hero and foe picture, in shots/art_sheet.png
 .venv/bin/python -m tools.dev.layout                        # overflow and foe fit on five phone sizes
 .venv/bin/python -m tools.dev.shots shots/ui                # every screen and card on two phone sizes, as PNG (--web-fonts to show the real lettering)
 .venv/bin/python -m tools.dev.perf                          # frame pacing and idle drawing
