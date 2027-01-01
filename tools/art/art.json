@@ -598,7 +598,7 @@
     {
       "id": "ui/iron",
       "kind": "texture",
-      "seed": 61,
+      "seed": 62,
       "name": "Dark forged iron",
       "subject": "a sheet of dark forged iron with a fine even grain and a soft brushed sheen, nearly uniform from edge to edge, no blotches, no rust, no dents, no rim"
     },
@@ -636,10 +636,10 @@
     {
       "id": "ui/shard",
       "kind": "ornament96",
-      "seed": 61,
+      "seed": 64,
       "figureScale": 1.0,
       "name": "a magic shard",
-      "subject": "a single short stout glowing teal crystal shard, about twice as tall as it is wide, cut like a diamond-shaped gem pointed at the top and the bottom, with light inside"
+      "subject": "a single chunky glowing teal crystal shaped like a kite or a rhombus, nearly as wide as it is tall, with a broad flat face and a point at the top and the bottom, light inside"
     },
     {
       "id": "icons/app-512",
@@ -658,7 +658,7 @@
     {
       "id": "effects/poison-cloud",
       "kind": "effect",
-      "seed": 51,
+      "seed": 52,
       "name": "A cloud of poison",
       "subject": "a round billowing puff of sickly yellow-green toxic smoke with a few glowing green droplets, seen from the front, centred"
     },
@@ -679,7 +679,7 @@
     {
       "id": "effects/water-bolt",
       "kind": "effect",
-      "seed": 51,
+      "seed": 52,
       "name": "A bolt of water",
       "subject": "one spear-shaped bolt of bright blue water with a trail of droplets and spray behind it, flying straight up from the bottom of the picture toward the top"
     }
