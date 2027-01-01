@@ -202,12 +202,15 @@ def open_game(
     base_url: str,
     save: SaveEdit | None = None,
     viewport: dict = PHONE_VIEWPORT,
+    web_fonts: bool = False,
 ) -> Iterator[Game]:
     context = browser.new_context(
         viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True
     )
-    # The page must work offline: the web font is decoration, not a dependency.
-    context.route("**/fonts.googleapis.com/**", lambda route: route.abort())
+    # The page must work offline: the web font is decoration, not a dependency. Only a screenshot
+    # meant to show the real lettering lets it through.
+    if not web_fonts:
+        context.route("**/fonts.googleapis.com/**", lambda route: route.abort())
     context.set_default_timeout(WAIT_TIMEOUT_MS)
     try:
         game = Game(context.new_page(), base_url)
@@ -218,7 +221,7 @@ def open_game(
 
 
 @contextmanager
-def game_session() -> Iterator[Callable]:
+def game_session(web_fonts: bool = False) -> Iterator[Callable]:
     """For dev reports: yields `open_game` bound to a live server and browser."""
     with serve_repo() as base_url, launch_browser() as browser:
-        yield partial(open_game, browser, base_url)
+        yield partial(open_game, browser, base_url, web_fonts=web_fonts)
