@@ -574,7 +574,7 @@ function buildGems(){
 }
 
 /* ---------- backgrounds (tinted once on a canvas, then cached) ---------- */
-const BG={0:'art/bg.jpg'},BGP={};let bgImg=null;
+const BG={0:'art/bg.jpg'},BGP={};let bgImg=null,stageBg=0;
 function makeBg(k){
   if(BG[k]||BGP[k])return;BGP[k]=1;
   const go=()=>{try{
@@ -588,13 +588,13 @@ function makeBg(k){
       else{p[i]=r*.6+b*.3;p[i+1]=g*.6;p[i+2]=Math.min(255,b*1.15+r*.35);}
     }
     x.putImageData(d,0,0);
-    c.toBlob(bl=>{if(!bl)return;BG[k]=URL.createObjectURL(bl);if(S&&S.bg===k&&screen==='battle')$('bgart').src=BG[k];},'image/jpeg',.86);
+    c.toBlob(bl=>{if(!bl)return;BG[k]=URL.createObjectURL(bl);if(stageBg===k)$('bgart').src=BG[k];},'image/jpeg',.86);
   }catch(_){}};
   if(!bgImg){bgImg=new Image();bgImg.src='art/bg.jpg';}
   if(bgImg.complete&&bgImg.naturalWidth)go();else bgImg.addEventListener('load',go,{once:true});
 }
-function stageLook(){
-  const k=S.bg||0;
+function stageLook(k){
+  stageBg=k;
   $('stage').classList.toggle('frost',k===1);$('stage').classList.toggle('tower',k===2);$('stage').classList.toggle('jungle',k===3);
   if(!BG[k])makeBg(k);
   const u=BG[k]||'art/bg.jpg';if($('bgart').getAttribute('src')!==u)$('bgart').src=u;
@@ -1133,7 +1133,7 @@ function startBattle(cfg){
   const tok=S;setTimeout(()=>{if(S===tok&&S.phase==='idle')playerTurn();},900*SPEED);
 }
 function ambience(){const st=$('stage');st.classList.remove('amb');st.offsetWidth;st.classList.add('amb');clearTimeout(ambience.t);ambience.t=setTimeout(()=>st.classList.remove('amb'),15000);}
-function buildAll(){$('clr').hidden=true;ambience();$('retreat').textContent=S.mode==='tower'?'Pause':'Retreat';teamEl.innerHTML='';wasReady=[0,0,0,0,0];infoEl.classList.remove('hot');stageLook();size();buildGems();buildFoes();renderTeam();updHp();updBuffs();size();}
+function buildAll(){$('clr').hidden=true;ambience();$('retreat').textContent=S.mode==='tower'?'Pause':'Retreat';teamEl.innerHTML='';wasReady=[0,0,0,0,0];infoEl.classList.remove('hot');stageLook(S.bg);size();buildGems();buildFoes();renderTeam();updHp();updBuffs();size();}
 const keepArt=[];
 function warmURL(u){const im=new Image();im.src=u;keepArt.push(im);im.decode&&im.decode().catch(()=>{});}
 function warmHero(i){heroSVG(i,0);warmURL(ART.get('h'+i));if(save.heroes[i].ev||save.heroes[i].lv>=10){heroSVG(i,1);warmURL(ART.get('h'+i+'e'));}}
@@ -1147,11 +1147,11 @@ function warm(){
     HEROES.forEach((_,i)=>{if(!own(save,i)){heroSVG(i,0);warmURL(ART.get('h'+i));}});
     if(towerOpen(save)){makeBg(1);makeBg(2);}if(chUnlocked(save,2))makeBg(3);
   },1500);
+  prepGems();
 }
 function start(){
   loadLocal();
   warm();
-  prepGems();
   show('map');
   if(!save.seen)intro();
 }
