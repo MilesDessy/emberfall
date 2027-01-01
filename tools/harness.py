@@ -10,7 +10,7 @@ from __future__ import annotations
 import shutil
 import threading
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -31,6 +31,9 @@ TIMER_SETTLE_MS = 400
 # and lets a browser reuse each file for this long without asking again.
 PAGES_FOLDER = "emberfall"
 PAGES_MAX_AGE_S = 600
+# The header the page puts on a request meant for the server itself, which the service worker
+# leaves alone (ASK_SERVER_ONLY in js/ui/app-shell.js, SERVER_ONLY in sw.js).
+SERVER_ONLY_HEADER = "X-Server-Only"
 # No test reaches an outside host: the browser is told none of them exists. The page must work
 # without its web font, which is decoration. This is done at launch and not with a Playwright route
 # because a route switches the browser's HTTP cache off, and a real player's browser has one.
@@ -83,10 +86,35 @@ class _QuietHandler(SimpleHTTPRequestHandler):
             super().handle()
 
 
+@dataclass
+class _Faults:
+    """What a test has asked the server of a copy to do wrong."""
+
+    refused_files: set[str] = field(default_factory=set)
+    held_file: str | None = None
+    is_holding: threading.Event = field(default_factory=threading.Event)
+    is_released: threading.Event = field(default_factory=threading.Event)
+
+
 class _PagesHandler(_QuietHandler):
+    """Answers as GitHub Pages does, except where `faults` says otherwise."""
+
+    faults: _Faults
+
     def end_headers(self):
         self.send_header("Cache-Control", f"max-age={PAGES_MAX_AGE_S}")
         super().end_headers()
+
+    def do_GET(self):
+        file = self.path.partition("?")[0].removeprefix(f"/{PAGES_FOLDER}/")
+        if file in self.faults.refused_files:
+            # Hanging up without an answer is what a dropped connection looks like to the browser.
+            self.close_connection = True
+            return
+        if file == self.faults.held_file and SERVER_ONLY_HEADER in self.headers:
+            self.faults.is_holding.set()
+            self.faults.is_released.wait(WAIT_TIMEOUT_MS / 1000)
+        super().do_GET()
 
 
 @contextmanager
@@ -112,6 +140,21 @@ class SiteCopy:
 
     folder: Path
     base_url: str
+    faults: _Faults
+
+    def refuse(self, file: str) -> None:
+        """Drop the connection on every later request for `file`, as a failing network does."""
+        self.faults.refused_files.add(file)
+
+    def hold_server_only_request(self, file: str) -> None:
+        """Keep the page's next server-only request for `file` unanswered until `release`."""
+        self.faults.held_file = file
+
+    def wait_until_holding(self) -> None:
+        assert self.faults.is_holding.wait(WAIT_TIMEOUT_MS / 1000), "no such request arrived"
+
+    def release(self) -> None:
+        self.faults.is_released.set()
 
     def deploy(self, file: str, appended_js: str) -> None:
         """Change one script of the copy, or add it, as a merge to main does to the real one."""
@@ -126,8 +169,14 @@ def serve_site_copy(parent: Path) -> Iterator[SiteCopy]:
     folder = parent / PAGES_FOLDER
     not_the_game = shutil.ignore_patterns(".*", "node_modules", "tools", "shots")
     shutil.copytree(REPO_ROOT, folder, ignore=not_the_game)
-    with serve_folder(parent, _PagesHandler) as host_url:
-        yield SiteCopy(folder, f"{host_url}/{PAGES_FOLDER}")
+    faults = _Faults()
+    handler_class = type("_CopyHandler", (_PagesHandler,), {"faults": faults})
+    with serve_folder(parent, handler_class) as host_url:
+        try:
+            yield SiteCopy(folder, f"{host_url}/{PAGES_FOLDER}", faults)
+        finally:
+            # A request still held would keep its thread, and the server's shutdown, waiting.
+            faults.is_released.set()
 
 
 @contextmanager
