@@ -1,5 +1,8 @@
 import { installOffer, isIosSafari } from '../install-offer.js';
+import { everyPicture } from '../art.js';
 import { $ } from './dom.js';
+import { everyEffectPicture } from './fx.js';
+import { wait } from './pace.js';
 
 /* What makes the page an app: the copy of the game that lets it open with no network, the word that a new
    version is out, and the offer to install it. Everything it says goes into one note on the home screens: a line of
@@ -33,8 +36,9 @@ function readOfferAnswered() {
     return true;
   }
 }
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const installFacts = () => ({
-  isInstalled: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  isInstalled: isInstalled(),
   isOfferAnswered,
   canPrompt: heldInstallPrompt !== null,
   isIosSafari: isIosSafari(navigator),
@@ -159,12 +163,40 @@ function keepPicturesLoadedBeforeWorker() {
       // Unreachable just now: this picture is not held for offline play until a page asks for it again.
     });
 }
+/* ---------- every picture, for the game that is installed ---------- */
+/* The worker keeps a picture when it is fetched, so a game that only kept what it had shown would open a
+   chapter not yet reached on blank boxes with no network. A game installed as an app fetches the rest
+   ahead: one picture at a time with a pause between, so that it never takes the connection from the game;
+   not during a battle, and not while the page is out of sight. A game in a browser tab does not: that is
+   over two megabytes for someone who may only have looked. What the worker already holds is not asked for
+   again, so a later launch costs nothing. */
+const PAUSE_BETWEEN_PICTURES_MS = 200;
+const QUIET_PAGE_CHECK_MS = 1000;
+let everyPictureKept = null;
+
+const isQuietPage = () => !document.hidden && !$('home').hidden && navigator.serviceWorker.controller !== null;
+async function keepEveryPicture() {
+  const kept = await caches.open(KEPT_FILES);
+  for (const url of [...everyPicture(), ...everyEffectPicture()]) {
+    if (await kept.match(url)) continue;
+    while (!isQuietPage()) await wait(QUIET_PAGE_CHECK_MS);
+    await fetch(url).catch(() => {
+      // Unreachable just now: the picture is asked for again the next time the game is opened.
+    });
+    await wait(PAUSE_BETWEEN_PICTURES_MS);
+  }
+}
 function startWorker(workers) {
   if (!workers.controller) workers.addEventListener('controllerchange', keepPicturesLoadedBeforeWorker, { once: true });
   workers.register('sw.js').catch(() => {
     // The browser refused the worker (storage blocked or full): the game plays on, with a network.
   });
   codeCopyTaken = keepCodeForOffline();
+  everyPictureKept = isInstalled()
+    ? keepEveryPicture().catch(() => {
+        // The browser will not open its store (blocked, or full): the game keeps what it can as it is shown.
+      })
+    : Promise.resolve();
 }
 /* After the page has loaded, so that none of this competes with the first screen, and every file of that
    screen has been asked for and can be listed. */
@@ -187,4 +219,4 @@ function initAppShell() {
   addEventListener('beforeinstallprompt', onInstallPromptReady);
   drawNote();
 }
-export { codeCopyTaken, initAppShell, lookForNewerCode };
+export { codeCopyTaken, everyPictureKept, initAppShell, lookForNewerCode };

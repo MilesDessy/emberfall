@@ -56,24 +56,27 @@ FIND_SWAP_WITHOUT_MATCH = """() => {
     }
 }"""
 
-# Resolves once the game can open with no network: the worker controls the page, holds every
-# picture the page has loaded, and the page has taken (or declined) the copy of its code. Only
+# Resolves once the game can open with no network: the worker controls the page, the page has taken
+# (or declined) the copy of its code and, if it runs installed, has fetched every picture ahead, and
+# the worker holds every picture the page has asked for. Only
 # promises can say so, and page.wait_for_function does not wait for one: this polls in the page,
 # and gives up after the time it is handed.
 GAME_IS_KEPT_FOR_OFFLINE = """async timeoutMs => {
     const shell = await import('./js/ui/app-shell.js');
+    const hasStarted = () => shell.codeCopyTaken !== null && shell.everyPictureKept !== null;
     const isKept = async () => {
+        if (!hasStarted()) return false;
+        await Promise.all([shell.codeCopyTaken, shell.everyPictureKept]);
         const loaded = performance.getEntriesByType('resource').map(entry => entry.name);
         const pictures = loaded.filter(url => url.startsWith(new URL('art/', location.href).href));
         const copies = await Promise.all(pictures.map(url => caches.match(url)));
-        return navigator.serviceWorker.controller !== null && shell.codeCopyTaken !== null && copies.every(Boolean);
+        return navigator.serviceWorker.controller !== null && copies.every(Boolean);
     };
     const deadlineMs = performance.now() + timeoutMs;
     while (!(await isKept())) {
         if (performance.now() > deadlineMs) throw new Error('the game is not kept for offline play');
         await new Promise(resolve => setTimeout(resolve, 20));
     }
-    await shell.codeCopyTaken;
 }"""
 
 # What Chromium sends a page it is ready to install: an event that keeps the only way to open the
@@ -87,6 +90,9 @@ BROWSER_IS_READY_TO_INSTALL = """() => {
 # What the page does each time the player comes back to the tab, called directly so that the caller
 # can wait for its end: when it finds nothing there is no change on the page to wait for.
 LOOK_FOR_NEWER_CODE = "import('./js/ui/app-shell.js').then(shell => shell.lookForNewerCode())"
+# What iOS sets on a page opened from the home screen: the game then knows it runs installed.
+# Headless Chromium will not emulate the display mode an installed app has elsewhere.
+RUNS_AS_INSTALLED_APP = "Object.defineProperty(navigator, 'standalone', {value: true})"
 SAFARI_ON_IPHONE = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 "
     "(KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
@@ -426,9 +432,12 @@ def open_game(
     viewport: dict = PHONE_VIEWPORT,
     font_host_hangs: bool = False,
     page_load_timeout_ms: int = WAIT_TIMEOUT_MS,
+    before_load_js: str | None = None,
     **context_options,
 ) -> Iterator[Game]:
     """`context_options` go to Playwright's `new_context`, e.g. `user_agent`.
+
+    `before_load_js` runs in every page before its own scripts, e.g. `RUNS_AS_INSTALLED_APP`.
 
     The game's service worker (sw.js) is blocked unless a test asks for it with
     `service_workers="allow"`: it answers for the server, so a test that is not
@@ -443,6 +452,8 @@ def open_game(
     )
     context.set_default_timeout(WAIT_TIMEOUT_MS)
     context.set_default_navigation_timeout(page_load_timeout_ms)
+    if before_load_js:
+        context.add_init_script(before_load_js)
     if font_host_hangs:
         _outside.holds_callers = True
     try:

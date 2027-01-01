@@ -1,6 +1,6 @@
 """The service worker (sw.js): the game with no network, never an old file when there is one, and the
 note that tells a player whose page is still open that a new version is out."""
-from tools.harness import LOOK_FOR_NEWER_CODE
+from tools.harness import LOOK_FOR_NEWER_CODE, RUNS_AS_INSTALLED_APP, played
 
 
 # Every picture in the battle has arrived and decoded.
@@ -31,6 +31,8 @@ EFFECTS_STYLESHEET_RULES = """() => {
     const sheet = [...document.styleSheets].find(sheet => sheet.href && sheet.href.endsWith('css/fx.css'));
     try { return sheet.cssRules.length; } catch { return 0; }
 }"""
+LAST_STAGE = "G.stageCfg(G.STAGES.length - 1)"
+A_FOE_OF_THE_LAST_STAGE = f"import('./js/art.js').then(art => art.foeURL({LAST_STAGE}.waves.flat()[0]))"
 
 
 def _first_visit(new_game, site_copy):
@@ -342,3 +344,28 @@ def test_a_new_version_told_but_not_yet_loaded_leaves_the_old_one_whole_for_offl
     assert game.js(MAP_IS_DRAWN)
     assert not game.js(NEW_VERSION_RUNS)
 
+
+def test_the_installed_game_fetches_every_picture_ahead_and_plays_its_last_stage_with_no_network(new_game, site_copy):
+    game = new_game(
+        played(), site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP
+    )
+    game.wait_until_kept_offline()
+
+    game.page.context.set_offline(True)
+    game.reload()
+    game.start_battle(LAST_STAGE)
+
+    game.wait_for(BATTLE_PICTURES_ARE_DRAWN)
+    # Every effect the battle plays asks for its texture: one that is missing fails this test as a problem.
+    game.run_bot()
+
+
+def test_a_game_in_a_browser_tab_keeps_only_the_pictures_it_has_shown(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    never_shown = game.js(A_FOE_OF_THE_LAST_STAGE)
+
+    game.page.context.set_offline(True)
+
+    assert not game.js(PICTURE_ARRIVES_AND_DECODES, never_shown)
+    # The picture that was never fetched: the failure this test is about.
+    game.problems.clear()
