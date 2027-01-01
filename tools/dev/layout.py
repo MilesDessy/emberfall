@@ -31,6 +31,8 @@ CARDS = {
 # A player this rich has the widest counters the top bar will ever hold.
 RICHES = {"gold": 987654, "shards": 987}
 
+EVERY_BUFF = "() => { G.S.buffs.aegisTurnsLeft = 3; G.S.buffs.rallyMovesLeft = 3; G.S.poison.turnsLeft = 3; G.S.foes.forEach(foe => { foe.hp = foe.max = 1e9; }); }"
+
 # What flies across the screen on purpose during a battle is not layout.
 OVERFLOW_PX = """() => {
     const moving = '.ember, .fl, .burst, .beam, #hurt, #fx, #fx *, .cnr';
@@ -82,6 +84,10 @@ def report_battles(game):
     for name, config_js in BATTLES.items():
         game.start_battle(config_js)
         print(f"  {name:<22} overflow {game.js(OVERFLOW_PX)} {game.js(FOE_FIT)}")
+    # The row under the team is at its widest with the fever meter and all three buffs beside the health bar.
+    game.js(EVERY_BUFF)
+    game.play_best_move()
+    print(f"  {'every buff at once':<22} overflow {game.js(OVERFLOW_PX)}")
 
 
 def main():

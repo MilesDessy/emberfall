@@ -351,17 +351,18 @@ h3{color:var(--gold)}
 #info.hot b{color:#fff1c2}
 /* the team's health, with the fever meter and the buffs beside it */
 .hpwrap{position:relative;display:flex;align-items:center;gap:8px}
-.hpwrap .bar{flex:1;min-width:110px;height:20px}
+/* With the fever meter and three buffs beside it on a 360 px phone, the bar still has room for its text. */
+.hpwrap .bar{flex:1;min-width:80px;height:20px}
 /* As on a foe's plate: a fill deep enough for white letters, and the glint kept to the top edge. */
 .hpwrap .bar b{background:linear-gradient(180deg,#1f7d45,#176a3a 50%,#0d4a25)}
 .hpwrap .bar::after{height:2px;background:rgba(255,255,255,.2)}
 #hptxt{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
-#buffs{display:flex;gap:4px;flex:none}
-#buffs span{padding:5px 7px;border:1px solid var(--edge);border-radius:4px;font:800 10px/1 Inter,sans-serif;letter-spacing:.04em;white-space:nowrap}
+#buffs{display:flex;gap:3px;flex:none}
+#buffs span{padding:5px 5px;border:1px solid var(--edge);border-radius:4px;font:800 10px/1 Inter,sans-serif;letter-spacing:.03em;white-space:nowrap}
 #buffs .ag{background:linear-gradient(180deg,#fff6c8,#e6c25a);color:#3a2a05}
 #buffs .rl{background:linear-gradient(180deg,#c92f3f,#8e1224);color:#fff}
 #buffs .ps{background:linear-gradient(180deg,#c8ff6a,#4a9a1a);color:#102a04}
-#buffs .fv{position:relative;width:58px;overflow:hidden;padding:5px 0;text-align:center;color:#ffd9a0;background:rgba(0,0,0,.6);box-shadow:var(--sunk),0 0 0 1px var(--line)}
+#buffs .fv{position:relative;width:54px;overflow:hidden;padding:5px 0;text-align:center;color:#ffd9a0;background:rgba(0,0,0,.6);box-shadow:var(--sunk),0 0 0 1px var(--line)}
 #buffs .fv b{position:absolute;left:0;top:0;right:0;bottom:0;transform-origin:left;background:linear-gradient(90deg,#ff7a3d,#ffcf6b);opacity:.42}
 #buffs .fv em{position:relative;font-style:normal}
 #buffs .fv.on{background:linear-gradient(180deg,#ffd27a,#ff6a2a);color:#2a0c02}
