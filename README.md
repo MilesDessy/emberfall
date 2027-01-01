@@ -63,3 +63,5 @@ node --test tools/tests/*.test.mjs
 ```
 
 - `toon.py`, the `*_cmp.py` / `*_sheet.py` scripts and `tq.sh` in `tools/tests/`: the SVG sprite prototypes behind the sheets in `docs/style-samples/`. They are not part of the test suite and still carry the paths of the machine they were written on.
+
+The code under `js/` is laid out by [Prettier](https://prettier.io) with the settings in `.prettierrc.json` (`npx prettier --write js`); `data.js` and `art.js` are tables kept one entry to a line by hand and are left alone.
