@@ -76,6 +76,22 @@ GAME_IS_KEPT_FOR_OFFLINE = """async timeoutMs => {
     await shell.codeCopyTaken;
 }"""
 
+# What Chromium sends a page it is ready to install: an event that keeps the only way to open the
+# browser's install dialog. No test can make a browser send the real one.
+BROWSER_IS_READY_TO_INSTALL = """() => {
+    window.installDialogsOpened = 0;
+    const ready = new Event('beforeinstallprompt', {cancelable: true});
+    ready.prompt = async () => { window.installDialogsOpened++; };
+    window.dispatchEvent(ready);
+}"""
+# What the page does each time the player comes back to the tab, called directly so that the caller
+# can wait for its end: when it finds nothing there is no change on the page to wait for.
+LOOK_FOR_NEWER_CODE = "import('./js/ui/app-shell.js').then(shell => shell.lookForNewerCode())"
+SAFARI_ON_IPHONE = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
+)
+
 SaveEdit = Callable[[dict], None]
 
 

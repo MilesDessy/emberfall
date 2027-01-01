@@ -7,7 +7,7 @@ reaches past the window's sides, text included (the page clips sideways, so that
 overflow), and how far
 the scrolling box of a screen or a card would scroll sideways. All three should read 0.
 """
-from tools.harness import game_session, played
+from tools.harness import BROWSER_IS_READY_TO_INSTALL, game_session, played
 
 VIEWPORTS = [
     {"width": 360, "height": 640},
@@ -77,6 +77,18 @@ def report_screens(game):
         print(f"  {screen:<22} overflow {game.js(OVERFLOW_PX)}")
 
 
+# The note with the most in it: a line of words and two plates. The smallest height among its plates is
+# reported too, since a plate is a thing to tap.
+NOTE_PLATE_HEIGHT_PX = "Math.min(...[...document.querySelectorAll('#appnote .btn')].map(plate => plate.getBoundingClientRect().height))"
+
+
+def report_install_offer(game):
+    game.js("G.show('map')")
+    game.js(BROWSER_IS_READY_TO_INSTALL)
+    print(f"  {'install offer':<22} overflow {game.js(OVERFLOW_PX)} plates at least {game.js(NOTE_PLATE_HEIGHT_PX)} px high")
+    game.page.click('[data-note="dismiss"]')
+
+
 def report_cards(game):
     game.js("G.show('map')")
     for name, open_js in CARDS.items():
@@ -102,6 +114,7 @@ def main():
             print(f"{viewport['width']}x{viewport['height']}")
             with open_game(progress, viewport) as game:
                 report_screens(game)
+                report_install_offer(game)
                 report_cards(game)
                 report_battles(game)
 

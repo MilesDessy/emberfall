@@ -1,5 +1,7 @@
 """The service worker (sw.js): the game with no network, never an old file when there is one, and the
 note that tells a player whose page is still open that a new version is out."""
+from tools.harness import LOOK_FOR_NEWER_CODE
+
 
 # Every picture in the battle has arrived and decoded.
 BATTLE_PICTURES_ARE_DRAWN = "[...document.querySelectorAll('#app img')].every(img => img.complete && img.naturalWidth > 0)"
@@ -14,9 +16,6 @@ STILL_LOADING_A_PICTURE = (
 SCRIPT_ARRIVES = "file => fetch(file).then(response => response.ok, () => false)"
 NOTE = "#appnote"
 RELOAD = '[data-note="reload"]'
-# What the page does each time the player comes back to the tab, called directly so that a test can
-# wait for its end: when it finds nothing there is no change on the page to wait for.
-LOOK_FOR_NEWER_CODE = "import('./js/ui/app-shell.js').then(shell => shell.lookForNewerCode())"
 MAP_IS_DRAWN = "document.querySelectorAll('.node').length > 0"
 # The line index.html shows until the scripts have started the game.
 LOADING_LINE = "#main .boot"

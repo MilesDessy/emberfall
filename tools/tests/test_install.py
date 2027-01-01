@@ -1,20 +1,11 @@
 """Installing the game as an app: what the browser reads to install it, and the offer the page makes."""
 import pytest
 
-from tools.harness import played
+from tools.harness import BROWSER_IS_READY_TO_INSTALL, SAFARI_ON_IPHONE, played
 
 NOTE = "#appnote"
 INSTALL = '[data-note="install"]'
 DISMISS = '[data-note="dismiss"]'
-
-# What Chromium sends a page it is ready to install: an event that keeps the only way to open the
-# browser's install dialog. No test can make a browser send the real one.
-BROWSER_IS_READY_TO_INSTALL = """() => {
-    window.installDialogsOpened = 0;
-    const ready = new Event('beforeinstallprompt', {cancelable: true});
-    ready.prompt = async () => { window.installDialogsOpened++; };
-    window.dispatchEvent(ready);
-}"""
 
 # The two ways a browser says the page runs as an installed app. Headless Chromium will not emulate
 # the display mode (Emulation.setEmulatedMedia takes the feature and changes nothing), so the page is
@@ -24,11 +15,6 @@ INSTALLED_ELSEWHERE = """() => {
     const ask = window.matchMedia;
     window.matchMedia = query => query === '(display-mode: standalone)' ? {matches: true} : ask.call(window, query);
 }"""
-
-SAFARI_ON_IPHONE = (
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 "
-    "(KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
-)
 
 # What the manifest the page links to says, with every address resolved as the browser resolves it
 # (against the manifest's own), and each icon decoded.
