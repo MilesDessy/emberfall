@@ -78,20 +78,28 @@ test('swaps that match more are taken one after another, and all of it plays out
   assert.equal(S.phase, 'player');
 });
 
-test('each swap after the first buys a little time, and never more than a full clock', async () => {
-  const S = await quietFight(layAGroupOfFiveToMake);
-
+test('each swap after the first buys a little time', async () => {
+  const S = await quietFight(layTwoMatchesToMake);
   battle.trySwap(...FIRE_SWAP);
-  clock.advance(EXTRA_MS / 2);
-  battle.trySwap(...DARK_SWAP);
-  assert.equal(lastTold('turnTimeLeft').leftMs <= COMBO_MS, true);
   clock.advance(COMBO_MS - EXTRA_MS);
   const leftBefore = lastTold('turnTimeLeft').leftMs;
-  battle.trySwap(...FIFTH_GEM_SWAP);
+
+  battle.trySwap(...DARK_SWAP);
   clock.advance(0);
 
   assert.equal(lastTold('turnTimeLeft').leftMs, leftBefore + EXTRA_MS);
   assert.equal(S.phase, 'run');
+});
+
+test('a swap never leaves more than a full clock', async () => {
+  await quietFight(layTwoMatchesToMake);
+  battle.trySwap(...FIRE_SWAP);
+  clock.advance(EXTRA_MS / 2);
+
+  battle.trySwap(...DARK_SWAP);
+  clock.advance(0);
+
+  assert.equal(lastTold('turnTimeLeft').leftMs, COMBO_MS);
 });
 
 test('a gem that is matched stays where it is for the rest of the run', async () => {
@@ -283,9 +291,11 @@ test('a battle left in the middle of a run stops its clock', async () => {
   battle.trySwap(...FIRE_SWAP);
 
   battle.abandonBattle();
+  const ticksToldBefore = told('turnTimeLeft').length;
   clock.advance(COMBO_MS);
   await settled();
 
+  assert.equal(told('turnTimeLeft').length, ticksToldBefore);
   assert.equal(told('runEnds').length, 0);
   assert.equal(S.phase, 'over');
 });
