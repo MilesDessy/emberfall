@@ -26,7 +26,6 @@ Progress saves in your own browser, so each device keeps its own save.
   - `main.js`: wires the battle to its view, the clock and the dice, then starts the game
 - `art/`: background, gems and two enemy pictures
 - `tools/`: the test suite and the development reports (see below)
-- `docs/style-samples/`: art-style comparison sheets for the planned art overhaul
 
 ## Development tools
 
@@ -70,7 +69,5 @@ GitHub Actions runs the checks and both test suites on every push. `CLAUDE.md` h
 .venv/bin/python -m tools.dev.layout                        # overflow and foe fit on five phone sizes
 .venv/bin/python -m tools.dev.perf                          # frame pacing and idle drawing
 ```
-
-- `toon.py`, the `*_cmp.py` / `*_sheet.py` scripts and `tq.sh` in `tools/tests/`: the SVG sprite prototypes behind the sheets in `docs/style-samples/`. They are not part of the test suite and still carry the paths of the machine they were written on.
 
 The code under `js/` is laid out by [Prettier](https://prettier.io) with the settings in `.prettierrc.json` (`npx prettier --write js`); `data.js` and `art.js` are tables kept one entry to a line by hand and are left alone.
