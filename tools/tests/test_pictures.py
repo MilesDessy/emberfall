@@ -78,3 +78,16 @@ def test_every_stage_look_has_a_background(new_game):
 
     assert len(set(backgrounds)) == len(battles)
     _assert_all_decode(game, backgrounds)
+
+
+def test_a_new_recruit_is_shown_in_a_round_portrait_that_fills_its_frame(new_game):
+    game = new_game(played(shards=30))
+    game.page.click('#nav [data-s="heroes"]')
+    game.page.click("[data-rec]")
+
+    frame = game.page.locator("#card .ring").bounding_box()
+    picture = game.page.locator("#card .ring img").bounding_box()
+
+    assert frame["width"] == frame["height"]
+    assert picture["width"] == picture["height"]
+    assert frame["width"] - picture["width"] < 10
