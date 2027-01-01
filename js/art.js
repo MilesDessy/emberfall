@@ -44,8 +44,12 @@ function heroPortrait(heroIndex, isEvolved) {
 /* A battle names the look of its stage by number: a chapter's `bg`, or 2 in the tower. The name is the
    picture's file and the class the stage takes, which colours its drifting sparks. */
 const STAGE_LOOKS = ['ashen-vale', 'frostfang-peaks', 'endless-tower', 'thornwild'];
-const stageLookName = (bgKey) => STAGE_LOOKS[bgKey];
 const stageURL = (bgKey) => `art/backgrounds/${STAGE_LOOKS[bgKey]}.webp`;
+const mapURL = (bgKey) => `art/maps/${STAGE_LOOKS[bgKey]}.webp`;
+/* A picture as the value of a CSS custom property, which is how a template hands the stylesheet the picture
+   to lay its shades and frames over. The address is made whole: browsers disagree on what a relative one in
+   a custom property is relative to, the page or the stylesheet. */
+const cssPicture = (url) => `url('${new URL(url, document.baseURI).href}')`;
 function stageLook(bgKey) {
   const stage = $('stage');
   for (const look of STAGE_LOOKS) stage.classList.toggle(look, look === STAGE_LOOKS[bgKey]);
@@ -84,14 +88,15 @@ export {
   LOCK,
   LOGO,
   SHARD,
+  cssPicture,
   foeBubbleImg,
   foeURL,
   gemImg,
   gemURL,
   heroPortrait,
+  mapURL,
   preloadBattle,
   stageLook,
-  stageLookName,
   stageURL,
   star,
 };

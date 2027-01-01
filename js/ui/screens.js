@@ -63,12 +63,13 @@ import {
   LOCK,
   LOGO,
   SHARD,
+  cssPicture,
   foeBubbleImg,
   foeURL,
   gemURL,
   heroPortrait,
+  mapURL,
   preloadBattle,
-  stageLookName,
   stageURL,
   star,
 } from '../art.js';
@@ -89,7 +90,7 @@ const roleTag = (i) => `<span class="role" style="color:${RCOL[role(i)]}">${role
 const foeTxt = (k) => `${FOES[k].n} (${NAME[FOES[k].e]}${FOES[k].trait ? ', ' + FOES[k].trait : ''})`;
 /* The foes of a battle, lined up in front of the place it is fought in. */
 const foePreviewHTML = (foes, bgKey) =>
-  `<div class="preview scene ${stageLookName(bgKey)}">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>`;
+  `<div class="preview scene" style="--scene-art:${cssPicture(stageURL(bgKey))}">${foes.map((k) => `<img src="${foeURL(k)}" alt="${FOES[k].n}">`).join('')}</div>`;
 const portraitPreviewHTML = (i, ev) =>
   `<div class="preview"><div style="width:130px;height:130px">${heroPortrait(i, ev)}</div></div>`;
 const rewardRowHTML = (gold, shards) =>
@@ -127,9 +128,10 @@ function updCur() {
   $('shardv').setAttribute('aria-label', save.shards + ' shards, tap for where to earn more');
 }
 const SCREENS = { map: renderMap, heroes: renderHeroes, tower: renderTower };
-/* A screen names itself on <main>, which is where the stylesheet hangs its backdrop. */
-function fillMain(screenClass, html) {
+/* A screen names itself on <main>, and hands it the pictures its backdrop is painted with, if it has any. */
+function fillMain(screenClass, html, pictures = '') {
   mainEl.className = screenClass;
+  mainEl.style.cssText = pictures;
   mainEl.innerHTML = html;
 }
 function show(name) {
@@ -229,7 +231,11 @@ function scrollMapToNextStage() {
 function renderMap(keepsScroll) {
   const scrollTop = mainEl.scrollTop,
     map = mapModel();
-  fillMain(`map map-${map.chapter.look}`, mapHTML(map));
+  fillMain(
+    'map',
+    mapHTML(map),
+    `--map-art:${cssPicture(mapURL(map.chapter.bg))};--bubble-art:${cssPicture(stageURL(map.chapter.bg))}`,
+  );
   if (keepsScroll) mainEl.scrollTop = scrollTop;
   else scrollMapToNextStage();
 }

@@ -114,11 +114,10 @@ h3{color:var(--gold)}
 
 /* ---------- the map ---------- */
 /* The chapter's painting stands still behind the screen; the chapter's sign, the road and its stages scroll
-   over it. Nothing boxes the road in, so there is no edge for the top bar to cut. */
-#main.map{--map-shade:linear-gradient(180deg,rgba(11,6,5,.55),rgba(11,6,5,.2) 36%,rgba(11,6,5,.5));background:var(--map-shade),var(--night) 50% 0/cover no-repeat}
-#main.map-ember{background-image:var(--map-shade),url(../art/maps/ashen-vale.webp)}
-#main.map-frost{background-image:var(--map-shade),url(../art/maps/frostfang-peaks.webp)}
-#main.map-jungle{background-image:var(--map-shade),url(../art/maps/thornwild.webp)}
+   over it. Nothing boxes the road in, so there is no edge for the top bar to cut. The map's template names
+   the painting (--map-art) and the battlefield shown inside every bubble (--bubble-art): the stylesheet
+   knows no chapter by name. */
+#main.map{--map-shade:linear-gradient(180deg,rgba(11,6,5,.55),rgba(11,6,5,.2) 36%,rgba(11,6,5,.5));background:var(--map-shade),var(--map-art,none) 50% 0/cover no-repeat var(--night)}
 .chtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 8px}
 .chtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-height:50px;padding:4px 6px;line-height:1.2;color:var(--mute)}
 .chtabs small{font-size:11px;font-weight:600}
@@ -139,10 +138,7 @@ h3{color:var(--gold)}
 .node{--d:70px;position:absolute;transform:translate(-50%,calc(var(--d)*-.5));display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;width:128px}
 .node.boss{--d:94px}
 .node.lock{cursor:default}
-.node .disc{position:relative;width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#140c08 50% 60%/auto 125% no-repeat;box-shadow:0 6px 14px rgba(0,0,0,.65)}
-#main.map-ember .disc{background-image:url(../art/backgrounds/ashen-vale.webp)}
-#main.map-frost .disc{background-image:url(../art/backgrounds/frostfang-peaks.webp)}
-#main.map-jungle .disc{background-image:url(../art/backgrounds/thornwild.webp)}
+.node .disc{position:relative;width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--bubble-art,none) 50% 60%/auto 125% no-repeat #140c08;box-shadow:0 6px 14px rgba(0,0,0,.65)}
 /* A foe's picture is a square it stands at the bottom of, small or large. --w is how wide that square is
    drawn, in percent of the bubble, so that the figure itself fills the bubble down to the knees. */
 .node .disc img{--w:100;position:absolute;left:50%;bottom:calc(7% - var(--w)*.037%);width:calc(var(--w)*1%);max-width:none;margin-left:calc(var(--w)*-.5%)}
@@ -192,12 +188,8 @@ h3{color:var(--gold)}
 .roster b{color:var(--gold)}
 .preview{display:flex;justify-content:center;align-items:flex-end;gap:4px}
 /* The foes of a battle line up in front of the place they are fought in, seen through a metal frame. The
-   place is named by a second class, the stage look of js/art.js. */
-.preview.scene{--scene-shade:linear-gradient(180deg,rgba(6,3,2,.1),rgba(6,3,2,.1) 55%,rgba(6,3,2,.6));border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);padding:12px 4px 4px;background:var(--scene-shade),#140c08 50% 48%/cover;box-shadow:var(--frame),0 0 0 1px var(--edge),var(--lift)}
-.scene.ashen-vale{background-image:var(--scene-shade),url(../art/backgrounds/ashen-vale.webp)}
-.scene.frostfang-peaks{background-image:var(--scene-shade),url(../art/backgrounds/frostfang-peaks.webp)}
-.scene.endless-tower{background-image:var(--scene-shade),url(../art/backgrounds/endless-tower.webp)}
-.scene.thornwild{background-image:var(--scene-shade),url(../art/backgrounds/thornwild.webp)}
+   card's template names the place's picture (--scene-art). */
+.preview.scene{--scene-shade:linear-gradient(180deg,rgba(6,3,2,.1),rgba(6,3,2,.1) 55%,rgba(6,3,2,.6));border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);padding:12px 4px 4px;background:var(--scene-shade),var(--scene-art,none) 50% 48%/cover #140c08;box-shadow:var(--frame),0 0 0 1px var(--edge),var(--lift)}
 .preview.scene>img{flex:0 1 96px;width:96px}
 /* the team picker */
 .pick{text-align:left;padding:10px}
