@@ -1,7 +1,7 @@
 """Installing the game as an app: what the browser reads to install it, and the offer the page makes."""
 import pytest
 
-from tools.harness import BROWSER_IS_READY_TO_INSTALL, SAFARI_ON_IPHONE, played
+from tools.harness import BROWSER_IS_READY_TO_INSTALL, RUNS_AS_INSTALLED_APP, SAFARI_ON_IPHONE, played
 
 NOTE = "#appnote"
 INSTALL = '[data-note="install"]'
@@ -10,7 +10,7 @@ DISMISS = '[data-note="dismiss"]'
 # The two ways a browser says the page runs as an installed app. Headless Chromium will not emulate
 # the display mode (Emulation.setEmulatedMedia takes the feature and changes nothing), so the page is
 # given an answer for that one query; the property is the one iOS sets.
-INSTALLED_ON_IOS = "() => Object.defineProperty(navigator, 'standalone', {value: true})"
+INSTALLED_ON_IOS = f"() => {RUNS_AS_INSTALLED_APP}"
 INSTALLED_ELSEWHERE = """() => {
     const ask = window.matchMedia;
     window.matchMedia = query => query === '(display-mode: standalone)' ? {matches: true} : ask.call(window, query);
