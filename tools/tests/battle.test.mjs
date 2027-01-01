@@ -90,7 +90,7 @@ async function playToTheEnd(S) {
   for (let actions = 0; S.phase !== 'over'; actions++) {
     assert.equal(S.phase, 'player');
     assert.ok(actions < 500, 'the battle should have ended');
-    const charged = S.ch.findIndex((charge) => charge >= 100);
+    const charged = S.charges.findIndex((charge) => charge >= 100);
     if (charged >= 0) await battle.special(charged);
     else await playMove(S);
   }
@@ -103,7 +103,7 @@ const slotOf = (S, skill) => S.team.findIndex((hero) => HEROES[hero].skill === s
 
 async function cast(S, skill) {
   const slot = slotOf(S, skill);
-  S.ch[slot] = 100;
+  S.charges[slot] = 100;
   await battle.special(slot);
   return lastTold('heroSpecial');
 }
@@ -229,7 +229,7 @@ test('heroes after the killing blow still charge from their gems', async () => {
 
   await battle.trySwap(...CASCADE_SWAP);
 
-  const [firstWater, , secondWater] = S.ch;
+  const [firstWater, , secondWater] = S.charges;
   assert.equal(S.foes[0].hp, 0);
   assert.ok(firstWater > 0);
   assert.equal(secondWater, firstWater);
@@ -319,7 +319,7 @@ test('every move of every foe lands and is shown as what it did', async () => {
     assert.equal(!!shown.hurt, MOVES[move].damageMultiplier > 0, label);
     for (const cell of shown.frozenCells ?? []) assert.ok(S.ice[cell] > 0, label);
     for (const cell of shown.rootedCells ?? []) assert.ok(S.vine[cell] > 0, label);
-    if (shown.poison) assert.ok(S.poison.t > 0 && S.poison.d === shown.poison.damagePerTurn, label);
+    if (shown.poison) assert.ok(S.poison.turnsLeft > 0 && S.poison.damagePerTurn === shown.poison.damagePerTurn, label);
     if (shown.guardTurns) assert.ok(S.foes[0].guardTurnsLeft > 0, label);
     if (shown.drained) assert.equal(S.foes[0].hp, before.foeHp + shown.drained, label);
     for (const heal of shown.mended) assert.equal(S.foes[heal.foeIndex].hp, before.allyHp + heal.amount, label);
@@ -367,7 +367,7 @@ test('every special does what it says, and is shown with its caster and its effe
     const S = await fight(['knight', 'troll'], { team });
     holdFoes(S);
     S.hp = Math.round(S.maxHp / 2);
-    S.ch[0] = 100;
+    S.charges[0] = 100;
 
     await battle.special(0);
 
@@ -375,7 +375,7 @@ test('every special does what it says, and is shown with its caster and its effe
     assert.equal(shown.skill, HEROES[hero].skill, HEROES[hero].n);
     assert.equal(shown.heroIndex, hero);
     assert.equal(shown.slot, 0);
-    assert.equal(S.ch[0] < 100, true, HEROES[hero].n);
+    assert.equal(S.charges[0] < 100, true, HEROES[hero].n);
     assert.equal(S.phase, 'player', HEROES[hero].n);
   }
 });
@@ -403,21 +403,21 @@ test('the specials that help the team heal it, cure it, delay the foes, rally it
   const S = await fight(['knight', 'troll'], { team });
   holdFoes(S);
   S.hp = Math.round(S.maxHp / 2);
-  S.poison = { d: 50, t: 2 };
+  S.poison = { damagePerTurn: 50, turnsLeft: 2 };
 
   const healed = await cast(S, 'heal');
   assert.ok(S.hp > Math.round(S.maxHp / 2));
   assert.equal(healed.hasCuredPoison, true);
-  assert.equal(S.poison.t, 0);
+  assert.equal(S.poison.turnsLeft, 0);
 
   await cast(S, 'seal');
   assert.ok(S.foes.every((foe) => foe.turnsUntilMove > HELD_COOLDOWN));
 
   await cast(S, 'rally');
-  assert.ok(S.buf.rally > 0 && S.buf.rm > 1);
+  assert.ok(S.buffs.rallyMovesLeft > 0 && S.buffs.rallyMultiplier > 1);
 
   await cast(S, 'aegis');
-  assert.ok(S.buf.aegis > 0 && S.buf.ap > 0);
+  assert.ok(S.buffs.aegisTurnsLeft > 0 && S.buffs.aegisBlockedFraction > 0);
 });
 
 test('night turns gems dark and shatter clears the commonest colour, and both set the board off', async () => {

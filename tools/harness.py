@@ -168,7 +168,7 @@ class Game:
 
     def fire_special(self, slot: int) -> None:
         """Fill the charge of the hero in `slot` and fire the special."""
-        self.js("async slot => { G.S.ch[slot] = 100; await G.special(slot); }", slot)
+        self.js("async slot => { G.S.charges[slot] = 100; await G.special(slot); }", slot)
         self._wait_turn_played_out()
 
     def swap_without_match(self) -> list[int]:

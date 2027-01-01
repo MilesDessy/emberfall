@@ -243,8 +243,8 @@ function renderTeam() {
   let newlyReady = -1;
   [...teamEl.querySelectorAll('.hero')].forEach((el, s) => {
     const H = HEROES[S.team[s]],
-      isReady = S.ch[s] >= 100;
-    el.querySelector('.ch b').style.width = S.ch[s] + '%';
+      isReady = S.charges[s] >= 100;
+    el.querySelector('.ch b').style.width = S.charges[s] + '%';
     el.classList.toggle('ready', isReady);
     el.setAttribute('aria-label', `${H.n}, ${H.sp}${isReady ? ', ready, tap to use' : ''}`);
     if (isReady && !wasReady[s]) newlyReady = s;
@@ -258,16 +258,16 @@ function updHp() {
 }
 let lastBuffs = '';
 function feverBadge() {
-  return S.fever.t > 0
-    ? `<span class="fv on"><em>FEVER ${S.fever.t}</em></span>`
-    : `<span class="fv"><b style="transform:scaleX(${S.fever.m / 100})"></b><em>FEVER</em></span>`;
+  return S.fever.movesLeft > 0
+    ? `<span class="fv on"><em>FEVER ${S.fever.movesLeft}</em></span>`
+    : `<span class="fv"><b style="transform:scaleX(${S.fever.meterPct / 100})"></b><em>FEVER</em></span>`;
 }
 function updBuffs() {
   const badges = [feverBadge()];
-  wrapEl.classList.toggle('fever', S.fever.t > 0);
-  if (S.buf.aegis > 0) badges.push(`<span class="ag">AEGIS ${S.buf.aegis}</span>`);
-  if (S.poison.t > 0) badges.push(`<span class="ps">POISON ${S.poison.t}</span>`);
-  if (S.buf.rally > 0) badges.push(`<span class="rl">WARCRY ${S.buf.rally}</span>`);
+  wrapEl.classList.toggle('fever', S.fever.movesLeft > 0);
+  if (S.buffs.aegisTurnsLeft > 0) badges.push(`<span class="ag">AEGIS ${S.buffs.aegisTurnsLeft}</span>`);
+  if (S.poison.turnsLeft > 0) badges.push(`<span class="ps">POISON ${S.poison.turnsLeft}</span>`);
+  if (S.buffs.rallyMovesLeft > 0) badges.push(`<span class="rl">WARCRY ${S.buffs.rallyMovesLeft}</span>`);
   const html = badges.join('');
   if (html === lastBuffs) return;
   lastBuffs = html;
@@ -663,11 +663,11 @@ function onHeroTap(e) {
   if (!button || !S) return;
   const s = +button.dataset.i,
     H = HEROES[S.team[s]];
-  if (S.ch[s] >= 100 && S.phase === 'player') {
+  if (S.charges[s] >= 100 && S.phase === 'player') {
     special(s);
     return;
   }
-  say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${spDesc(S.team[s], S.ev[s])} (${S.ch[s]}%)`));
+  say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${spDesc(S.team[s], S.ev[s])} (${S.charges[s]}%)`));
 }
 function onTabShownOrHidden() {
   if (!document.hidden) requestAnimationFrame(repaint);

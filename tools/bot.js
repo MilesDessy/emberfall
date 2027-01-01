@@ -67,7 +67,7 @@ window.BOT = {
 
   // One player action: a charged special if allowed, otherwise the best swap.
   async act(useSpecials) {
-    const charged = G.S.ch.findIndex(charge => charge >= 100);
+    const charged = G.S.charges.findIndex(charge => charge >= 100);
     if (useSpecials && charged >= 0) { await G.special(charged); return 'special'; }
     const swap = this.best();
     if (!swap) return 'none';

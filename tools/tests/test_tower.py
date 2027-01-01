@@ -6,7 +6,7 @@ CHAPTER_ONE_STAGES = 15
 AUTO_CLIMB_TIMEOUT_MS = 6_000
 AUTO_CLIMB_WOULD_HAVE_FIRED_MS = 3_300
 
-CARRIED_STATE = "({board: G.S.board, powerGems: G.S.pw, feverMeter: G.S.fever.m, charges: G.S.ch})"
+CARRIED_STATE = "({board: G.S.board, powerGems: G.S.pw, feverMeter: G.S.fever.meterPct, charges: G.S.charges})"
 
 
 def _tower_game(new_game, **fields):
@@ -26,7 +26,7 @@ def _win_floor(game):
 
 
 def _plant_power_gems_and_fever(game):
-    game.js("() => { G.S.pw[3] = 1; G.S.pw[20] = 3; G.S.fever.m = 64; }")
+    game.js("() => { G.S.pw[3] = 1; G.S.pw[20] = 3; G.S.fever.meterPct = 64; }")
 
 
 def _floor(game):
@@ -147,4 +147,4 @@ def test_stage_battle_after_a_climb_starts_clean(new_game):
     game.start_battle("G.stageCfg(0)")
 
     assert not any(game.js("G.S.pw"))
-    assert game.js("G.S.fever.m") == 0
+    assert game.js("G.S.fever.meterPct") == 0

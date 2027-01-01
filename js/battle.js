@@ -81,8 +81,8 @@ const emptyLayer = () => Array(ROWS * COLS).fill(0);
 const cellsWhere = (isWanted) => S.board.flatMap((_, cell) => (isWanted(cell) ? [cell] : []));
 const aliveFoes = () => S.foes.flatMap((foe, foeIndex) => (foe.hp > 0 ? [foeIndex] : []));
 const isWaveCleared = () => S.foes.every((foe) => foe.hp <= 0);
-const rallyM = () => (S.buf.rally > 0 ? S.buf.rm : 1);
-const feverM = () => (S.fever.t > 0 ? TUNING.feverDamageMultiplier : 1);
+const rallyMultiplier = () => (S.buffs.rallyMovesLeft > 0 ? S.buffs.rallyMultiplier : 1);
+const feverMultiplier = () => (S.fever.movesLeft > 0 ? TUNING.feverDamageMultiplier : 1);
 
 /* ---------- start and end ---------- */
 function makeWave() {
@@ -116,8 +116,8 @@ function startBattle(cfg) {
     ice: emptyLayer(),
     vine: emptyLayer(),
     pw: emptyLayer(),
-    poison: { d: 0, t: 0 },
-    fever: { m: 0, t: 0, fresh: 0 },
+    poison: { damagePerTurn: 0, turnsLeft: 0 },
+    fever: { meterPct: 0, movesLeft: 0, isFresh: false },
     bonus: 0,
     wave: 0,
     maxHp,
@@ -125,19 +125,19 @@ function startBattle(cfg) {
     atk: team.map((h) => heroAtk(save, h)),
     ev: team.map((h) => save.heroes[h].ev),
     foes: [],
-    ch: team.map(() => 0),
+    charges: team.map(() => 0),
     tgt: 0,
     turns: 0,
     best: 0,
     phase: 'idle',
-    buf: { rally: 0, rm: 1, aegis: 0, ap: 0 },
+    buffs: { rallyMovesLeft: 0, rallyMultiplier: 1, aegisTurnsLeft: 0, aegisBlockedFraction: 0 },
   };
   if (cfg.hpFrac != null) S.hp = Math.max(1, Math.round(maxHp * cfg.hpFrac));
-  if (cfg.ch) S.ch = cfg.ch.slice();
+  if (cfg.charges) S.charges = cfg.charges.slice();
   if (cfg.carry) {
     S.board = cfg.carry.board.slice();
     S.pw = cfg.carry.pw.slice();
-    S.fever = { m: cfg.carry.fever.m, t: cfg.carry.fever.t, fresh: 0 };
+    S.fever = { ...cfg.carry.fever, isFresh: false };
   }
   makeWave();
   onStart();
@@ -163,10 +163,10 @@ async function endBattle(isWon) {
     bestCombo: S.best,
     wavesCleared: S.wave,
     waveCount: S.waves.length,
-    charges: S.ch.slice(),
+    charges: S.charges.slice(),
     board: S.board.slice(),
     powerGems: S.pw.slice(),
-    fever: { m: S.fever.m, t: S.fever.t },
+    fever: { meterPct: S.fever.meterPct, movesLeft: S.fever.movesLeft },
   });
 }
 function abandonBattle() {
@@ -250,8 +250,8 @@ function healTeam(amount) {
   return { amount, hp: S.hp, maxHp: S.maxHp };
 }
 function hurtTeam(rawDamage) {
-  const isShielded = S.buf.aegis > 0,
-    damage = isShielded ? Math.round(rawDamage * (1 - S.buf.ap)) : rawDamage;
+  const isShielded = S.buffs.aegisTurnsLeft > 0,
+    damage = isShielded ? Math.round(rawDamage * (1 - S.buffs.aegisBlockedFraction)) : rawDamage;
   S.hp = Math.max(0, S.hp - damage);
   return { damage, isShielded, hp: S.hp, maxHp: S.maxHp };
 }
@@ -274,9 +274,9 @@ function rootGems(count) {
   return cells;
 }
 function poisonTeam(damagePerTurn) {
-  const running = S.poison.t > 0 ? S.poison.d : 0;
-  S.poison = { d: Math.max(running, damagePerTurn), t: TUNING.poisonTurns };
-  return { damagePerTurn: S.poison.d, turns: S.poison.t };
+  const running = S.poison.turnsLeft > 0 ? S.poison.damagePerTurn : 0;
+  S.poison = { damagePerTurn: Math.max(running, damagePerTurn), turnsLeft: TUNING.poisonTurns };
+  return { damagePerTurn: S.poison.damagePerTurn, turns: S.poison.turnsLeft };
 }
 function thaw() {
   const thawed = [];
@@ -287,7 +287,7 @@ function thaw() {
 /* ---------- a match, from the first gems cleared to a still board ---------- */
 function nextGemColour() {
   const teamColours = [...new Set(S.team.map((h) => HEROES[h].e))];
-  if (S.fever.t > 0 && random() < TUNING.feverTeamGemChance) return teamColours[rnd(teamColours.length)];
+  if (S.fever.movesLeft > 0 && random() < TUNING.feverTeamGemChance) return teamColours[rnd(teamColours.length)];
   return rnd(ELEMENTS.length);
 }
 async function clearAndRefill(step, combo) {
@@ -329,7 +329,7 @@ async function attack(counts, combo) {
       TUNING.comboDamageMaxMultiplier,
       1 + TUNING.comboDamageStepFraction * (Math.max(1, combo) - 1),
     ),
-    multiplier = comboMultiplier * rallyM() * feverM();
+    multiplier = comboMultiplier * rallyMultiplier() * feverMultiplier();
   if (counts[LIGHT]) {
     await view.teamHealed(healTeam(Math.round(S.maxHp * TUNING.lightGemHealFraction * counts[LIGHT])));
   }
@@ -338,20 +338,20 @@ async function attack(counts, combo) {
       element = HEROES[heroIndex].e,
       gemCount = counts[element];
     if (!gemCount) continue;
-    S.ch[slot] = Math.min(100, Math.round(S.ch[slot] + gemCount * TUNING.chargePerGemPct));
+    S.charges[slot] = Math.min(100, Math.round(S.charges[slot] + gemCount * TUNING.chargePerGemPct));
     if (isWaveCleared()) continue;
     const hit = strikeFoe(target(), S.atk[slot] * gemCount * TUNING.gemDamageFraction * multiplier, element);
     await view.heroAttacks({ slot, heroIndex, gemCount, ...hit });
   }
-  await view.chargesChanged({ charges: S.ch.slice() });
+  await view.chargesChanged({ charges: S.charges.slice() });
 }
 function shockwaveHits(combo) {
   const damage = Math.round(
     S.atk.reduce((sum, heroAttack) => sum + heroAttack, 0) *
       TUNING.shockwaveDamageFraction *
       (1 + TUNING.shockwaveExtraComboFraction * (combo - TIER.shock)) *
-      rallyM() *
-      feverM(),
+      rallyMultiplier() *
+      feverMultiplier(),
   );
   return aliveFoes().map((foeIndex) => {
     const foe = S.foes[foeIndex];
@@ -359,18 +359,18 @@ function shockwaveHits(combo) {
   });
 }
 function fillFever(combo) {
-  if (S.fever.t > 0 || combo <= 1) return false;
-  S.fever.m = Math.min(100, S.fever.m + (combo - 1) * TUNING.feverPctPerCombo);
-  if (S.fever.m < 100) return false;
-  S.fever = { m: 0, t: TUNING.feverMoves, fresh: 1 };
+  if (S.fever.movesLeft > 0 || combo <= 1) return false;
+  S.fever.meterPct = Math.min(100, S.fever.meterPct + (combo - 1) * TUNING.feverPctPerCombo);
+  if (S.fever.meterPct < 100) return false;
+  S.fever = { meterPct: 0, movesLeft: TUNING.feverMoves, isFresh: true };
   return true;
 }
 async function comboRewards(combo, isMove) {
   const rewards = [];
   if (combo >= TIER.surge) {
-    S.ch = S.ch.map((charge) => Math.min(100, charge + TUNING.surgeChargePct));
+    S.charges = S.charges.map((charge) => Math.min(100, charge + TUNING.surgeChargePct));
     rewards.push('surge');
-    await view.chargesChanged({ charges: S.ch.slice() });
+    await view.chargesChanged({ charges: S.charges.slice() });
   }
   if (combo >= TIER.shock && !isWaveCleared()) {
     rewards.push('shockwave');
@@ -382,7 +382,7 @@ async function comboRewards(combo, isMove) {
   }
   if (rewards.length) await view.comboRewarded({ combo, rewards });
   const hasStarted = isMove && fillFever(combo);
-  await view.feverChanged({ meterPct: S.fever.m, movesLeft: S.fever.t, hasStarted });
+  await view.feverChanged({ meterPct: S.fever.meterPct, movesLeft: S.fever.movesLeft, hasStarted });
 }
 /* What every match sets off, whoever caused it: the cascade, the heroes' attacks, then the combo rewards.
    Only a move the player made (`isMove`) can earn a bonus move or fill the fever meter. */
@@ -459,10 +459,10 @@ function foesRegenerate() {
     });
 }
 async function poisonTicks() {
-  if (S.poison.t <= 0) return;
-  const hurt = hurtTeam(S.poison.d);
-  S.poison.t--;
-  await view.poisonHurts({ ...hurt, turnsLeft: S.poison.t });
+  if (S.poison.turnsLeft <= 0) return;
+  const hurt = hurtTeam(S.poison.damagePerTurn);
+  S.poison.turnsLeft--;
+  await view.poisonHurts({ ...hurt, turnsLeft: S.poison.turnsLeft });
 }
 async function enemyTurn() {
   for (const foe of S.foes) if (foe.guardTurnsLeft > 0) foe.guardTurnsLeft--;
@@ -476,16 +476,16 @@ async function enemyTurn() {
   await view.foesRegenerate({ heals: foesRegenerate() });
   await poisonTicks();
   if (S.hp <= 0) return;
-  if (S.buf.aegis > 0) S.buf.aegis--;
+  if (S.buffs.aegisTurnsLeft > 0) S.buffs.aegisTurnsLeft--;
   await view.enemyTurnOver();
 }
 
 /* ---------- the player's turn ---------- */
 function tickBuffs() {
-  if (S.buf.rally > 0) S.buf.rally--;
+  if (S.buffs.rallyMovesLeft > 0) S.buffs.rallyMovesLeft--;
   /* The move that set the fever off does not use up one of its moves. */
-  if (S.fever.fresh) S.fever.fresh = 0;
-  else if (S.fever.t > 0) S.fever.t--;
+  if (S.fever.isFresh) S.fever.isFresh = false;
+  else if (S.fever.movesLeft > 0) S.fever.movesLeft--;
 }
 async function afterPlayer() {
   const thawedCells = thaw();
@@ -513,7 +513,7 @@ async function playerTurn() {
     await view.boardShuffled();
   }
   S.phase = 'player';
-  await view.playerTurnStarts({ readySlot: S.ch.findIndex((charge) => charge >= 100) });
+  await view.playerTurnStarts({ readySlot: S.charges.findIndex((charge) => charge >= 100) });
   if (view.isPlayerWatching()) startTurnTimer();
 }
 async function nextWaveOrTurn() {
@@ -573,8 +573,8 @@ const SKILLS = {
   },
   heal({ power }) {
     const healed = healTeam(Math.round(S.maxHp * power)),
-      hasCuredPoison = S.poison.t > 0;
-    S.poison.t = 0;
+      hasCuredPoison = S.poison.turnsLeft > 0;
+    S.poison.turnsLeft = 0;
     return { healed, hasCuredPoison };
   },
   seal({ power }) {
@@ -583,13 +583,13 @@ const SKILLS = {
     return { delayed: { foeIndexes, turns: power } };
   },
   rally({ power }) {
-    S.buf.rally = TUNING.rallyMoves;
-    S.buf.rm = power;
+    S.buffs.rallyMovesLeft = TUNING.rallyMoves;
+    S.buffs.rallyMultiplier = power;
     return { rally: { damageMultiplier: power, moves: TUNING.rallyMoves } };
   },
   aegis({ power }) {
-    S.buf.aegis = TUNING.aegisTurns;
-    S.buf.ap = power;
+    S.buffs.aegisTurnsLeft = TUNING.aegisTurns;
+    S.buffs.aegisBlockedFraction = power;
     return { aegis: { blockedFraction: power, turns: TUNING.aegisTurns } };
   },
   night({ power }) {
@@ -608,17 +608,17 @@ const SKILLS = {
   },
 };
 async function special(slot) {
-  if (S.phase !== 'player' || S.ch[slot] < 100) return;
+  if (S.phase !== 'player' || S.charges[slot] < 100) return;
   stopTurnTimer();
   S.phase = 'special';
-  S.ch[slot] = 0;
+  S.charges[slot] = 0;
   const heroIndex = S.team[slot],
     hero = HEROES[heroIndex],
     cast = { slot, heroIndex, skill: hero.skill, element: hero.e, power: hero.specialPower[S.ev[slot] ? 1 : 0] };
   await view.heroCasts(cast);
   const { cascades, startCells, ...outcome } = SKILLS[hero.skill]({
     ...cast,
-    damage: S.atk[slot] * rallyM() * feverM() * cast.power,
+    damage: S.atk[slot] * rallyMultiplier() * feverMultiplier() * cast.power,
   });
   await view.heroSpecial({ ...cast, ...outcome });
   if (cascades) await playOut(startCells, null, false);

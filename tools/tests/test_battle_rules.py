@@ -180,7 +180,7 @@ def test_heroes_after_the_killing_blow_still_charge_from_their_gems(new_game):
 
     game.js("([a, b]) => G.trySwap(a, b)", TWO_COLOUR_SWAP)
 
-    first_water, _, second_water, *_ = game.js("G.S.ch")
+    first_water, _, second_water, *_ = game.js("G.S.charges")
     assert game.js("G.S.foes[0].hp") == 0
     assert first_water > 0
     assert second_water == first_water
@@ -190,16 +190,16 @@ def test_poison_hurts_every_turn_until_regrowth_cures_it(new_game):
     game = _fight(new_game, ["goblin"])
     _disarm_team(game)
     _hold_foes(game)
-    game.js("G.S.poison = {d: 100, t: 3}")
+    game.js("G.S.poison = {damagePerTurn: 100, turnsLeft: 3}")
     full_hp = game.js("G.S.hp")
 
     game.play_best_move()
     poisoned_hp = game.js("G.S.hp")
     assert poisoned_hp == full_hp - 100
-    assert 0 < game.js("G.S.poison.t") < 3
+    assert 0 < game.js("G.S.poison.turnsLeft") < 3
 
     game.fire_special(_slot_of(game, "heal"))
-    assert game.js("G.S.poison.t") == 0
+    assert game.js("G.S.poison.turnsLeft") == 0
 
     cured_hp = game.js("G.S.hp")
     game.play_best_move()
@@ -338,13 +338,13 @@ def test_charged_hero_is_flagged_and_a_tap_fires_the_special(new_game):
     _hold_foes(game)
     strike = _slot_of(game, "strike")
     hero_button = game.page.locator(f'#team .hero[data-i="{strike}"]')
-    game.js("slot => { G.S.ch[slot] = 100; }", strike)
+    game.js("slot => { G.S.charges[slot] = 100; }", strike)
     game.play_best_move()
     assert "ready" in hero_button.get_attribute("class")
     hp_before = _foe_hp(game)
 
     hero_button.click()
-    game.wait_for(f"G.S.ch[{strike}] < 100 && G.S.phase === 'player'")
+    game.wait_for(f"G.S.charges[{strike}] < 100 && G.S.phase === 'player'")
 
     assert _foe_hp(game) < hp_before
     assert "ready" not in hero_button.get_attribute("class")

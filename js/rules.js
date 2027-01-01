@@ -438,7 +438,7 @@ function towerFoes(n) {
   const boss = TOWER_BOSSES[(n / TUNING.towerMilestoneFloors - 1) % TOWER_BOSSES.length];
   return n >= 15 ? [pick(), boss] : [boss];
 }
-function towerCfg(n, hpFrac, ch, carry) {
+function towerCfg(n, hpFrac, charges, carry) {
   return {
     mode: 'tower',
     floor: n,
@@ -447,7 +447,7 @@ function towerCfg(n, hpFrac, ch, carry) {
     difficulty: towerDifficulty(n),
     bg: 2,
     hpFrac,
-    ch,
+    charges,
     carry,
   };
 }
