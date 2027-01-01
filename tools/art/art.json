@@ -43,6 +43,33 @@
       "widthPx": 1200,
       "heightPx": 660,
       "webpQuality": 80
+    },
+    "effect": {
+      "prompt": "{name}: {subject}. Isolated on a pure solid black background, nothing else in the picture, no ground, no scenery, no text. A glowing magical visual effect for a fantasy game, luminous, high contrast against the black, richly hand-painted digital painting, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 512,
+      "heightPx": 512,
+      "webpQuality": 80
+    },
+    "wordmark": {
+      "prompt": "{name}: {subject}. Horizontal, centred, correctly spelled, written exactly once, isolated on a plain flat dark charcoal studio background, nothing else in the picture. Richly hand-painted digital oil painting, dramatic rim lighting, masterpiece quality, sharp focus",
+      "paintWidthPx": 1344,
+      "paintHeightPx": 448,
+      "isCutOut": true,
+      "widthPx": 720,
+      "heightPx": 240,
+      "webpQuality": 88
+    },
+    "map": {
+      "prompt": "{name}, {subject}. A tall vertical fantasy landscape painting seen from a high vantage point, a winding road leading from the bottom of the picture up into the far distance at the top, no people, no creatures, no text, dark and muted enough to sit behind game interface elements. {style}",
+      "paintWidthPx": 768,
+      "paintHeightPx": 1344,
+      "isCutOut": false,
+      "widthPx": 720,
+      "heightPx": 1260,
+      "webpQuality": 78
     }
   },
   "pictures": [
@@ -336,6 +363,155 @@
       "seed": 41,
       "name": "The Endless Tower",
       "subject": "the interior of an impossibly tall dark stone tower, a vast circular hall with a spiral stair climbing into violet mist, arcane purple runes glowing on the walls, tall arched windows showing a starry night"
+    },
+    {
+      "id": "effects/fireball",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A falling meteor",
+      "subject": "a single blazing fireball with a long trail of flame and sparks streaking straight down from the top of the picture to the bottom"
+    },
+    {
+      "id": "effects/fire-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A fire explosion",
+      "subject": "a round burst of orange and yellow flame and flying embers seen from the front, centred"
+    },
+    {
+      "id": "effects/fire-slash",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A flaming sword slash",
+      "subject": "one wide crescent arc of fire, like the trail of a sword swing, curving from upper left to lower right, with sparks flying off it"
+    },
+    {
+      "id": "effects/ice-shard",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A falling ice shard",
+      "subject": "a single long sharp icicle crystal of glowing pale blue ice pointing straight down, with a frosty trail of snow above it"
+    },
+    {
+      "id": "effects/frost-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A frost explosion",
+      "subject": "a round burst of shattering pale blue ice crystals and snowflakes flying outward from the centre, seen from the front"
+    },
+    {
+      "id": "effects/wave",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A tidal wave",
+      "subject": "one great curling wave of glowing blue-green sea water with white foam and spray, seen from the side, filling the width of the picture"
+    },
+    {
+      "id": "effects/water-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A water splash",
+      "subject": "a round crown-shaped splash of bright blue water droplets bursting outward from the centre, seen from the front"
+    },
+    {
+      "id": "effects/leaf-swirl",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A healing swirl",
+      "subject": "a spiral of glowing green leaves and golden sparkles rising upward, soft green light at its centre"
+    },
+    {
+      "id": "effects/light-beam",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A pillar of holy light",
+      "subject": "one vertical column of brilliant golden-white light coming straight down from the top of the picture to the bottom, with drifting golden motes"
+    },
+    {
+      "id": "effects/sun-seal",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A golden magic seal",
+      "subject": "a flat circular arcane sigil of glowing golden lines with a sun symbol at its centre, seen straight from the front, centred"
+    },
+    {
+      "id": "effects/shield",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A magic shield",
+      "subject": "a translucent dome of golden light made of hexagonal panels, seen from the front, glowing brightest along its edge"
+    },
+    {
+      "id": "effects/shadow-slash",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A scythe slash",
+      "subject": "one wide crescent arc of violet and black shadow energy, like the trail of a scythe swing, curving from upper right to lower left, with wisps of purple smoke"
+    },
+    {
+      "id": "effects/shadow-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A burst of darkness",
+      "subject": "a round burst of swirling violet smoke and purple sparks flying outward from the centre, seen from the front"
+    },
+    {
+      "id": "effects/lightning",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A lightning bolt",
+      "subject": "one jagged bolt of white-gold lightning running straight across the picture from the left edge to the right edge, with small branching forks"
+    },
+    {
+      "id": "effects/star-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A burst of light",
+      "subject": "a brilliant white-gold star of light with many long sharp rays and a ring shockwave, seen from the front, centred"
+    },
+    {
+      "id": "effects/impact",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A hit spark",
+      "subject": "a small sharp burst of white and orange sparks and short streaks flying outward from a bright centre, seen from the front"
+    },
+    {
+      "id": "ui/logo",
+      "kind": "wordmark",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "A game title logo",
+      "subject": "the single word \"EMBERFALL\" in large ornate fantasy capital letters forged of molten gold, with glowing ember cracks in the metal and a few sparks rising from the letters"
+    },
+    {
+      "id": "ui/ring",
+      "kind": "ornament",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a round medallion frame",
+      "subject": "one thick circular ring of dark wrought iron with brass trim, round rivets and engraved scrollwork, like the rim of an old shield, its centre completely empty and open so the background shows through the hole"
+    },
+    {
+      "id": "maps/ashen-vale",
+      "kind": "map",
+      "seed": 71,
+      "name": "The road through the Ashen Vale",
+      "subject": "a scorched volcanic valley at dusk, a road of dark stone winding between rivers of dim lava and dead trees toward a ruined black castle on a ridge under a crimson and purple sky"
+    },
+    {
+      "id": "maps/frostfang-peaks",
+      "kind": "map",
+      "seed": 71,
+      "name": "The pass through the Frostfang Peaks",
+      "subject": "a frozen mountain pass at night, a snowy trail winding between jagged ice cliffs and frozen waterfalls toward a fortress of ice under a green aurora"
+    },
+    {
+      "id": "maps/thornwild",
+      "kind": "map",
+      "seed": 71,
+      "name": "The trail through the Thornwild",
+      "subject": "an ancient overgrown jungle, a mossy trail winding between giant twisted trees and thorned vines toward a ruined stone temple glowing with green-gold light"
     }
   ]
 }

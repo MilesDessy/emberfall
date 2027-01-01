@@ -65,10 +65,11 @@ def paint(manifest, picture, seed):
     return painted_path
 
 
-def cut_out(image, matting_model, figure_scale):
-    """Remove the studio background and stand the figure on the bottom of a transparent square.
+def cut_out(image, matting_model, figure_scale, aspect_ratio):
+    """Remove the studio background and stand the figure on the bottom of a transparent canvas.
 
-    figure_scale is the share of the square's side the figure's longer side takes: it is what makes a goblin
+    The canvas has the picture's final aspect ratio (width / height), so sizing it afterwards crops nothing.
+    figure_scale is the share of the canvas the figure takes along its tighter side: it is what makes a goblin
     smaller than an ogre when the game draws every foe in the same box.
     """
     # Imported here because it loads a neural network that portraits and backgrounds never need.
@@ -76,11 +77,13 @@ def cut_out(image, matting_model, figure_scale):
 
     figure = remove(image, session=new_session(matting_model))
     figure = figure.crop(figure.getchannel("A").getbbox())
-    side_px = round(max(figure.size) / figure_scale * (1 + 2 * CUT_OUT_MARGIN_RATIO))
-    margin_px = round(side_px * CUT_OUT_MARGIN_RATIO)
-    square = Image.new("RGBA", (side_px, side_px), (0, 0, 0, 0))
-    square.paste(figure, ((side_px - figure.width) // 2, side_px - margin_px - figure.height))
-    return square
+    tight_height_px = max(figure.width / aspect_ratio, figure.height)
+    height_px = round(tight_height_px / figure_scale * (1 + 2 * CUT_OUT_MARGIN_RATIO))
+    width_px = round(height_px * aspect_ratio)
+    margin_px = round(height_px * CUT_OUT_MARGIN_RATIO)
+    canvas = Image.new("RGBA", (width_px, height_px), (0, 0, 0, 0))
+    canvas.paste(figure, ((width_px - figure.width) // 2, height_px - margin_px - figure.height))
+    return canvas
 
 
 def finish(manifest, picture, painted_path):
@@ -88,7 +91,7 @@ def finish(manifest, picture, painted_path):
     kind = manifest["kinds"][picture["kind"]]
     image = Image.open(painted_path).convert("RGBA")
     if kind["isCutOut"]:
-        image = cut_out(image, manifest["mattingModel"], picture["figureScale"])
+        image = cut_out(image, manifest["mattingModel"], picture["figureScale"], kind["widthPx"] / kind["heightPx"])
     image = ImageOps.fit(image, (kind["widthPx"], kind["heightPx"]), Image.Resampling.LANCZOS)
     game_path = REPO_ROOT / "art" / f"{picture['id']}.webp"
     game_path.parent.mkdir(parents=True, exist_ok=True)
