@@ -56,7 +56,6 @@ function pointAtHero(slot) {
   $('coach')?.remove();
   coach.id = 'coach';
   coach.textContent = `Tap ${hero.n} to unleash ${hero.sp}`;
-  coach.style.left = '50%';
   teamEl.appendChild(coach);
   const heroBox = teamEl.children[slot].getBoundingClientRect(),
     coachBox = coach.getBoundingClientRect();
@@ -185,24 +184,40 @@ function setSel(i) {
 
 /* ---------- foes, team and bars ---------- */
 const FOE_GAP_PX = 4,
-  FOES_SIDE_PADDING_PX = 8;
-/* Every foe is drawn in the same square box, as large as the stage allows: as tall as what the labels around
-   a picture leave, and no wider than its share of the row. How big a foe looks inside its box is painted
+  FOES_SIDE_PADDING_PX = 8,
+  FULL_LINE_UP = 3;
+/* An ordinary foe's box is always its share of a full row of three, however many foes are there: a goblin
+   met alone, or beside a boss, is then never drawn larger than a troll met in a trio, and the sizes painted
+   into the pictures hold from one battle to the next. A boss takes the width the others leave. */
+function foeBoxWidthsPx(rowPx, isBossAt) {
+  const ordinaryPx = (rowPx - FOE_GAP_PX * (FULL_LINE_UP - 1)) / FULL_LINE_UP,
+    ordinaryCount = isBossAt.filter((isBoss) => !isBoss).length,
+    bossCount = isBossAt.length - ordinaryCount,
+    bossPx = (rowPx - ordinaryCount * ordinaryPx - FOE_GAP_PX * (isBossAt.length - 1)) / bossCount;
+  return isBossAt.map((isBoss) => (isBoss ? bossPx : ordinaryPx));
+}
+/* Every foe is drawn in a square box as large as the stage allows: as tall as what the name plate under a
+   picture leaves, and no wider than its share of the row. How big a foe looks inside its box is painted
    into its picture. */
 function fitFoes() {
   const stage = $('stage'),
-    picture = foesEl.querySelector('.spr');
-  if (!picture) return;
-  const count = foesEl.children.length,
-    labelsPx = foesEl.offsetHeight - picture.offsetHeight,
-    rowPx = stage.clientWidth - FOES_SIDE_PADDING_PX - FOE_GAP_PX * (count - 1);
-  stage.style.setProperty('--fs', Math.floor(Math.min(stage.clientHeight - labelsPx, rowPx / count)) + 'px');
+    foes = [...foesEl.children];
+  if (!foes.length) return;
+  const picture = foes[0].querySelector('.spr'),
+    tallestFoePx = Math.max(...foes.map((foe) => foe.offsetHeight)),
+    aroundPicturePx = foesEl.offsetHeight - tallestFoePx + foes[0].offsetHeight - picture.offsetHeight,
+    tallestPx = stage.clientHeight - aroundPicturePx,
+    widthsPx = foeBoxWidthsPx(
+      stage.clientWidth - FOES_SIDE_PADDING_PX,
+      foes.map((foe) => foe.classList.contains('boss')),
+    );
+  foes.forEach((foe, i) => foe.style.setProperty('--fs', Math.floor(Math.min(tallestPx, widthsPx[i])) + 'px'));
 }
 function buildFoes() {
   foesEl.innerHTML = S.foes
     .map((f, i) => {
       const F = FOES[f.key];
-      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;
+      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.isBoss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span><span class="cd tag iron"></span><span class="rage"></span></span><span class="bar"><b></b><span class="nm"><i style="background:${COL[F.e]}"></i><span class="nt">${F.n}</span></span></span></button>`;
     })
     .join('');
   $('wave').textContent = S.mode === 'tower' ? `Floor ${S.floor}` : `Wave ${S.wave + 1} of ${S.waves.length}`;
@@ -238,7 +253,7 @@ function buildTeam() {
   teamEl.innerHTML = S.team
     .map((h, s) => {
       const H = HEROES[h];
-      return `<button class="hero panel" data-i="${s}" aria-label="${H.n}, ${H.sp}"><span class="rdy" aria-hidden="true">READY</span>${heroPortrait(h, S.ev[s])}<span class="ch"><b style="background:linear-gradient(90deg,${COL[H.e]},#fff);color:${COL[H.e]}"></b></span></button>`;
+      return `<button class="hero" data-i="${s}" aria-label="${H.n}, ${H.sp}"><span class="rdy tag" aria-hidden="true">READY</span>${heroPortrait(h, S.ev[s])}<span class="ch"><b style="background:linear-gradient(90deg,${COL[H.e]},#fff);color:${COL[H.e]}"></b></span></button>`;
     })
     .join('');
 }
