@@ -303,7 +303,11 @@ h3{color:var(--gold)}
 #retreat::after,#elh::after{content:"";position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}
 #retreat{padding:2px 12px}
 #elh{width:38px;font-size:16px;font-weight:800;color:var(--gold)}
-#sname{flex:1;font:700 17px/1.1 var(--serif);letter-spacing:.03em;color:var(--gold);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A stage's name has what the row leaves between the plates: 127 px on a 360 px phone, where "Smoldering
+   Bridge" needs 190. It is set a little smaller there and takes two lines when one is too short; cut with
+   an ellipsis, half the names lost their end. Two lines are no taller than the plates beside them. */
+#sname{flex:1;max-height:38px;overflow:hidden;font:700 16px/1.12 var(--serif);letter-spacing:.02em;color:var(--gold);text-align:center}
+@media (max-width:400px){#sname{font-size:14px}}
 #wave{margin:0;padding:6px 9px;font-size:11px;white-space:nowrap;vertical-align:baseline}
 /* The stage is the battlefield's painting in a thin metal frame whose shadow falls on the scene; the four
    brackets sit inside it, against the bevel, because the stage clips what leaves it. */

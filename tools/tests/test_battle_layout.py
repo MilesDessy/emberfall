@@ -8,6 +8,16 @@ SHORT_PHONES = [
     {"width": 390, "height": 640},
     {"width": 448, "height": 720},
 ]
+PHONE_WIDTHS = [360, 390, 412]
+# The header's title when it does not show the whole of the stage's name, else nothing: a word wider than
+# the title's box, or more lines of it than the two the header has room for.
+CUT_STAGE_NAME = """() => {
+    const title = document.getElementById('sname'), letters = document.createRange();
+    letters.selectNodeContents(title);
+    const lineTops = new Set([...letters.getClientRects()].map(line => Math.round(line.top)));
+    const isCut = title.scrollWidth > title.clientWidth || lineTops.size > 2;
+    return isCut ? title.textContent : null;
+}"""
 LONE_BOSS = "Object.assign(G.stageCfg(0), {waves: [['lich']]})"
 LONE_GOBLIN = "Object.assign(G.stageCfg(0), {waves: [['goblin']]})"
 TRIO_WITH_A_GOBLIN = "Object.assign(G.stageCfg(0), {waves: [['goblin', 'troll', 'wisp']]})"
@@ -205,3 +215,17 @@ def test_when_a_foe_falls_the_one_left_standing_takes_the_middle_of_the_stage(ne
     assert game.js("G.S.foes[0].hp") == 0
 
     game.wait_for(f"{LAST_FOE_OFF_CENTRE_PX} < 2")
+
+
+@pytest.mark.parametrize("width", PHONE_WIDTHS)
+def test_the_header_shows_the_whole_name_of_every_stage(new_game, width):
+    game = new_game(played(hero_level=10), {"width": width, "height": 740})
+    cut_names = []
+
+    for stage in range(game.js("G.STAGES.length")):
+        game.start_battle(f"G.stageCfg({stage})")
+        cut_names.append(game.js(CUT_STAGE_NAME))
+    game.start_battle("G.towerCfg(1)")
+    cut_names.append(game.js(CUT_STAGE_NAME))
+
+    assert [name for name in cut_names if name] == []
