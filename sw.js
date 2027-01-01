@@ -38,9 +38,9 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
    and a request the page marked as a question to the server only. The page asks those to learn whether the
    server has newer code than it is running (lookForNewerCode in js/ui/app-shell.js). Keeping the answers
    would put new files into the copy beside old ones, and with no network the game would open on that mix. */
-const NOT_FOR_THE_COPY = 'X-Not-For-The-Copy';
+const SERVER_ONLY = 'X-Server-Only';
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const isFileOfTheGame = request.method === 'GET' && new URL(request.url).origin === self.location.origin;
-  if (isFileOfTheGame && !request.headers.has(NOT_FOR_THE_COPY)) event.respondWith(freshOrKept(event));
+  if (isFileOfTheGame && !request.headers.has(SERVER_ONLY)) event.respondWith(freshOrKept(event));
 });

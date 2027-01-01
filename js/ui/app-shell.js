@@ -94,7 +94,7 @@ function keepFilesLoadedBeforeWorker() {
 const CODE = /(\/|\.html|\.css|\.js)$/;
 /* The server's own answer, and not for the worker's copy (see sw.js). 'no-cache' lets the browser send the
    few bytes of a conditional request instead of downloading each file again. */
-const ASK_SERVER_ONLY = { cache: 'no-cache', headers: { 'X-Not-For-The-Copy': '1' } };
+const ASK_SERVER_ONLY = { cache: 'no-cache', headers: { 'X-Server-Only': '1' } };
 let codeUrls = [];
 let codeAtLoad = null;
 
