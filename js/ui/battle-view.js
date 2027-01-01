@@ -4,6 +4,7 @@ import { persist, save } from '../save.js';
 import { foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
 import { $ } from './dom.js';
+import { setSpeed, wait } from './pace.js';
 
 const boardEl = $('board'),
   wrapEl = $('wrap'),
@@ -16,12 +17,6 @@ const DEFAULT_INFO = 'Swipe gems to match 3 or more',
   TITLE_COLOUR = '#ffcf6b',
   HEAL_COLOUR = '#7dffaa';
 
-/* ---------- pacing ---------- */
-let speed = 1;
-function setSpeed(newSpeed) {
-  speed = newSpeed;
-}
-const wait = (ms) => new Promise((done) => setTimeout(done, ms * speed));
 async function lunge(el, ms) {
   el.classList.add('atk');
   await wait(ms);
