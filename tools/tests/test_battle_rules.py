@@ -230,6 +230,21 @@ def test_guarding_foe_takes_less_damage(new_game):
     assert 0 < guarded_damage < open_damage
 
 
+def test_guarding_foe_takes_less_damage_from_a_shockwave(new_game):
+    # The goblin soaks up the heroes' own hits, so the knights only feel the
+    # shockwave, which strikes every foe with the same force.
+    game = _fight(new_game, ["goblin", "knight", "knight"])
+    _hold_foes(game)
+    game.js("() => { G.S.foes[0].hp = G.S.foes[0].max = 1e9; G.S.foes[2].gd = 2; G.TIER.shock = 1; }")
+    open_knight_hp, guarding_knight_hp = _foe_hp(game, 1), _foe_hp(game, 2)
+
+    game.play_best_move()
+
+    open_damage = open_knight_hp - _foe_hp(game, 1)
+    guarded_damage = guarding_knight_hp - _foe_hp(game, 2)
+    assert 0 < guarded_damage < open_damage
+
+
 def test_life_drain_hurts_the_team_and_heals_the_witch(new_game):
     game = _fight(new_game, ["witch"])
     _disarm_team(game)

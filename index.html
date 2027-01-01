@@ -1308,7 +1308,7 @@ async function comboRewards(combo,move){
   if(combo>=TIER.shock&&S.foes.some(f=>f.hp>0)){
     got.push('Shockwave');banner('Shockwave!','#ffe9b0');
     const d=Math.round(S.atk.reduce((a,b)=>a+b,0)*.6*(1+.15*(combo-TIER.shock))*rallyM()*feverM());
-    S.foes.forEach((f,i)=>{if(f.hp>0){f.hp=Math.max(0,f.hp-d);float(foesEl.children[i],d,'#fff','SHOCKWAVE');}});
+    S.foes.forEach((f,i)=>{if(f.hp>0)float(foesEl.children[i],wound(f,d),'#fff','SHOCKWAVE');});
     updFoes();await sleep(450);
   }
   if(move&&combo>=TIER.bonus){S.bonus=1;got.push('Bonus move');}
@@ -1329,10 +1329,14 @@ function target(){
   if(S.foes[S.tgt]&&S.foes[S.tgt].hp>0)return S.tgt;
   const i=S.foes.findIndex(f=>f.hp>0);S.tgt=i;return i;
 }
-function hit(i,dmg,e){
-  const f=S.foes[i];if(!f||f.hp<=0)return;
+function wound(f,dmg){
   if(f.gd>0)dmg=Math.round(dmg*.5);
   f.hp=Math.max(0,f.hp-dmg);
+  return dmg;
+}
+function hit(i,dmg,e){
+  const f=S.foes[i];if(!f||f.hp<=0)return;
+  dmg=wound(f,dmg);
   const a=adv(e,FOES[f.k].e);
   float(foesEl.children[i],dmg,COL[e],a>1?'STRONG':a<1?'WEAK':'');
   updFoes();
