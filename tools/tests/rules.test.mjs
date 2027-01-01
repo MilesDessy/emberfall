@@ -2,10 +2,10 @@
 // level-up plans, stage rewards and what a cleared stage unlocks.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHAPTERS, COLS, FOES, HEROES, ROWS } from '../../js/data.js';
+import { CHAPTERS, COLS, FOES, HEROES, ROWS, TUNING } from '../../js/data.js';
 import {
   adv, chUnlocked, findMatches, hasMove, maxLv, newBoard, planAll, prng, reward, rollChest,
-  towerFoes, towerOpen, unlocked, upCost,
+  starsFor, towerCheckpoint, towerFoes, towerOpen, unlocked, upCost,
 } from '../../js/rules.js';
 import { freshSave } from '../../js/save.js';
 
@@ -272,4 +272,23 @@ test('beating the first chapter boss opens the second chapter and the tower', ()
   assert.equal(chUnlocked(save, 1), true);
   assert.equal(chUnlocked(save, 2), false);
   assert.equal(towerOpen(save), true);
+});
+
+test('a climb restarts on the floor after the last milestone passed, or from the bottom before the first', () => {
+  const every = TUNING.towerMilestoneFloors;
+
+  assert.equal(towerCheckpoint(0), 0);
+  assert.equal(towerCheckpoint(every - 1), 0);
+  assert.equal(towerCheckpoint(every), every + 1);
+  assert.equal(towerCheckpoint(2 * every + 3), 2 * every + 1);
+});
+
+test('the more health is left, the more stars', () => {
+  const justUnder = (fraction) => fraction - 0.001;
+
+  assert.equal(starsFor(1), 3);
+  assert.equal(starsFor(TUNING.threeStarHealthFraction), 3);
+  assert.equal(starsFor(justUnder(TUNING.threeStarHealthFraction)), 2);
+  assert.equal(starsFor(justUnder(TUNING.twoStarHealthFraction)), 1);
+  assert.equal(starsFor(0.001), 1);
 });

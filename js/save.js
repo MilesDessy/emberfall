@@ -1,4 +1,4 @@
-import { CHAPTERS, HEROES, NH, STAGES } from './data.js';
+import { CHAPTERS, HEROES, NH, STAGES, TUNING } from './data.js';
 const KEY = 'emberfall-save-v1';
 const validTeam = (t, s) =>
   Array.isArray(t) &&
@@ -30,7 +30,11 @@ function normaliseSave(s) {
     o.heroes = HEROES.map((_, i) => {
       const h = o.heroes[i];
       return h && typeof h.lv === 'number'
-        ? { lv: Math.max(1, Math.min(20, h.lv | 0)), ev: h.ev ? 1 : 0, own: i < 5 || h.own ? 1 : 0 }
+        ? {
+            lv: Math.max(1, Math.min(TUNING.ultimateLevelCap, h.lv | 0)),
+            ev: h.ev ? 1 : 0,
+            own: i < 5 || h.own ? 1 : 0,
+          }
         : { lv: 1, ev: 0, own: i < 5 ? 1 : 0 };
     });
     const norm = (x) =>

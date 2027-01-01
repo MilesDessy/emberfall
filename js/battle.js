@@ -1,4 +1,4 @@
-import { COL, COLS, FEV_PER, FOES, HEROES, MOVE, ROWS, TIER } from './data.js';
+import { COL, COLS, FOES, HEROES, MOVE, ROWS, TEAM_SIZE, TIER, TUNING, asPct } from './data.js';
 import { $, SPEED, rnd, sleep } from './util.js';
 import { adv, findMatches, hasMove, heroAtk, heroHp, newBoard } from './rules.js';
 import { persist, save } from './save.js';
@@ -35,8 +35,8 @@ let S = null;
 function makeWave() {
   S.foes = S.waves[S.wave].map((k) => {
     const F = FOES[k],
-      hp = Math.round(F.hp * S.m * 1.35);
-    return { k, hp, max: hp, cd: F.cd, atk: Math.round(F.atk * S.m * 1.1), pi: 0 };
+      hp = Math.round(F.hp * S.m * TUNING.foeHealthMultiplier);
+    return { k, hp, max: hp, cd: F.cd, atk: Math.round(F.atk * S.m * TUNING.foeAttackMultiplier), pi: 0 };
   });
   S.tgt = 0;
 }
@@ -45,12 +45,12 @@ function setSpMsg(v) {
   spMsg = v;
 }
 const rallyM = () => (S.buf.rally > 0 ? S.buf.rm : 1);
-const feverM = () => (S.fever.t > 0 ? 1.5 : 1);
+const feverM = () => (S.fever.t > 0 ? TUNING.feverDamageMultiplier : 1);
 async function comboRewards(combo, move) {
   const cb = $('combo'),
     got = [];
   if (combo >= TIER.surge) {
-    for (let s = 0; s < 5; s++) S.ch[s] = Math.min(100, S.ch[s] + 12);
+    for (let s = 0; s < TEAM_SIZE; s++) S.ch[s] = Math.min(100, S.ch[s] + TUNING.surgeChargePct);
     got.push('Surge');
     renderTeam();
   }
@@ -58,7 +58,11 @@ async function comboRewards(combo, move) {
     got.push('Shockwave');
     banner('Shockwave!', '#ffe9b0');
     const d = Math.round(
-      S.atk.reduce((a, b) => a + b, 0) * 0.6 * (1 + 0.15 * (combo - TIER.shock)) * rallyM() * feverM(),
+      S.atk.reduce((a, b) => a + b, 0) *
+        TUNING.shockwaveDamageFraction *
+        (1 + TUNING.shockwaveExtraComboFraction * (combo - TIER.shock)) *
+        rallyM() *
+        feverM(),
     );
     S.foes.forEach((f, i) => {
       if (f.hp > 0) float(foesEl.children[i], wound(f, d), '#fff', 'SHOCKWAVE');
@@ -76,10 +80,10 @@ async function comboRewards(combo, move) {
     setTimeout(() => cb.classList.remove('on'), 1100);
   }
   if (move && S.fever.t <= 0 && combo > 1) {
-    S.fever.m = Math.min(100, S.fever.m + (combo - 1) * FEV_PER);
+    S.fever.m = Math.min(100, S.fever.m + (combo - 1) * TUNING.feverPctPerCombo);
     if (S.fever.m >= 100) {
       S.fever.m = 0;
-      S.fever.t = 2;
+      S.fever.t = TUNING.feverMoves;
       S.fever.fresh = 1;
       banner('FEVER!', '#ffb347');
       $('wrap').classList.add('fever');
@@ -94,7 +98,7 @@ function target() {
   return i;
 }
 function wound(f, dmg) {
-  if (f.gd > 0) dmg = Math.round(dmg * 0.5);
+  if (f.gd > 0) dmg = Math.round(dmg * TUNING.guardDamageMultiplier);
   f.hp = Math.max(0, f.hp - dmg);
   return dmg;
 }
@@ -134,11 +138,11 @@ function freeze(n, who) {
   }
   const got = pool.slice(0, n);
   got.forEach((i) => {
-    S.ice[i] = 2;
+    S.ice[i] = TUNING.freezeTurns;
     if (gemEl[i]) gemEl[i].classList.add('ice');
   });
   infoEl.classList.remove('hot');
-  infoEl.textContent = `${who} froze ${got.length} gems for 2 turns!`;
+  infoEl.textContent = `${who} froze ${got.length} gems for ${TUNING.freezeTurns} turns!`;
   S.frzMsg = 1;
 }
 function tangle(n, who) {
@@ -158,10 +162,10 @@ function tangle(n, who) {
   S.frzMsg = 1;
 }
 function poison(d, who) {
-  S.poison = { d: Math.max(S.poison.d && S.poison.t > 0 ? S.poison.d : 0, d), t: 3 };
+  S.poison = { d: Math.max(S.poison.d && S.poison.t > 0 ? S.poison.d : 0, d), t: TUNING.poisonTurns };
   updBuffs();
   infoEl.classList.remove('hot');
-  infoEl.textContent = `${who} poisoned your team for 3 turns. Thorn's Regrowth cures it.`;
+  infoEl.textContent = `${who} poisoned your team for ${TUNING.poisonTurns} turns. Thorn's Regrowth cures it.`;
   S.frzMsg = 1;
 }
 function thaw() {
@@ -190,11 +194,11 @@ async function resolve(init, hint) {
     }
     const make = new Map();
     for (const r of runs) {
-      if (r.c.length < 4) continue;
+      if (r.c.length < TUNING.lineGemRunLength) continue;
       const free = r.c.filter((i) => !S.pw[i] && !make.has(i));
       if (!free.length) continue;
       const at = (first && hint ? free.find((i) => hint.includes(i)) : undefined) ?? free[free.length >> 1];
-      make.set(at, r.c.length >= 5 ? 3 : r.d === 'h' ? 1 : 2);
+      make.set(at, r.c.length >= TUNING.prismRunLength ? 3 : r.d === 'h' ? 1 : 2);
     }
     const fired = new Set(),
       half = new Set(),
@@ -319,7 +323,7 @@ async function resolve(init, hint) {
       let k = 0;
       for (let r = w; r >= 0; r--) {
         const i = r * COLS + c,
-          t = S.fever.t > 0 && Math.random() < 0.45 ? TC[rnd(TC.length)] : rnd(5);
+          t = S.fever.t > 0 && Math.random() < TUNING.feverTeamGemChance ? TC[rnd(TC.length)] : rnd(5);
         S.board[i] = t;
         S.ice[i] = 0;
         S.pw[i] = 0;
@@ -337,18 +341,21 @@ async function resolve(init, hint) {
   return { counts, combo };
 }
 async function attack(counts, combo) {
-  const mult = Math.min(2.5, 1 + 0.1 * (Math.max(1, combo) - 1)) * rallyM() * feverM();
-  if (counts[3]) heal(Math.round(S.maxHp * 0.015 * counts[3]));
-  for (let s = 0; s < 5; s++) {
+  const mult =
+    Math.min(TUNING.comboDamageMaxMultiplier, 1 + TUNING.comboDamageStepFraction * (Math.max(1, combo) - 1)) *
+    rallyM() *
+    feverM();
+  if (counts[3]) heal(Math.round(S.maxHp * TUNING.lightGemHealFraction * counts[3]));
+  for (let s = 0; s < TEAM_SIZE; s++) {
     const H = HEROES[S.team[s]],
       n = counts[H.e];
     if (!n) continue;
-    S.ch[s] = Math.min(100, Math.round(S.ch[s] + n * 6));
+    S.ch[s] = Math.min(100, Math.round(S.ch[s] + n * TUNING.chargePerGemPct));
     const t = target();
     if (t < 0) continue;
     const el = teamEl.children[s];
     el.classList.add('atk');
-    hit(t, Math.round(S.atk[s] * n * 0.45 * mult * adv(H.e, FOES[S.foes[t].k].e)), H.e);
+    hit(t, Math.round(S.atk[s] * n * TUNING.gemDamageFraction * mult * adv(H.e, FOES[S.foes[t].k].e)), H.e);
     await sleep(240);
     el.classList.remove('atk');
   }
@@ -364,10 +371,10 @@ async function enemyTurn() {
     const F = FOES[f.k];
     f.cd--;
     if (f.cd > 0) continue;
-    const enr = F.boss && f.hp < f.max / 2,
+    const enr = F.boss && f.hp < f.max * TUNING.enragedBelowHealthFraction,
       mv = F.pat ? F.pat[f.pi % F.pat.length] : '';
     let a = f.atk;
-    if (enr) a = Math.round(a * 1.3);
+    if (enr) a = Math.round(a * TUNING.enragedDamageMultiplier);
     if (F.pat) f.pi++;
     f.cd = F.cd;
     updFoes();
@@ -648,16 +655,16 @@ async function special(s) {
       updFoes();
       break;
     case 'rally':
-      S.buf.rally = 2;
+      S.buf.rally = TUNING.rallyMoves;
       S.buf.rm = p;
       updBuffs();
-      infoEl.textContent = `Team damage ×${p} for your next 2 moves`;
+      infoEl.textContent = `Team damage ×${p} for your next ${TUNING.rallyMoves} moves`;
       break;
     case 'aegis':
-      S.buf.aegis = 2;
+      S.buf.aegis = TUNING.aegisTurns;
       S.buf.ap = p;
       updBuffs();
-      infoEl.textContent = `Aegis blocks ${Math.round(p * 100)}% of enemy damage for 2 turns`;
+      infoEl.textContent = `Aegis blocks ${asPct(p)}% of enemy damage for ${TUNING.aegisTurns} turns`;
       break;
     case 'reap': {
       let w = -1;
@@ -666,7 +673,7 @@ async function special(s) {
       });
       if (w >= 0) {
         const f = S.foes[w],
-          x = f.hp < f.max * 0.3 ? 2 : 1;
+          x = f.hp < f.max * TUNING.reapFinishBelowHealthFraction ? TUNING.reapFinishMultiplier : 1;
         hit(w, Math.round(A * p * x * adv(H.e, FOES[f.k].e)), H.e);
       }
       break;

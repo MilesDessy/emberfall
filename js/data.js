@@ -1,16 +1,77 @@
-const COLS=7,ROWS=6,TURN_MS=10000,EVO_GOLD=500,EVO_SHARDS=5;
+const COLS=7,ROWS=6,TEAM_SIZE=5;
+/* Every number that sets how a fight, a reward or a level-up plays out. The unit is in the name:
+   Pct is 0 to 100, Fraction and Chance are 0 to 1, Multiplier scales a value, the rest are whole amounts. */
+const TUNING={
+  turnSeconds:10,
+  turnWarningSeconds:3,
+  strongHitMultiplier:1.5,
+  weakHitMultiplier:.75,
+  foeHealthMultiplier:1.35,
+  foeAttackMultiplier:1.1,
+  gemDamageFraction:.45,
+  comboDamageStepFraction:.1,
+  comboDamageMaxMultiplier:2.5,
+  chargePerGemPct:6,
+  surgeChargePct:12,
+  lightGemHealFraction:.015,
+  lineGemRunLength:4,
+  prismRunLength:5,
+  shockwaveDamageFraction:.6,
+  shockwaveExtraComboFraction:.15,
+  feverPctPerCombo:8,
+  feverMoves:2,
+  feverDamageMultiplier:1.5,
+  feverTeamGemChance:.45,
+  enragedBelowHealthFraction:.5,
+  enragedDamageMultiplier:1.3,
+  guardDamageMultiplier:.5,
+  freezeTurns:2,
+  poisonTurns:3,
+  rallyMoves:2,
+  aegisTurns:2,
+  reapFinishBelowHealthFraction:.3,
+  reapFinishMultiplier:2,
+  threeStarHealthFraction:.6,
+  twoStarHealthFraction:.3,
+  firstClearGoldMultiplier:2,
+  bossFirstClearShards:3,
+  chestShardChance:.2,
+  chestShardChancePerExtraStar:.05,
+  chestDryRunCount:5,
+  chestTwoShardChance:.12,
+  chestGoldMinFraction:.2,
+  chestGoldSpreadFraction:.3,
+  levelStatStepFraction:.08,
+  ultimateStatMultiplier:1.3,
+  levelCap:10,
+  ultimateLevelCap:20,
+  levelCostGold:25,
+  levelCostExponent:1.3,
+  evolveGold:500,
+  evolveShards:5,
+  towerFirstFloorDifficulty:.6,
+  towerDifficultyGrowthMultiplier:1.085,
+  towerMilestoneFloors:5,
+  towerMilestoneGoldPerFloor:60,
+  towerMilestoneShards:3,
+  towerFloorsPerExtraMilestoneShard:20,
+  towerChestGoldFraction:.5,
+  towerRestHealthFraction:.25,
+  towerAutoClimbSeconds:3
+};
+const asPct=fraction=>Math.round(fraction*100);
 const COL=['#ff5a3c','#3d8bff','#3cc46a','#ffd23f','#a45cf0'];
 const NAME=['Fire','Water','Nature','Light','Dark'];
 const HEROES=[
 {n:'Brann',t:'Ember Knight',e:0,atk:130,hp:950,k:'strike',sp:'Blazing Strike',px:[5,7],d:p=>`${p}× damage to the target`},
 {n:'Mira',t:'Tide Mage',e:1,atk:110,hp:700,k:'wave',sp:'Tidal Wave',px:[2.5,3.5],d:p=>`${p}× damage to every enemy`},
-{n:'Thorn',t:'Grove Warden',e:2,atk:100,hp:1050,k:'heal',sp:'Regrowth',px:[.35,.5],d:p=>`Heals the team for ${Math.round(p*100)}%`},
+{n:'Thorn',t:'Grove Warden',e:2,atk:100,hp:1050,k:'heal',sp:'Regrowth',px:[.35,.5],d:p=>`Heals the team for ${asPct(p)}%`},
 {n:'Solene',t:'Dawn Cleric',e:3,atk:95,hp:800,k:'seal',sp:'Sun Seal',px:[2,3],d:p=>`Delays every enemy attack by ${p} turns`},
 {n:'Vex',t:'Shade Rogue',e:4,atk:125,hp:750,k:'night',sp:'Night Harvest',px:[8,12],d:p=>`Turns ${p} random gems into Dark gems`},
-{n:'Kael',t:'Pyre Herald',e:0,atk:135,hp:850,k:'rally',sp:'Warcry',px:[1.5,1.8],cost:10,d:p=>`Team damage ×${p} for your next 2 moves`},
+{n:'Kael',t:'Pyre Herald',e:0,atk:135,hp:850,k:'rally',sp:'Warcry',px:[1.5,1.8],cost:10,d:p=>`Team damage ×${p} for your next ${TUNING.rallyMoves} moves`},
 {n:'Isolde',t:'Frost Oracle',e:1,atk:105,hp:750,k:'shatter',sp:'Glacier Shatter',px:[1,2],cost:15,d:p=>p>1?'Shatters every gem of the 2 most common colors':'Shatters every gem of the most common color'},
-{n:'Aurelia',t:'Sun Paladin',e:3,atk:90,hp:1150,k:'aegis',sp:'Aegis',px:[.5,.7],cost:20,d:p=>`Blocks ${Math.round(p*100)}% of enemy damage for 2 turns`},
-{n:'Morrow',t:'Grave Reaper',e:4,atk:140,hp:700,k:'reap',sp:'Reap',px:[4,6],cost:25,d:p=>`${p}× damage to the weakest enemy, doubled below 30% health`}
+{n:'Aurelia',t:'Sun Paladin',e:3,atk:90,hp:1150,k:'aegis',sp:'Aegis',px:[.5,.7],cost:20,d:p=>`Blocks ${asPct(p)}% of enemy damage for ${TUNING.aegisTurns} turns`},
+{n:'Morrow',t:'Grave Reaper',e:4,atk:140,hp:700,k:'reap',sp:'Reap',px:[4,6],cost:25,d:p=>`${p}× damage to the weakest enemy, doubled below ${asPct(TUNING.reapFinishBelowHealthFraction)}% health`}
 ];
 const FOES={
 goblin:{n:'Bog Goblin',e:2,hp:1500,atk:320,cd:2},
@@ -87,5 +148,6 @@ const NH=HEROES.length;
 const ROLE={strike:'Damage',wave:'Damage',night:'Damage',reap:'Damage',heal:'Healer',seal:'Control',shatter:'Control',rally:'Support',aegis:'Support'};
 const RCOL={Damage:'#ff9a6a',Healer:'#7dffaa',Control:'#9fdcff',Support:'#ffd86b'};
 const TPOOL=['goblin','imp','wisp','golem','wolf','troll','shard','wraith','thorn','weaver','beetle'];
-const TIER={surge:4,bonus:6,shock:8},FEV_PER=8;
-export {CHAPTERS,COL,COLS,EVO_GOLD,EVO_SHARDS,FEV_PER,FOES,HEROES,MOVE,NAME,NH,RCOL,ROLE,ROWS,STAGES,TIER,TPOOL,TURN_MS};
+/* The combo sizes that pay a reward. */
+const TIER={surge:4,bonus:6,shock:8};
+export {CHAPTERS,COL,COLS,FOES,HEROES,MOVE,NAME,NH,RCOL,ROLE,ROWS,STAGES,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};

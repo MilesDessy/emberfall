@@ -1,4 +1,4 @@
-import { CHAPTERS, COLS, FOES, HEROES, ROLE, ROWS, STAGES, TPOOL } from './data.js';
+import { CHAPTERS, COLS, FOES, HEROES, ROLE, ROWS, STAGES, TEAM_SIZE, TPOOL, TUNING } from './data.js';
 /* ---------- board ---------- */
 function adv(a, d) {
   if (
@@ -8,8 +8,8 @@ function adv(a, d) {
     (a === 3 && d === 4) ||
     (a === 4 && d === 3)
   )
-    return 1.5;
-  if ((d === 0 && a === 2) || (d === 2 && a === 1) || (d === 1 && a === 0)) return 0.75;
+    return TUNING.strongHitMultiplier;
+  if ((d === 0 && a === 2) || (d === 2 && a === 1) || (d === 1 && a === 0)) return TUNING.weakHitMultiplier;
   return 1;
 }
 function findMatches(b) {
@@ -91,11 +91,13 @@ function newBoard(random) {
   } while (!hasMove(b));
   return b;
 }
-const lvMult = (save, i) => (1 + 0.08 * (save.heroes[i].lv - 1)) * (save.heroes[i].ev ? 1.3 : 1);
+const lvMult = (save, i) =>
+  (1 + TUNING.levelStatStepFraction * (save.heroes[i].lv - 1)) *
+  (save.heroes[i].ev ? TUNING.ultimateStatMultiplier : 1);
 const heroAtk = (save, i) => Math.round(HEROES[i].atk * lvMult(save, i));
 const heroHp = (save, i) => Math.round(HEROES[i].hp * lvMult(save, i));
-const maxLv = (save, i) => (save.heroes[i].ev ? 20 : 10);
-const upCost = (lv) => Math.round(25 * lv ** 1.3);
+const maxLv = (save, i) => (save.heroes[i].ev ? TUNING.ultimateLevelCap : TUNING.levelCap);
+const upCost = (lv) => Math.round(TUNING.levelCostGold * lv ** TUNING.levelCostExponent);
 const own = (save, i) => !!(save.heroes[i] && save.heroes[i].own);
 function planAll(save) {
   const lv = save.heroes.map((h) => h.lv),
@@ -144,7 +146,7 @@ const stageGold = (i) => {
   const C = CHAPTERS[chOf(i)];
   return C.g0 + C.gk * (i - C.a);
 };
-const stageShards = (i) => STAGES[i].fs || (STAGES[i].boss ? 3 : 1);
+const stageShards = (i) => STAGES[i].fs || (STAGES[i].boss ? TUNING.bossFirstClearShards : 1);
 const role = (i) => ROLE[HEROES[i].k];
 const beatBy = (e) => [0, 1, 2, 3, 4].find((a) => adv(a, e) > 1);
 const avgAdv = (i, els) => els.reduce((s, e) => s + adv(HEROES[i].e, e), 0) / els.length;
@@ -172,7 +174,7 @@ function suggest(save, keys) {
   const left = HEROES.map((_, i) => i).filter((i) => own(save, i)),
     out = [],
     used = [0, 0, 0, 0, 0];
-  while (out.length < 5 && left.length) {
+  while (out.length < TEAM_SIZE && left.length) {
     let b = 0;
     const sc = (i) => base(i) * (used[HEROES[i].e] ? 0.7 : 1);
     for (let k = 1; k < left.length; k++) if (sc(left[k]) > sc(left[b])) b = k;
@@ -192,13 +194,14 @@ function prng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const towerM = (n) => +(0.6 * 1.085 ** (n - 1)).toFixed(3);
+const towerM = (n) =>
+  +(TUNING.towerFirstFloorDifficulty * TUNING.towerDifficultyGrowthMultiplier ** (n - 1)).toFixed(3);
 function towerFoes(n) {
   const r = prng(n * 7919 + 17),
     tier = Math.min(TPOOL.length, 3 + ((n / 3) | 0)),
     pick = () => TPOOL[(r() * tier) | 0];
-  if (n % 5 === 0) {
-    const boss = ['wyrm', 'lich', 'treant'][(n / 5 - 1) % 3];
+  if (n % TUNING.towerMilestoneFloors === 0) {
+    const boss = ['wyrm', 'lich', 'treant'][(n / TUNING.towerMilestoneFloors - 1) % 3];
     return n >= 15 ? [pick(), boss] : [boss];
   }
   const cnt = Math.min(3, (n < 3 ? 1 : n < 9 ? 2 : 3) + (n >= 3 && r() < 0.25 ? 1 : 0));
@@ -217,32 +220,39 @@ function towerCfg(n, hpFrac, ch, carry) {
     carry,
   };
 }
-const msGold = (n) => 60 * n,
-  msShards = (n) => 3 + ((n / 20) | 0);
+/* A climb can restart on the floor after the last milestone it passed. */
+const towerCheckpoint = (bestFloor) => {
+  const every = TUNING.towerMilestoneFloors;
+  return bestFloor >= every ? Math.floor(bestFloor / every) * every + 1 : 0;
+};
+const starsFor = (healthFraction) =>
+  healthFraction >= TUNING.threeStarHealthFraction ? 3 : healthFraction >= TUNING.twoStarHealthFraction ? 2 : 1;
+const msGold = (n) => TUNING.towerMilestoneGoldPerFloor * n,
+  msShards = (n) => TUNING.towerMilestoneShards + ((n / TUNING.towerFloorsPerExtraMilestoneShard) | 0);
 function stageCfg(i) {
   const s = STAGES[i];
   return { mode: 'stage', stage: i, name: s.n, waves: s.w, m: s.m, bg: CHAPTERS[s.ch | 0].bg };
 }
-/* Treasure chest: usually bonus gold, sometimes shards. Bad-luck protection: a shard is guaranteed after 5 wins without one. */
+/* A chest that held no shard lengthens a dry run; a long enough run guarantees the next shard. */
 function rollChest(chest, stars, goldBase, random) {
-  const p = 0.2 + 0.05 * Math.max(0, stars - 1);
+  const p = TUNING.chestShardChance + TUNING.chestShardChancePerExtraStar * Math.max(0, stars - 1);
   let sh = 0,
     gold = 0,
     lucky = false;
-  if (chest.dry >= 5 || random() < p) {
-    lucky = chest.dry >= 5;
-    sh = random() < 0.12 ? 2 : 1;
+  if (chest.dry >= TUNING.chestDryRunCount || random() < p) {
+    lucky = chest.dry >= TUNING.chestDryRunCount;
+    sh = random() < TUNING.chestTwoShardChance ? 2 : 1;
     chest.dry = 0;
   } else {
     chest.dry++;
-    gold = Math.round(goldBase * (0.2 + random() * 0.3));
+    gold = Math.round(goldBase * (TUNING.chestGoldMinFraction + random() * TUNING.chestGoldSpreadFraction));
   }
   return { sh, gold, lucky };
 }
 function reward(save, i, stars, random) {
   const sv = save.stages[i],
     first = sv.c === 0;
-  let gold = stageGold(i) * (first ? 2 : 1),
+  let gold = stageGold(i) * (first ? TUNING.firstClearGoldMultiplier : 1),
     shards = 0;
   if (first) shards += stageShards(i);
   if (stars === 3 && sv.s < 3) shards++;
@@ -280,8 +290,10 @@ export {
   stageCfg,
   stageGold,
   stageShards,
+  starsFor,
   suggest,
   towerCfg,
+  towerCheckpoint,
   towerFoes,
   towerOpen,
   unlocked,

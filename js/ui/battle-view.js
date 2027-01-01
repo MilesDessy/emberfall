@@ -1,4 +1,4 @@
-import { COL, COLS, FOES, HEROES, MOVE, NAME, ROWS, TURN_MS } from '../data.js';
+import { COL, COLS, FOES, HEROES, MOVE, NAME, ROWS, TUNING } from '../data.js';
 import { $ } from '../util.js';
 import { adv, beatBy } from '../rules.js';
 import { save } from '../save.js';
@@ -98,7 +98,11 @@ function updFoes() {
     cd.textContent = f.cd <= 1 ? `${lbl} next turn` : `${lbl} in ${f.cd}`;
     cd.classList.toggle('now', f.cd <= 1);
     el.querySelector('.rage').textContent =
-      f.hp > 0 && f.gd > 0 ? 'GUARD' : F.boss && f.hp > 0 && f.hp < f.max / 2 ? 'ENRAGED' : '';
+      f.hp > 0 && f.gd > 0
+        ? 'GUARD'
+        : F.boss && f.hp > 0 && f.hp < f.max * TUNING.enragedBelowHealthFraction
+          ? 'ENRAGED'
+          : '';
     el.classList.toggle('tgt', i === S.tgt && f.hp > 0);
     el.classList.toggle('dead', f.hp <= 0);
   });
@@ -239,9 +243,11 @@ function stopTimer() {
   tInt = 0;
 }
 function tick() {
-  const left = TURN_MS - (performance.now() - tStart);
-  timerB.style.transform = `scaleX(${Math.max(0, left / TURN_MS).toFixed(4)})`;
-  if (timerEl.classList.contains('low') !== left < 3000) timerEl.classList.toggle('low', left < 3000);
+  const turnMs = TUNING.turnSeconds * 1000,
+    left = turnMs - (performance.now() - tStart),
+    isLow = left < TUNING.turnWarningSeconds * 1000;
+  timerB.style.transform = `scaleX(${Math.max(0, left / turnMs).toFixed(4)})`;
+  if (timerEl.classList.contains('low') !== isLow) timerEl.classList.toggle('low', isLow);
   if (left <= 0 && S.phase === 'player') {
     stopTimer();
     timeUp();
@@ -376,7 +382,10 @@ function initBattleView() {
     infoEl.innerHTML = '';
     const x = document.createElement('b');
     x.textContent = `${F.n} (${NAME[F.e]}):`;
-    infoLine(x, ` ${NAME[w]} gems hit ×1.5${r.length ? `, ${NAME[r[0]]} only ×0.75` : ''}.`);
+    infoLine(
+      x,
+      ` ${NAME[w]} gems hit ×${TUNING.strongHitMultiplier}${r.length ? `, ${NAME[r[0]]} only ×${TUNING.weakHitMultiplier}` : ''}.`,
+    );
     setSpMsg(1);
   });
   teamEl.addEventListener('click', (e) => {
