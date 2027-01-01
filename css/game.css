@@ -9,9 +9,9 @@
      --on-brass        text on a brass plate
      --edge, --line    the black line round every metal piece, and the brass hairline inside it
      --acc             the keyboard focus ring
-     --bad, --good     harm and healing
+     --good            what helps the team
      --r-panel, --r-plate, --r-bar   corner radii: a chest is square-cut, nothing here is a pill
-     --band, --metal-lit, --metal-dark   a frame: a thin bevelled metal edge, lit from the top left like
+     --band, --metal-lit, --metal-dark, --proud   a frame: a thin bevelled metal edge, lit from the top left like
                        everything else here; --frame is the brass line inside it and the shadow it casts
      --lift, --sunk    the shadow of a plate standing off the boards, and of a channel cut into metal
      --rivet, --sheen, --tarnish     a brass rivet with its lit side, the light on a plate, the dark that ages it
@@ -32,7 +32,7 @@
    down a panel. The iron is shown at the size it was painted, from its hammered quarter, and only on pieces
    wide enough to show the hammering (plates, the two bands, the board's tray): squeezed into a thin border
    it turns to smoke. The brass is one sheet with a worked edge, laid larger than the plate and centred. */
-:root{color-scheme:dark;--night:#0b0605;--ink:#f8ecd8;--mute:#dcc7a8;--gold:#ffd36e;--on-brass:#2a1403;--edge:#050302;--line:rgba(222,172,80,.55);--acc:#fff1c4;--bad:#ff6b6b;--good:#6fe89c;--r-panel:4px;--r-plate:6px;--r-bar:5px;--band:3px;--metal-lit:#6f675d;--metal-dark:#14110f;--lift:0 4px 10px rgba(0,0,0,.6);--sunk:inset 0 2px 4px rgba(0,0,0,.85);--serif:Cinzel,Georgia,serif;
+:root{color-scheme:dark;--night:#0b0605;--ink:#f8ecd8;--mute:#dcc7a8;--gold:#ffd36e;--on-brass:#2a1403;--edge:#050302;--line:rgba(222,172,80,.55);--acc:#fff1c4;--good:#6fe89c;--r-panel:4px;--r-plate:6px;--r-bar:5px;--band:3px;--proud:5px;--metal-lit:#5a534b;--metal-dark:#100e0c;--lift:0 4px 10px rgba(0,0,0,.6);--sunk:inset 0 2px 4px rgba(0,0,0,.85);--serif:Cinzel,Georgia,serif;
 --gilt:linear-gradient(180deg,#fff3c8,#f1bd55 58%,#c98a2a);
 --rivet:radial-gradient(5.5px circle at 44% 40%,#fff6d2 0,#dcae50 26%,#7c5416 56%,#2a1804 68%,rgba(0,0,0,.45) 76%,rgba(0,0,0,0) 100%);
 --frame:inset 0 0 0 1px var(--line),inset 0 0 0 2px rgba(0,0,0,.55),inset 0 5px 12px rgba(0,0,0,.6);
@@ -49,21 +49,22 @@ h3{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- components ---------- */
-.panel{position:relative;border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);background:linear-gradient(180deg,rgba(20,10,5,.5),rgba(10,5,3,.7)),url(../art/ui/wood.webp) 50% 0/100% auto;box-shadow:var(--frame),0 0 0 1px var(--edge),0 8px 20px rgba(0,0,0,.55)}
+.panel{position:relative;border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);background:linear-gradient(180deg,rgba(20,10,5,.5),rgba(10,5,3,.7)),url(../art/ui/wood.webp) 50% 0/100% auto #3a2417;box-shadow:var(--frame),0 0 0 1px var(--edge),0 8px 20px rgba(0,0,0,.55)}
 /* The bracket is painted with its corner at the top left, a little inside its square; the other three are
-   that one turned over. Each sits proud of the frame by two pixels, as a cap nailed over it would. */
+   that one turned over. Each sits proud of the frame by two pixels, as a cap nailed over it would: --proud is how far its painted
+   edge stands outside the panel's inner edge, the frame's width and those two pixels. */
 .cnr{position:absolute;z-index:1;width:var(--cnr,42px);height:var(--cnr,42px);background:url(../art/ui/corner.webp) 0 0/100% 100% no-repeat;filter:brightness(1.2);pointer-events:none}
-.cnr.tl,.cnr.bl{left:calc(-2px - var(--band) - var(--cnr,42px)*.0625)}
-.cnr.tr,.cnr.br{right:calc(-2px - var(--band) - var(--cnr,42px)*.0625)}
-.cnr.tl,.cnr.tr{top:calc(-2px - var(--band) - var(--cnr,42px)*.034)}
-.cnr.bl,.cnr.br{bottom:calc(-2px - var(--band) - var(--cnr,42px)*.034)}
+.cnr.tl,.cnr.bl{left:calc(0px - var(--proud) - var(--cnr,42px)*.0625)}
+.cnr.tr,.cnr.br{right:calc(0px - var(--proud) - var(--cnr,42px)*.0625)}
+.cnr.tl,.cnr.tr{top:calc(0px - var(--proud) - var(--cnr,42px)*.034)}
+.cnr.bl,.cnr.br{bottom:calc(0px - var(--proud) - var(--cnr,42px)*.034)}
 .cnr.tr{transform:scaleX(-1)}
 .cnr.bl{transform:scaleY(-1)}
 .cnr.br{transform:scale(-1)}
-.btn{position:relative;min-height:46px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 20px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2) 48%,rgba(96,52,6,.3)),url(../art/ui/brass.webp) 50% 25%/460px 460px;box-shadow:inset 0 0 0 1px rgba(255,244,200,.6),inset 0 0 0 3px rgba(96,54,8,.3),inset 0 -3px 0 rgba(66,34,2,.28),var(--lift)}
+.btn{position:relative;min-height:46px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 20px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2) 48%,rgba(96,52,6,.3)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.6),inset 0 0 0 3px rgba(96,54,8,.3),inset 0 -3px 0 rgba(66,34,2,.28),var(--lift)}
 .btn:active{transform:translateY(1px);filter:brightness(.9)}
-.btn:disabled{color:#bfae93;text-shadow:none;cursor:default;background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(rgba(26,17,10,.82),rgba(14,9,6,.9)),url(../art/ui/brass.webp) 50% 25%/460px 460px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -3px 0 rgba(0,0,0,.3)}
-.btn.alt,#nav button,.chtabs button,.cur button,.mini,.tgl,#retreat,#elh{border:1px solid var(--edge);border-radius:var(--r-plate);color:var(--ink);text-shadow:0 1px 0 rgba(0,0,0,.8);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) -150px -40px/512px 512px;box-shadow:inset 0 0 0 1px rgba(222,172,80,.34),inset 0 -2px 0 rgba(0,0,0,.4),0 2px 5px rgba(0,0,0,.5)}
+.btn:disabled{color:#bfae93;text-shadow:none;cursor:default;background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(rgba(26,17,10,.82),rgba(14,9,6,.9)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -3px 0 rgba(0,0,0,.3)}
+.btn.alt,#nav button,.chtabs button,.cur button,.mini,.tgl,#retreat,#elh{border:1px solid var(--edge);border-radius:var(--r-plate);color:var(--ink);text-shadow:0 1px 0 rgba(0,0,0,.8);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) -150px -40px/512px 512px #2a2725;box-shadow:inset 0 0 0 1px rgba(222,172,80,.34),inset 0 -2px 0 rgba(0,0,0,.4),0 2px 5px rgba(0,0,0,.5)}
 #nav button[aria-pressed=true],.chtabs button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1px rgba(255,211,110,.9),inset 0 0 14px rgba(255,170,60,.32),0 2px 5px rgba(0,0,0,.5)}
 .bar,.hero .ch,#timer,#clr .cbar{position:relative;overflow:hidden;border:1px solid var(--edge);border-radius:var(--r-bar);background:#0a0706;box-shadow:var(--sunk),0 0 0 1px var(--line),0 1px 0 1px rgba(255,235,190,.14)}
 .bar::after,.hero .ch::after,#timer::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.05));pointer-events:none}
@@ -75,9 +76,9 @@ h3{color:var(--gold)}
 .ring.ev::after{filter:sepia(.6) saturate(2.2) brightness(1.32)}
 .ring .evo{position:absolute;z-index:3;right:-8%;top:-8%;width:36%;height:36%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 .ring .evo svg{width:100%;height:100%;display:block}
-.tag{display:inline-block;font:800 10px/1 Inter,sans-serif;letter-spacing:.05em;color:var(--on-brass);border:1px solid var(--edge);border-radius:4px;padding:3px 6px;margin-left:6px;vertical-align:3px;background:linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2)),url(../art/ui/brass.webp) 50% 25%/300px 300px;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5)}
+.tag{display:inline-block;font:800 10px/1 Inter,sans-serif;letter-spacing:.05em;color:var(--on-brass);border:1px solid var(--edge);border-radius:4px;padding:3px 6px;margin-left:6px;vertical-align:3px;background:linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2)),url(../art/ui/brass.webp) 50% 25%/300px 300px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5)}
 /* Letters this small need the iron darker under them than a plate's hammering is. */
-.tag.iron{color:var(--mute);background:var(--sheen),linear-gradient(rgba(12,9,8,.64),rgba(12,9,8,.64)),url(../art/ui/iron.webp) -150px -40px/512px 512px;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
+.tag.iron{color:var(--mute);background:var(--sheen),linear-gradient(rgba(12,9,8,.64),rgba(12,9,8,.64)),url(../art/ui/iron.webp) -150px -40px/512px 512px #2a2725;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
 .well{border:1px solid var(--edge);border-radius:var(--r-plate);background:rgba(6,3,2,.5);box-shadow:var(--sunk),0 1px 0 rgba(255,225,170,.1)}
 .ico{width:20px;height:20px;flex:none;display:inline-block;margin:0 1px;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
 /* The shard is painted tall and thin in a square picture: the icon shows the middle of it. */
@@ -85,7 +86,7 @@ h3{color:var(--gold)}
 
 /* ---------- the home screens: top bar, the screen itself, navigation ---------- */
 #home{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
-#hbar,#nav{position:relative;z-index:2;background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) -150px -40px/512px 512px}
+#hbar,#nav{position:relative;z-index:2;background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) -150px -40px/512px 512px #2a2725}
 #hbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px 9px;border-bottom:1px solid var(--edge);box-shadow:inset 0 -1px 0 var(--line),inset 0 -4px 0 rgba(0,0,0,.35)}
 #nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 10px 12px;border-top:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--line),inset 0 4px 0 rgba(0,0,0,.3)}
 /* What scrolls under either band runs into the dark instead of being cut by its edge. */
@@ -101,7 +102,8 @@ h3{color:var(--gold)}
 .cur button::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
 .cur .ico{width:24px;height:24px}
 .cur .ico.shard{width:13px;height:28px}
-#main{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* Rings and brackets are raised inside their own cards; isolating <main> keeps them under the two bands. */
+#main{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;isolation:isolate}
 #nav button{min-height:46px;font:700 15px/1 var(--serif);letter-spacing:.05em;color:var(--mute)}
 
 /* ---------- the map ---------- */
@@ -137,12 +139,13 @@ h3{color:var(--gold)}
 #main.map-jungle .disc{background-image:url(../art/backgrounds/thornwild.webp)}
 /* A foe's picture is a square it stands at the bottom of, small or large. --w is how wide that square is
    drawn, in percent of the bubble, so that the figure itself fills the bubble down to the knees. */
-.node .disc img{position:absolute;left:50%;bottom:calc(7% - var(--w)*.037%);width:calc(var(--w)*1%);max-width:none;margin-left:calc(var(--w)*-.5%)}
+.node .disc img{--w:100;position:absolute;left:50%;bottom:calc(7% - var(--w)*.037%);width:calc(var(--w)*1%);max-width:none;margin-left:calc(var(--w)*-.5%)}
 .node .disc svg{position:relative;width:48%;height:48%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
 .node.lock .disc::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(8,5,4,.74)}
 /* The ring is laid over the bubble from the stage's button, because the bubble clips what is inside it. */
 .node::after{content:"";position:absolute;left:50%;top:calc(var(--d)*-.078);width:calc(var(--d)*1.156);height:calc(var(--d)*1.156);margin-left:calc(var(--d)*-.578);background:url(../art/ui/ring.webp) 50% 50%/100% 100% no-repeat;pointer-events:none}
 .node.lock::after{filter:grayscale(.5) brightness(.7)}
+.node.done::after{filter:saturate(1.25) brightness(1.12)}
 .node.next::after{filter:saturate(1.4) brightness(1.3)}
 .node .halo{position:absolute;top:0;left:50%;width:var(--d);height:var(--d);margin-left:calc(var(--d)*-.5);border-radius:50%;box-shadow:0 0 20px 12px rgba(255,200,90,.62);opacity:.85;pointer-events:none;will-change:opacity;animation:gp3 1.4s ease-in-out 3}
 @keyframes gp3{50%{opacity:.3}}
@@ -200,7 +203,7 @@ h3{color:var(--gold)}
 .pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .ph{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px 4px;border:1px solid transparent;border-radius:var(--r-plate);background:none;font-size:10px;font-weight:700;color:var(--mute)}
 .ph .ring{width:100%;filter:grayscale(.7) brightness(.55)}
-.ph.on{color:var(--ink);border-color:var(--edge);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) -150px -40px/512px 512px;box-shadow:inset 0 0 0 1px rgba(255,211,110,.85),inset 0 0 12px rgba(255,170,60,.25)}
+.ph.on{color:var(--ink);border-color:var(--edge);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) -150px -40px/512px 512px #2a2725;box-shadow:inset 0 0 0 1px rgba(255,211,110,.85),inset 0 0 12px rgba(255,170,60,.25)}
 .ph.on .ring{filter:none}
 .ph i{position:absolute;z-index:3;top:4px;right:4px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px var(--edge)}
 .ph .no{position:absolute;z-index:3;top:1px;left:5px;font-size:12px;font-weight:800;color:var(--gold);text-shadow:0 1px 2px #000,0 0 3px #000}
@@ -296,7 +299,7 @@ h3{color:var(--gold)}
 #wave{margin:0;padding:6px 9px;font-size:11px;white-space:nowrap;vertical-align:baseline}
 /* The stage is the battlefield's painting in a thin metal frame whose shadow falls on the scene; the four
    brackets sit inside it, against the bevel, because the stage clips what leaves it. */
-#stage{--band:-2px;--cnr:38px;position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;border:3px solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);background:var(--night);box-shadow:0 0 0 1px var(--edge),0 6px 16px rgba(0,0,0,.5)}
+#stage{--proud:0px;--cnr:38px;position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);background:var(--night);box-shadow:0 0 0 1px var(--edge),0 6px 16px rgba(0,0,0,.5)}
 #bgart{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
 #stage::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-shadow:var(--frame),inset 0 0 24px rgba(0,0,0,.45);pointer-events:none}
 #foes{position:relative;display:flex;gap:4px;justify-content:center;align-items:flex-end;width:100%;padding:4px 4px 6px}
@@ -377,7 +380,7 @@ h3{color:var(--gold)}
 /* The board is a tray of dark iron with a sunk cell for each gem. Its padding and border stay 4 px and 1 px:
    the view's sizing and the player's touches count on them, so the bevelled frame around it is drawn as shadows. */
 #wrap{position:relative;display:flex;justify-content:center}
-#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:content-box;overflow:hidden;padding:4px;border:1px solid var(--edge);border-radius:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.4' y='.4' width='9.2' height='9.2' rx='1.6' fill='%23000' fill-opacity='.42' stroke='%23e0ac50' stroke-opacity='.13' stroke-width='.2'/%3E%3C/svg%3E") 4px 4px/var(--cell,50px) var(--cell,50px),linear-gradient(180deg,rgba(10,7,6,.7),rgba(6,4,3,.82)),url(../art/ui/iron.webp) -150px -40px/512px 512px;box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 12px rgba(0,0,0,.8),0 0 0 3px #2b2724,-1px -1px 0 3px var(--metal-lit),1px 1px 0 3px var(--metal-dark),0 8px 22px rgba(0,0,0,.5)}
+#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:content-box;overflow:hidden;padding:4px;border:1px solid var(--edge);border-radius:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.4' y='.4' width='9.2' height='9.2' rx='1.6' fill='%23000' fill-opacity='.42' stroke='%23e0ac50' stroke-opacity='.13' stroke-width='.2'/%3E%3C/svg%3E") 4px 4px/var(--cell,50px) var(--cell,50px),linear-gradient(180deg,rgba(10,7,6,.7),rgba(6,4,3,.82)),url(../art/ui/iron.webp) -150px -40px/512px 512px #2a2725;box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 12px rgba(0,0,0,.8),0 0 0 3px #2b2724,-1px -1px 0 3px var(--metal-lit),1px 1px 0 3px var(--metal-dark),0 8px 22px rgba(0,0,0,.5)}
 #wrap.fever #board{outline:2px solid #ffb347;outline-offset:4px}
 /* between two floors of the tower: the countdown over the board */
 #clr{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:8px;text-align:center;background:rgba(10,6,4,.9)}
