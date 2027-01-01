@@ -1,4 +1,4 @@
-import { HEROES, NAME } from './data.js';
+import { CHAPTERS, FOES, HEROES, NAME } from './data.js';
 import { $ } from './ui/dom.js';
 
 /* Every picture is a file under art/, found by the name of what it shows. tools/art/ paints them. */
@@ -40,10 +40,10 @@ const foeFigureTopPct = (foeKey) =>
 const BUBBLE_WIDTH_PCT_AT_FULL_SCALE = 86;
 const foeBubbleImg = (foeKey) =>
   `<img src="${foeURL(foeKey)}" alt="" draggable="false" style="--w:${Math.round(BUBBLE_WIDTH_PCT_AT_FULL_SCALE / FOE_FIGURE_SCALE[foeKey])}">`;
+const heroURL = (heroIndex) => `art/heroes/${HEROES[heroIndex].n.toLowerCase()}.webp`;
 function heroPortrait(heroIndex, isEvolved) {
-  const url = `art/heroes/${HEROES[heroIndex].n.toLowerCase()}.webp`,
-    badge = isEvolved ? `<span class="evo">${star(true)}</span>` : '';
-  return `<span class="ring${isEvolved ? ' ev' : ''}"><img src="${url}" alt="" draggable="false">${badge}</span>`;
+  const badge = isEvolved ? `<span class="evo">${star(true)}</span>` : '';
+  return `<span class="ring${isEvolved ? ' ev' : ''}"><img src="${heroURL(heroIndex)}" alt="" draggable="false">${badge}</span>`;
 }
 
 /* A battle names the look of its stage by number: a chapter's `bg`, or 2 in the tower. The name is the
@@ -68,13 +68,29 @@ function preloadBattle(bgKey) {
 }
 
 /* ---------- the painted pieces of the interface, under art/ui/ ---------- */
-const piece = (name, className) => `<img class="${className}" src="art/ui/${name}.webp" alt="" draggable="false">`;
+/* The pieces a script draws. The oak, the iron, the brass, the bracket and the ring are drawn by the stylesheet,
+   on every screen. */
+const PIECE_URL = Object.fromEntries(['coin', 'shard', 'chest', 'logo'].map((name) => [name, `art/ui/${name}.webp`]));
+const piece = (name, className) => `<img class="${className}" src="${PIECE_URL[name]}" alt="" draggable="false">`;
 const COIN = piece('coin', 'ico'),
   SHARD = piece('shard', 'ico shard'),
   CHEST = piece('chest', 'loot');
-const LOGO = '<img src="art/ui/logo.webp" alt="Emberfall" draggable="false">';
+const LOGO = `<img src="${PIECE_URL.logo}" alt="Emberfall" draggable="false">`;
 /* The four brackets that cap a panel's corners: put them first inside a .panel. */
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((corner) => `<i class="cnr ${corner}"></i>`).join('');
+
+/* ---------- every picture above, for the game that is installed ---------- */
+/* Taken from the tables that draw them, so that a hero, a foe or a chapter added to the game is in it without
+   a line here. An installed game fetches these ahead (js/ui/app-shell.js): a battle in a chapter the player
+   has not reached must not be blank boxes on a day with no network. */
+const everyPicture = () => [
+  ...HEROES.map((_, heroIndex) => heroURL(heroIndex)),
+  ...Object.keys(FOES).map(foeURL),
+  ...GEM_FILES.map((_, element) => gemURL(element)),
+  ...STAGE_LOOKS.map((_, bgKey) => stageURL(bgKey)),
+  ...CHAPTERS.map((chapter) => mapURL(chapter.bg)),
+  ...Object.values(PIECE_URL),
+];
 
 /* ---------- glyphs drawn in the page. The gold and metal gradients they fill with are in index.html; each
    names a plain colour after its gradient, for a page from before the gradients moved there, which a phone
@@ -91,6 +107,7 @@ export {
   LOGO,
   SHARD,
   cssPicture,
+  everyPicture,
   foeBubbleImg,
   foeFigureTopPct,
   foeURL,
