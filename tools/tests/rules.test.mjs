@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CHAPTERS, COLS, FOES, HEROES, ROWS, TUNING } from '../../js/data.js';
 import {
-  adv, chUnlocked, findMatches, hasMove, maxLv, newBoard, planAll, prng, reward, rollChest,
-  starsFor, towerCheckpoint, towerFoes, towerOpen, unlocked, upCost,
+  adv, canEvolve, chUnlocked, drawCells, evolve, findMatches, foeMoveKey, hasMove, levelUp, levelUpAll,
+  maxLv, maxOut, newBoard, planAll, prng, recruit, reward, rollChest, starsFor, towerCheckpoint, towerFoes,
+  towerOpen, towerReward, unlocked, upCost,
 } from '../../js/rules.js';
 import { freshSave } from '../../js/save.js';
 import { boardWith, cellAt, deadBoard } from './boards.mjs';
@@ -276,4 +277,139 @@ test('the more health is left, the more stars', () => {
   assert.equal(starsFor(justUnder(TUNING.threeStarHealthFraction)), 2);
   assert.equal(starsFor(justUnder(TUNING.twoStarHealthFraction)), 1);
   assert.equal(starsFor(0.001), 1);
+});
+
+const FIRST_HERO = 0, FIRST_RECRUIT = HEROES.findIndex((hero) => hero.cost);
+
+test('a level-up costs gold and adds one level; without the gold nothing happens', () => {
+  const save = freshSave();
+  const cost = upCost(save.heroes[FIRST_HERO].lv);
+  save.gold = cost;
+
+  assert.equal(levelUp(save, FIRST_HERO), true);
+  assert.equal(save.heroes[FIRST_HERO].lv, 2);
+  assert.equal(save.gold, 0);
+
+  assert.equal(levelUp(save, FIRST_HERO), false);
+  assert.equal(save.heroes[FIRST_HERO].lv, 2);
+});
+
+test('a hero at the level cap cannot be levelled further, whatever the gold', () => {
+  const save = freshSave();
+  save.gold = 1e9;
+  save.heroes[FIRST_HERO].lv = maxLv(save, FIRST_HERO);
+
+  assert.equal(levelUp(save, FIRST_HERO), false);
+  assert.equal(maxOut(save, FIRST_HERO), false);
+  assert.equal(save.gold, 1e9);
+});
+
+test('max buys single levels until the gold runs out or the cap is reached', () => {
+  const stepped = freshSave(), maxed = freshSave();
+  stepped.gold = maxed.gold = upCost(1) + upCost(2) + upCost(3) + 1;
+
+  while (levelUp(stepped, FIRST_HERO));
+  assert.equal(maxOut(maxed, FIRST_HERO), true);
+
+  assert.equal(maxed.heroes[FIRST_HERO].lv, 4);
+  assert.deepEqual(maxed, stepped);
+});
+
+test('level up all spends what its plan says and hands the plan back, or nothing when no level is affordable', () => {
+  const save = freshSave();
+  save.gold = 500;
+  const planned = planAll(save);
+
+  const done = levelUpAll(save);
+
+  assert.deepEqual(done, planned);
+  assert.equal(save.gold, 500 - planned.spent);
+  assert.deepEqual(save.heroes.map((hero) => hero.lv), planned.lv);
+  save.gold = 0;
+  assert.equal(levelUpAll(save), null);
+});
+
+test('recruiting costs the hero its shards, once', () => {
+  const save = freshSave();
+  const cost = HEROES[FIRST_RECRUIT].cost;
+  save.shards = cost - 1;
+  assert.equal(recruit(save, FIRST_RECRUIT), false);
+
+  save.shards = 2 * cost;
+  assert.equal(recruit(save, FIRST_RECRUIT), true);
+  assert.equal(save.heroes[FIRST_RECRUIT].own, 1);
+  assert.equal(save.shards, cost);
+
+  assert.equal(recruit(save, FIRST_RECRUIT), false);
+  assert.equal(save.shards, cost);
+});
+
+test('evolving needs the level cap, the gold and the shards, and opens more levels', () => {
+  const save = freshSave();
+  save.gold = TUNING.evolveGold;
+  save.shards = TUNING.evolveShards;
+  assert.equal(evolve(save, FIRST_HERO), false);
+
+  save.heroes[FIRST_HERO].lv = maxLv(save, FIRST_HERO);
+  const capBefore = maxLv(save, FIRST_HERO);
+  assert.equal(canEvolve(save, FIRST_HERO), true);
+  assert.equal(evolve(save, FIRST_HERO), true);
+
+  assert.equal(save.heroes[FIRST_HERO].ev, 1);
+  assert.equal(save.gold, 0);
+  assert.equal(save.shards, 0);
+  assert.ok(maxLv(save, FIRST_HERO) > capBefore);
+  save.gold = TUNING.evolveGold;
+  save.shards = TUNING.evolveShards;
+  assert.equal(evolve(save, FIRST_HERO), false);
+});
+
+test('a tower floor that is no milestone only records the climb', () => {
+  const save = freshSave();
+
+  const paid = towerReward(save, 1, ALWAYS_UNLUCKY);
+
+  assert.deepEqual([paid.isRecord, paid.isMilestone, paid.gold, paid.shards, paid.chest], [true, false, 0, 0, null]);
+  assert.equal(save.tower.best, 1);
+  assert.equal(save.gold + save.shards, 0);
+  assert.equal(towerReward(save, 1, ALWAYS_UNLUCKY).isRecord, false);
+});
+
+test('a milestone floor pays gold and a chest every time, and its shards the first time only', () => {
+  const save = freshSave();
+  const milestone = TUNING.towerMilestoneFloors;
+
+  const first = towerReward(save, milestone, ALWAYS_UNLUCKY);
+  const again = towerReward(save, milestone, ALWAYS_UNLUCKY);
+
+  assert.ok(first.gold > 0 && first.shards > 0 && first.chest);
+  assert.equal(again.gold, first.gold);
+  assert.equal(again.shards, 0);
+  assert.ok(again.chest);
+  assert.equal(save.shards, first.shards);
+  assert.equal(save.gold, first.gold + first.chest.gold + again.gold + again.chest.gold);
+  assert.equal(save.tower.ms, milestone);
+});
+
+test('a foe with a pattern goes through it in order and starts over; one without only attacks', () => {
+  const [patterned, pattern] = Object.entries(FOES).map(([key, foe]) => [key, foe.pat]).find(([, moves]) => moves?.length > 1);
+  const plain = Object.keys(FOES).find((key) => !FOES[key].pat);
+
+  const moves = pattern.concat(pattern).map((_, turn) => foeMoveKey({ k: patterned, pi: turn }));
+
+  assert.deepEqual(moves, pattern.concat(pattern));
+  assert.equal(foeMoveKey({ k: plain, pi: 3 }), 'attack');
+});
+
+test('cells are drawn without repeats, from the candidates only, the same way for the same dice', () => {
+  const candidates = [3, 8, 13, 21, 34, 40];
+
+  const drawn = drawCells(candidates, 4, prng(5));
+
+  assert.equal(drawn.length, 4);
+  assert.equal(new Set(drawn).size, 4);
+  assert.ok(drawn.every((cell) => candidates.includes(cell)));
+  assert.deepEqual(drawCells(candidates, 4, prng(5)), drawn);
+  assert.equal(drawCells(candidates, 99, prng(5)).length, candidates.length);
+  assert.deepEqual(candidates, [3, 8, 13, 21, 34, 40]);
 });

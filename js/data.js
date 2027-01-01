@@ -169,9 +169,12 @@ const STAGES=[
 const CHAPTERS=[{n:'Ashen Vale',a:0,b:15,goal:'Climb to the Wyrm',bg:0,g0:80,gk:15},{n:'Frostfang Peaks',a:15,b:30,goal:'Climb to the Rime Lich',frost:1,bg:1,g0:320,gk:15},{n:'Thornwild',a:30,b:45,goal:'Reach the Elder Treant',jungle:1,bg:3,g0:560,gk:30}];
 const NH=HEROES.length;
 const ELEMENTS=NAME.map((_,element)=>element),DARK=4,LIGHT=3;
+/* BEATS[element] is the element it hits hard. Fire, water and nature go round in a ring; light and dark beat each other. */
+const BEATS=[2,0,1,4,3];
+const HERO_IDS=HEROES.map((_,hero)=>hero);
 const ROLE={strike:'Damage',wave:'Damage',night:'Damage',reap:'Damage',heal:'Healer',seal:'Control',shatter:'Control',rally:'Support',aegis:'Support'};
 const RCOL={Damage:'#ff9a6a',Healer:'#7dffaa',Control:'#9fdcff',Support:'#ffd86b'};
 const TPOOL=['goblin','imp','wisp','golem','wolf','troll','shard','wraith','thorn','weaver','beetle'];
 /* The combo sizes that pay a reward. */
 const TIER={surge:4,bonus:6,shock:8};
-export {CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};
+export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};
