@@ -6,7 +6,7 @@
      over      the place it is played on, once for each thing in that place (default 'target')
      size      its side as a fraction of the shorter side of that thing's box, or [width, height] as fractions
                of the box's own width and height
-     from, to  how it starts and ends: { on, at, scale, turns, opacity }. `on` names another place to start or end
+     from, to  how it starts and ends: { on, at, scale, turns }. `on` names another place to start or end
                on; `at` is a point of the box ([0, 0] its top left corner, [1, 1] its bottom right, default its
                centre); `turns` counts whole turns
      ms        how long it lasts, at the speed a player sees

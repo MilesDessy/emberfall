@@ -51,14 +51,13 @@ function sizePx({ size }, box) {
   return [side, side];
 }
 /* Where one end of a part's path is, and how the texture is held there. */
-function endOf({ on, at = [0.5, 0.5], scale = 1, turns = 0, opacity = 1 } = {}, shot) {
+function endOf({ on, at = [0.5, 0.5], scale = 1, turns = 0 } = {}, shot) {
   const box = on ? shot.boxesOf(on)[0] : shot.box;
   return {
     x: box.x + (at[0] - 0.5 + shot.shiftedBy) * box.width,
     y: box.y + (at[1] - 0.5) * box.height,
     scale,
     turns: turns + shot.box.turns,
-    opacity,
   };
 }
 /* The point a quadratic curve from `start` to `end` passes nearest to: off to one side of their middle. */
@@ -88,7 +87,7 @@ function keyframes(part, texture, shot) {
       turnedDeg = pointsDeg === undefined ? mix(start.turns, end.turns, progress) * 360 : aimedDeg;
     return {
       transform: `translate(${x}px,${y}px) rotate(${turnedDeg}deg) scale(${mix(start.scale, end.scale, progress)})`,
-      opacity: opacityAt(part.fade || [0, 0], progress) * mix(start.opacity, end.opacity, progress),
+      opacity: opacityAt(part.fade || [0, 0], progress),
     };
   });
 }
