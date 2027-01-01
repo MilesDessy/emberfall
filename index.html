@@ -1244,7 +1244,7 @@ function makeWave(){
   S.tgt=0;
 }
 function buildFoes(){
-  foesEl.innerHTML=S.foes.map((f,i)=>{const F=FOES[f.k];return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.boss?' boss':''}${f.hp<=0?' dead':''}" data-i="${i}" aria-label="Target ${F.n}"><span class="cd"></span><span class="spr"><img src="${sprURL(f.k)}" alt=""><span class="wk"><img src="${GEMURL[beatBy(F.e)]}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;}).join('');
+  foesEl.innerHTML=S.foes.map((f,i)=>{const F=FOES[f.k];return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.boss?' boss':''}${f.hp<=0?' dead':''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${sprURL(f.k)}" alt=""><span class="wk"><img src="${GEMURL[beatBy(F.e)]}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;}).join('');
   $('wave').textContent=S.mode==='tower'?`Floor ${S.floor}`:`Wave ${S.wave+1} of ${S.waves.length}`;
   $('sname').textContent=S.name;
   updFoes();
