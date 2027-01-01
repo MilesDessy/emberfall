@@ -591,7 +591,7 @@ const battleView = {
     return lunge(teamEl.children[slot], 650);
   },
   async heroSpecial(outcome) {
-    for (const [what, show] of Object.entries(SPECIAL_SHOWS)) if (what in outcome) await show(outcome[what]);
+    for (const [what, show] of Object.entries(SPECIAL_SHOWS)) if (what in outcome) await show(outcome[what], outcome);
   },
   specialOver: () => wait(500),
   battleOver() {},
