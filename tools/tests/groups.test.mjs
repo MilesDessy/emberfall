@@ -51,6 +51,12 @@ test('runs that do not touch, or are not of one colour, are groups of their own'
   assert.deepEqual(matchedGroups(twoColours, matchedOn(twoColours)).map((group) => group.colour).sort(), [FIRE, WATER]);
 });
 
+test('runs that touch only corner to corner are two groups', () => {
+  const cornerToCorner = boardWith(FIRE, [...rowRun(0, 0, 3), ...rowRun(1, 3, 3)]);
+
+  assert.equal(matchedGroups(cornerToCorner, matchedOn(cornerToCorner)).length, 2);
+});
+
 test('a swap is good when it matches more than was matched, and leaves the board as it was', () => {
   // Two fire gems on the bottom row wait for a third, which stands one row up; two more wait beside them.
   const board = boardWith(FIRE, [[5, 0], [5, 1], [4, 2], [5, 4], [4, 3]]);

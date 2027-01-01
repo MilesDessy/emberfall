@@ -120,7 +120,8 @@ def test_match_next_to_a_rooted_gem_frees_it(new_game):
     # the match beside it can be what clears its roots.
     game.js("cell => { G.S.vine[cell] = 1; G.S.board[cell] = 5; }", rooted)
 
-    game.play_best_move()
+    game.js(SWAP_AND_END_THE_RUN, swap)
+    game.wait_player_turn()
 
     assert not any(game.js("G.S.vine"))
 
