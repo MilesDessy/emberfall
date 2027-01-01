@@ -28,7 +28,7 @@
 #combo span{display:block;font-size:17px;letter-spacing:.08em}
 
 /* A damage or healing number, placed on the layer where the blow landed. */
-.fl{position:absolute;transform:translate(-50%,0);font-weight:800;font-size:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-text-stroke:4px #120910;paint-order:stroke fill}
+.fl{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-text-stroke:4px #120910;paint-order:stroke fill}
 .fl.big{font-size:32px}
 .fl small{display:block;font-size:11px;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
 

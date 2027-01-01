@@ -480,10 +480,10 @@ const MOTIONS = {
     ms: 900,
     holds: true,
     frames: [
-      { transform: 'translate(-50%,6px) scale(.8)', opacity: 0 },
-      { transform: 'translate(-50%,0) scale(1.15)', opacity: 1, offset: 0.12 },
-      { transform: 'translate(-50%,-18px) scale(1)', opacity: 1, offset: 0.7 },
-      { transform: 'translate(-50%,-26px) scale(1)', opacity: 0 },
+      { transform: 'translate(-50%,-40%) scale(.8)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 1, offset: 0.12 },
+      { transform: 'translate(-50%,-70%) scale(1)', opacity: 1, offset: 0.7 },
+      { transform: 'translate(-50%,-85%) scale(1)', opacity: 0 },
     ],
   },
   callout: {
