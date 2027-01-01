@@ -4,6 +4,7 @@ import { persist, save } from '../save.js';
 import { foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
 import { $ } from './dom.js';
+import { playEffect, playMotion } from './fx.js';
 import { setSpeed, wait } from './pace.js';
 
 const boardEl = $('board'),
@@ -12,6 +13,7 @@ const boardEl = $('board'),
   teamEl = $('team'),
   infoEl = $('info'),
   timerEl = $('timer');
+const POWER_GEM_BLAST_MS = 120;
 const DEFAULT_INFO = 'Swipe gems to match 3 or more',
   STICKY = { sticky: true },
   TITLE_COLOUR = '#ffcf6b',
@@ -73,13 +75,14 @@ function skillReady(slot) {
 }
 
 /* ---------- the board ---------- */
+/* From the board's outer edge to its first gem: its border and its padding. */
+const BOARD_EDGE_PX = 5;
 let gemEl = [],
   cell = 50,
   sel = -1,
   hasShownPowerGemTip = false;
 const rowOf = (i) => (i / COLS) | 0,
   colOf = (i) => i % COLS;
-const pos = (i) => `translate(${colOf(i) * cell}px,${rowOf(i) * cell}px)`;
 function placeRC(gem, row, col) {
   gem.style.transform = `translate(${col * cell}px,${row * cell}px)`;
 }
@@ -125,36 +128,52 @@ function buildGems() {
     const gem = mkGem(colour, rowOf(i), colOf(i));
     gem.classList.toggle('ice', S.ice[i] > 0);
     gem.classList.toggle('vine', S.vine[i] > 0);
-    setPw(gem, S.pw[i]);
+    setPw(gem, S.pw[i], colour);
     return gem;
   });
   boardEl.offsetHeight;
   boardEl.classList.remove('nt');
 }
-function setPw(gem, kind) {
+/* A power gem holds its energy inside the stone: the overlay is cut to the shape of the gem's own picture. */
+function setPw(gem, kind, colour) {
+  const held = gem.querySelector('.held');
+  if (held) held.remove();
   gem.classList.remove('pw1', 'pw2', 'pw3');
-  if (kind) gem.classList.add('pw' + kind);
+  if (!kind) return;
+  const stone = `url(${gemURL(colour)})`;
+  gem.classList.add('pw' + kind);
+  gem.insertAdjacentHTML(
+    'beforeend',
+    `<i class="held" style="background-image:${stone};-webkit-mask-image:${stone};mask-image:${stone}"></i>`,
+  );
 }
-function burst(i, colour) {
-  const ring = document.createElement('div');
-  ring.className = 'burst';
-  ring.style.setProperty('--p', pos(i));
-  ring.style.color = colour;
-  boardEl.appendChild(ring);
-  setTimeout(() => ring.remove(), 450);
+/* Where cells are in the window: an effect is placed on them, and they have no element of their own. */
+function cellBoxes(cells) {
+  const board = boardEl.getBoundingClientRect();
+  return cells.map((i) => ({
+    left: board.left + BOARD_EDGE_PX + colOf(i) * cell,
+    top: board.top + BOARD_EDGE_PX + rowOf(i) * cell,
+    width: cell,
+    height: cell,
+  }));
 }
-function beam(i, kind) {
-  const ray = document.createElement('div'),
-    isRow = kind === POWER.row;
-  ray.className = isRow ? 'beam' : 'beam v';
-  ray.style.width = (isRow ? cell * COLS : cell) + 'px';
-  ray.style.height = (isRow ? cell : cell * ROWS) + 'px';
-  ray.style.setProperty('--t', isRow ? `translate(0px,${rowOf(i) * cell}px)` : `translate(${colOf(i) * cell}px,0px)`);
-  boardEl.appendChild(ray);
-  setTimeout(() => ray.remove(), 420);
+/* The row or the column through a cell, as a box that runs along it: a column is a row turned a quarter. */
+function lineBox(i, kind) {
+  const board = boardEl.getBoundingClientRect(),
+    isRow = kind === POWER.row,
+    lengthPx = cell * (isRow ? COLS : ROWS),
+    centreX = board.left + BOARD_EDGE_PX + cell * (isRow ? COLS / 2 : colOf(i) + 0.5),
+    centreY = board.top + BOARD_EDGE_PX + cell * (isRow ? rowOf(i) + 0.5 : ROWS / 2);
+  return {
+    left: centreX - lengthPx / 2,
+    top: centreY - cell / 2,
+    width: lengthPx,
+    height: cell,
+    turn: isRow ? 0 : 0.25,
+  };
 }
-function flash(cells) {
-  for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('flash');
+function swell(cells) {
+  for (const i of cells) playMotion(gemEl[i].firstElementChild, 'swell');
 }
 function clearSel() {
   if (sel >= 0 && gemEl[sel]) gemEl[sel].classList.remove('sel');
@@ -260,6 +279,7 @@ function updBuffs() {
   lastBuffs = html;
   $('buffs').innerHTML = html;
 }
+const portraitOf = (slot) => teamEl.children[slot].querySelector('.ring');
 function float(parent, text, colour, caption) {
   const number = document.createElement('div');
   number.className = 'fl';
@@ -363,15 +383,34 @@ const SPECIAL_SHOWS = {
     say(`Aegis blocks ${asPct(blockedFraction)}% of enemy damage for ${turns} turns`, STICKY);
   },
   recoloured({ cells, colour }) {
-    for (const i of cells) gemEl[i].innerHTML = gemImg(colour);
-    flash(cells);
-    return wait(500);
+    for (const i of cells) {
+      gemEl[i].innerHTML = gemImg(colour);
+      setPw(gemEl[i], S.pw[i], colour);
+    }
+    swell(cells);
+    return wait(400);
   },
   shattered({ cells }) {
-    flash(cells);
-    return wait(450);
+    swell(cells);
+    return wait(250);
   },
 };
+/* The gems of one colour that a match cleared: they flare and shatter, and their light goes to the heroes of
+   that colour, shared out between them. */
+function showMatched(cells, colour) {
+  const boxes = cellBoxes(cells),
+    slots = S.team.flatMap((heroIndex, slot) => (HEROES[heroIndex].e === colour ? [slot] : []));
+  for (const i of cells) {
+    gemEl[i].classList.add('lit');
+    setPw(gemEl[i], 0);
+    playMotion(gemEl[i].firstElementChild, 'shatter');
+  }
+  playEffect('match', { target: boxes, element: colour });
+  slots.forEach((slot, turn) => {
+    const source = boxes.filter((_, k) => k % slots.length === turn);
+    playEffect('charge', { source, target: portraitOf(slot), element: colour });
+  });
+}
 const REWARD_NAMES = { surge: 'Surge', shockwave: 'Shockwave', bonusMove: 'Bonus move' };
 const REFUSALS = {
   rooted: "Rooted gems can't move. Make a match next to them to break the roots.",
@@ -427,20 +466,23 @@ const battleView = {
     return wait(200);
   },
   powerGemsFired({ fired }) {
+    if (!fired.length) return undefined;
     for (const { cell: i, kind, swept } of fired) {
-      if (kind !== POWER.prism) beam(i, kind);
-      flash(swept);
+      const source = cellBoxes([i]);
+      if (kind === POWER.prism) playEffect('prismBlast', { source, target: cellBoxes(swept) });
+      else playEffect('lineBlast', { source, target: lineBox(i, kind) });
     }
+    return wait(POWER_GEM_BLAST_MS);
   },
   comboGrew({ combo }) {
     $('combo').textContent = `Combo ×${combo}`;
     $('combo').classList.add('on');
   },
   powerGemsMade({ made }) {
+    playEffect('powerMade', { target: cellBoxes(made.map((gem) => gem.cell)) });
     for (const { cell: i, kind } of made) {
       gemEl[i].classList.remove('ice');
-      setPw(gemEl[i], kind);
-      replay(gemEl[i], 'flash');
+      setPw(gemEl[i], kind, S.board[i]);
     }
     if (hasShownPowerGemTip) return;
     hasShownPowerGemTip = true;
@@ -453,20 +495,19 @@ const battleView = {
     );
   },
   gemsCleared({ cells }) {
-    for (const { cell: i, colour } of cells) {
-      gemEl[i].classList.add('pop');
-      burst(i, COL[colour]);
+    boardEl.classList.add('dim');
+    for (const colour of ELEMENTS) {
+      const ofColour = cells.filter((gem) => gem.colour === colour).map((gem) => gem.cell);
+      if (ofColour.length) showMatched(ofColour, colour);
     }
     return wait(230);
   },
   rootsBroken({ cells }) {
-    for (const i of cells) {
-      if (!gemEl[i]) continue;
-      gemEl[i].classList.remove('vine');
-      burst(i, '#8ad13a');
-    }
+    playEffect('rootsBroken', { target: cellBoxes(cells) });
+    for (const i of cells) gemEl[i].classList.remove('vine');
   },
   gemsFell({ cleared, moves, spawned }) {
+    boardEl.classList.remove('dim');
     for (const i of cleared) {
       gemEl[i].remove();
       gemEl[i] = null;
@@ -586,8 +627,8 @@ const battleView = {
 let dragStart = null;
 function cellAt(e) {
   const box = boardEl.getBoundingClientRect(),
-    col = Math.floor((e.clientX - box.left - 5) / cell),
-    row = Math.floor((e.clientY - box.top - 5) / cell);
+    col = Math.floor((e.clientX - box.left - BOARD_EDGE_PX) / cell),
+    row = Math.floor((e.clientY - box.top - BOARD_EDGE_PX) / cell);
   return col < 0 || col >= COLS || row < 0 || row >= ROWS ? -1 : row * COLS + col;
 }
 const areNeighbours = (a, b) => a !== b && Math.abs(rowOf(a) - rowOf(b)) <= 1 && Math.abs(colOf(a) - colOf(b)) <= 1;
