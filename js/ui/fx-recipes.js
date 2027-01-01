@@ -6,9 +6,9 @@
      over      the place it is played on, once for each thing in that place (default 'target')
      size      its side as a fraction of the shorter side of that thing's box, or [width, height] as fractions
                of the box's own width and height
-     from, to  how it starts and ends: { on, at, scale, turn, opacity }. `on` names another place to start or end
+     from, to  how it starts and ends: { on, at, scale, turns, opacity }. `on` names another place to start or end
                on; `at` is a point of the box ([0, 0] its top left corner, [1, 1] its bottom right, default its
-               centre); `turn` counts whole turns
+               centre); `turns` counts whole turns
      ms        how long it lasts, at the speed a player sees
      delayMs   how long after the recipe starts, plus eachMs for each next thing of the place
      count     that many copies, each staggerMs after the last, set apart from `spread[0]` to `spread[1]` box widths
@@ -47,7 +47,7 @@ const RECIPES = {
         count: 2,
         staggerMs: 45,
         from: { scale: 0.8 },
-        to: { on: 'target', scale: 0.5, turn: 0.5 },
+        to: { on: 'target', scale: 0.5, turns: 0.5 },
         bend: 0.3,
         aim: true,
         fade: [0.15, 0.15],
@@ -56,11 +56,11 @@ const RECIPES = {
     ],
   },
   rootsBroken: {
-    parts: [{ texture: 'leaf-swirl', size: 1.6, ms: 360, from: { scale: 0.4 }, to: { turn: 0.3 }, fade: [0, 0.6] }],
+    parts: [{ texture: 'leaf-swirl', size: 1.6, ms: 360, from: { scale: 0.4 }, to: { turns: 0.3 }, fade: [0, 0.6] }],
   },
 
   /* ---------- a hero's gem attack: `source` the portrait, `target` the foe ---------- */
-  heroShot: { parts: [{ texture: ORB, size: 0.42, ms: 170, bend: 0.12, ...FLIES, to: { turn: 0.5 } }] },
+  heroShot: { parts: [{ texture: ORB, size: 0.42, ms: 170, bend: 0.12, ...FLIES, to: { turns: 0.5 } }] },
   hit: { parts: [{ texture: 'impact', size: 0.8, ms: 260, ...SWELLS }] },
   strongHit: {
     parts: [
@@ -75,7 +75,7 @@ const RECIPES = {
         size: 1.3,
         ms: 460,
         from: { scale: 0.4 },
-        to: { scale: 1.4, turn: 0.1 },
+        to: { scale: 1.4, turns: 0.1 },
         fade: [0, 0.8],
       },
     ],
@@ -99,7 +99,7 @@ const RECIPES = {
         size: 5,
         ms: 440,
         from: { scale: 0.15 },
-        to: { turn: 0.12 },
+        to: { turns: 0.12 },
         fade: [0, 0.55],
       },
       { texture: 'impact', size: 1.4, ms: 300, delayMs: 80, eachMs: 15, most: 10, ...SWELLS },
@@ -150,8 +150,8 @@ const RECIPES = {
         texture: 'shadow-slash',
         size: 1.5,
         ms: 450,
-        from: { scale: 0.5, turn: -0.25 },
-        to: { scale: 1.25, turn: 0.3 },
+        from: { scale: 0.5, turns: -0.25 },
+        to: { scale: 1.25, turns: 0.3 },
         fade: [0.05, 0.4],
       },
     ],
@@ -166,7 +166,7 @@ const RECIPES = {
         ms: 650,
         eachMs: 50,
         from: { at: [0.5, 0.9], scale: 0.5 },
-        to: { at: [0.5, 0.15], scale: 1.15, turn: 0.5 },
+        to: { at: [0.5, 0.15], scale: 1.15, turns: 0.5 },
         fade: [0.15, 0.4],
       },
     ],
@@ -240,7 +240,7 @@ const RECIPES = {
         size: 1.25,
         ms: 650,
         from: { scale: 0.4 },
-        to: { scale: 1.3, turn: 0.6 },
+        to: { scale: 1.3, turns: 0.6 },
         fade: [0.15, 0.45],
       },
       { texture: 'shadow-burst', over: 'cells', size: 1.6, ms: 340, delayMs: 180, eachMs: 30, most: 12, ...SWELLS },
@@ -281,14 +281,14 @@ const RECIPES = {
   'move.hex': {
     landsMs: 220,
     parts: [
-      { texture: 'shadow-burst', size: 0.9, ms: 220, ...FLIES, to: { turn: 0.5 } },
+      { texture: 'shadow-burst', size: 0.9, ms: 220, ...FLIES, to: { turns: 0.5 } },
       { ...TEAM_BLOW, delayMs: 200 },
     ],
   },
   'move.venom': {
     landsMs: 220,
     parts: [
-      { texture: 'shadow-burst', size: 1.1, ms: 220, ...FLIES, to: { turn: 0.5 } },
+      { texture: 'shadow-burst', size: 1.1, ms: 220, ...FLIES, to: { turns: 0.5 } },
       { ...TEAM_BLOW, size: 1.7, delayMs: 200 },
     ],
   },
@@ -338,7 +338,7 @@ const RECIPES = {
         size: 2.4,
         ms: 600,
         from: { scale: 0.4 },
-        to: { scale: 1.1, turn: 0.4 },
+        to: { scale: 1.1, turns: 0.4 },
         fade: [0.15, 0.45],
       },
     ],
@@ -354,7 +354,7 @@ const RECIPES = {
         ms: 380,
         delayMs: 100,
         from: { on: 'target', scale: 0.5 },
-        to: { turn: 0.6 },
+        to: { turns: 0.6 },
         bend: 0.2,
         fade: [0.1, 0.2],
       },
@@ -384,7 +384,7 @@ const RECIPES = {
         size: 1.6,
         ms: 360,
         eachMs: 40,
-        from: { scale: 0.4, turn: -0.3 },
+        from: { scale: 0.4, turns: -0.3 },
         to: {},
         fade: [0, 0.5],
       },
@@ -397,7 +397,7 @@ const RECIPES = {
         size: 2,
         ms: 500,
         from: { scale: 0.4 },
-        to: { scale: 1.1, turn: 0.3 },
+        to: { scale: 1.1, turns: 0.3 },
         fade: [0.1, 0.5],
       },
     ],
@@ -413,7 +413,7 @@ const RECIPES = {
         size: 0.9,
         ms: 500,
         from: { at: [0.5, 0.8], scale: 0.5 },
-        to: { at: [0.5, 0.3], turn: 0.4 },
+        to: { at: [0.5, 0.3], turns: 0.4 },
         fade: [0.15, 0.4],
       },
     ],
@@ -426,7 +426,7 @@ const RECIPES = {
         size: [1.1, 0.7],
         ms: 480,
         from: { scale: 0.2 },
-        to: { scale: 1.15, turn: 0.08 },
+        to: { scale: 1.15, turns: 0.08 },
         fade: [0, 0.5],
       },
     ],

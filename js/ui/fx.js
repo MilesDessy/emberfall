@@ -1,11 +1,26 @@
-import { effectURL } from '../art.js';
 import { $ } from './dom.js';
 import { MOTIONS, POINTS_DEG, RECIPES } from './fx-recipes.js';
 import { isMotionReduced, scaled, wait } from './pace.js';
 
-/* Plays the recipes of fx-recipes.js on one layer laid over the battle. Only `transform` and `opacity` are
-   ever animated, and a texture's element is gone as soon as its part has played. */
-const layer = $('fx');
+/* Plays the recipes of fx-recipes.js on a layer laid over the battle. Only `transform` and `opacity` are ever
+   animated, and a texture's element is gone as soon as its part has played.
+
+   The module brings what it draws on, two layers and its stylesheet, and index.html names neither: a copy of
+   the page that a phone still holds from before the effects existed plays them all the same. The textures'
+   layer blends with what is under it; the numbers have their own, or they would be blended away too. */
+function addLayer(id) {
+  const added = document.createElement('div');
+  added.id = id;
+  added.setAttribute('aria-hidden', 'true');
+  return $('app').appendChild(added);
+}
+const layer = addLayer('fx'),
+  numbersLayer = addLayer('fx-numbers'),
+  stylesheet = document.createElement('link');
+stylesheet.rel = 'stylesheet';
+stylesheet.href = 'css/fx.css';
+document.head.appendChild(stylesheet);
+const textureURL = (texture) => `art/effects/${texture}.webp`;
 /* A path is drawn as this many straight steps: enough for an arc to look round. */
 const PATH_STEPS = 8;
 /* Beyond this many textures at once a phone starts dropping frames; the ones past it are not drawn. */
@@ -17,7 +32,13 @@ const mix = (from, to, progress) => from + (to - from) * progress;
    of the page, or a box in the window's coordinates for what has no element of its own (a cell, a row). */
 function boxIn(origin, place) {
   const { left, top, width, height } = place.getBoundingClientRect ? place.getBoundingClientRect() : place;
-  return { x: left - origin.left + width / 2, y: top - origin.top + height / 2, width, height, turn: place.turn || 0 };
+  return {
+    x: left - origin.left + width / 2,
+    y: top - origin.top + height / 2,
+    width,
+    height,
+    turns: place.turns || 0,
+  };
 }
 /* `most` of the things, evenly picked, so that the same ones are kept by every part of a recipe. */
 function spacedOut(things, most) {
@@ -30,13 +51,13 @@ function sizePx({ size }, box) {
   return [side, side];
 }
 /* Where one end of a part's path is, and how the texture is held there. */
-function endOf({ on, at = [0.5, 0.5], scale = 1, turn = 0, opacity = 1 }, shot) {
-  const box = on ? shot.boxes(on)[0] : shot.box;
+function endOf({ on, at = [0.5, 0.5], scale = 1, turns = 0, opacity = 1 } = {}, shot) {
+  const box = on ? shot.boxesOf(on)[0] : shot.box;
   return {
     x: box.x + (at[0] - 0.5 + shot.shiftedBy) * box.width,
     y: box.y + (at[1] - 0.5) * box.height,
     scale,
-    turn: turn + shot.box.turn,
+    turns: turns + shot.box.turns,
     opacity,
   };
 }
@@ -64,7 +85,7 @@ function keyframes(part, texture, shot) {
     const progress = step / PATH_STEPS,
       x = pointOnCurve(start.x, control.x, end.x, progress),
       y = pointOnCurve(start.y, control.y, end.y, progress),
-      turnedDeg = pointsDeg === undefined ? mix(start.turn, end.turn, progress) * 360 : aimedDeg;
+      turnedDeg = pointsDeg === undefined ? mix(start.turns, end.turns, progress) * 360 : aimedDeg;
     return {
       transform: `translate(${x}px,${y}px) rotate(${turnedDeg}deg) scale(${mix(start.scale, end.scale, progress)})`,
       opacity: opacityAt(part.fade || [0, 0], progress) * mix(start.opacity, end.opacity, progress),
@@ -78,7 +99,7 @@ function showTexture(part, shot) {
     picture = document.createElement('img');
   picture.className = part.soft ? `fx soft-${part.soft}` : 'fx';
   picture.alt = '';
-  picture.src = effectURL(texture);
+  picture.src = textureURL(texture);
   picture.style.cssText = `width:${widthPx}px;height:${heightPx}px;margin:${-heightPx / 2}px 0 0 ${-widthPx / 2}px`;
   layer.appendChild(picture);
   texturesShown++;
@@ -99,14 +120,14 @@ function shiftOf({ count = 1, spread = [0, 0] }, copy) {
   return count > 1 ? mix(spread[0], spread[1], ((copy * 7 + 3) % count) / (count - 1)) : 0;
 }
 /* Shows one part on every thing of its place, and returns when the last of them ends. */
-function showPart(part, boxes, element) {
-  const targets = spacedOut(boxes(part.over || 'target'), part.most || Infinity),
+function showPart(part, boxesOf, element) {
+  const targets = spacedOut(boxesOf(part.over || 'target'), part.most || Infinity),
     copies = part.count || 1;
   let lastStartsMs = 0;
   targets.forEach((box, boxIndex) => {
     for (let copy = 0; copy < copies; copy++) {
       const startsMs = (part.delayMs || 0) + boxIndex * (part.eachMs || 0) + copy * (part.staggerMs || 0);
-      showTexture(part, { box, boxes, element, startsMs, shiftedBy: shiftOf(part, copy) });
+      showTexture(part, { box, boxesOf, element, startsMs, shiftedBy: shiftOf(part, copy) });
       lastStartsMs = Math.max(lastStartsMs, startsMs);
     }
   });
@@ -118,37 +139,43 @@ function playEffect(name, places) {
   const { parts, landsMs } = RECIPES[name],
     origin = layer.getBoundingClientRect(),
     measured = {},
-    boxes = (place) =>
+    boxesOf = (place) =>
       (measured[place] = measured[place] || [].concat(places[place]).map((thing) => boxIn(origin, thing)));
-  const endsMs = Math.max(...parts.map((part) => showPart(part, boxes, places.element)));
+  const endsMs = Math.max(...parts.map((part) => showPart(part, boxesOf, places.element)));
   return wait(landsMs === undefined ? endsMs : landsMs);
 }
 /* Asked for with the battle's other pictures while the player picks a team: an effect is over before a
    texture fetched on its first use would arrive. */
 function preloadEffects() {
   const textures = new Set(Object.values(RECIPES).flatMap((recipe) => recipe.parts.flatMap((part) => part.texture)));
-  for (const texture of textures) new Image().src = effectURL(texture);
+  for (const texture of textures) new Image().src = textureURL(texture);
 }
-/* A number pops on the layer where a blow landed. Numbers that follow on the same place while it still shows
-   one would hide each other, so each takes the next of three spots: on the place, then up to either side. */
+/* A number pops where a blow landed. Numbers that follow on the same place while it still shows one would hide
+   each other, so each takes the next of three spots: on the place, then up to one side and to the other. A
+   spot that would leave the screen is taken on the opposite side. */
 const NUMBER_SPOTS_PX = [
     [0, 0],
     [-54, -22],
     [54, -22],
   ],
-  NUMBER_HEIGHT_IN_BOX = 0.4;
+  NUMBER_HEIGHT_IN_BOX = 0.4,
+  NUMBER_HALF_WIDTH_PX = 46;
 const numbersOn = new WeakMap();
 function showNumber(place, { text, colour, caption, isBig }) {
-  const box = boxIn(layer.getBoundingClientRect(), place),
+  const onto = numbersLayer.getBoundingClientRect(),
+    box = boxIn(onto, place),
     shown = numbersOn.get(place) || { showing: 0, sinceEmpty: 0 },
     [shiftX, shiftY] = NUMBER_SPOTS_PX[shown.sinceEmpty % NUMBER_SPOTS_PX.length],
+    isOnScreen = box.x + shiftX > NUMBER_HALF_WIDTH_PX && box.x + shiftX < onto.width - NUMBER_HALF_WIDTH_PX,
+    leftPx = box.x + (isOnScreen ? shiftX : -shiftX),
+    topPx = box.y + (NUMBER_HEIGHT_IN_BOX - 0.5) * box.height + shiftY,
     number = document.createElement('div');
   numbersOn.set(place, { showing: shown.showing + 1, sinceEmpty: shown.sinceEmpty + 1 });
-  number.className = isBig ? 'fl big' : 'fl';
+  number.className = isBig ? 'fx-number big' : 'fx-number';
   number.textContent = text;
-  number.style.cssText = `color:${colour};left:${box.x + shiftX}px;top:${box.y + (NUMBER_HEIGHT_IN_BOX - 0.5) * box.height + shiftY}px`;
+  number.style.cssText = `color:${colour};left:${leftPx}px;top:${topPx}px`;
   if (caption) number.appendChild(document.createElement('small')).textContent = caption;
-  layer.appendChild(number);
+  numbersLayer.appendChild(number);
   playMotion(number, 'number').then(() => {
     const { showing, sinceEmpty } = numbersOn.get(place);
     number.remove();

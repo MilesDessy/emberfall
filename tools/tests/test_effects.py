@@ -2,18 +2,17 @@
 from tools.harness import played
 
 PLAYER_SPEED = 1
-# The longest effect lasts well under a second at the speed a player sees.
-EFFECTS_OVER_MS = 1500
-# Counts what is put on the effects layer from now on: painted textures, and the numbers of blows.
+# Counts what is put on the two effects layers from now on: painted textures, and the numbers of blows.
 WATCH_EFFECTS_LAYER = """() => {
     window.effectsSeen = {textures: 0, numbers: 0};
-    new MutationObserver(changes => changes.forEach(change => change.addedNodes.forEach(node => {
-        if (node.tagName === 'IMG') window.effectsSeen.textures++;
-        else window.effectsSeen.numbers++;
-    }))).observe(document.getElementById('fx'), {childList: true});
+    const count = (layer, what) => new MutationObserver(changes => changes.forEach(change => {
+        window.effectsSeen[what] += change.addedNodes.length;
+    })).observe(document.getElementById(layer), {childList: true});
+    count('fx', 'textures');
+    count('fx-numbers', 'numbers');
 }"""
 EFFECTS_SEEN = "window.effectsSeen"
-LEFT_ON_THE_LAYER = "document.getElementById('fx').children.length"
+NOTHING_LEFT_ON_THE_LAYERS = "!document.querySelector('#fx > *, #fx-numbers > *')"
 SKILLS = "[...new Set(G.HEROES.map(hero => hero.skill))]"
 # The hero with that skill in the first slot, and four others behind.
 TEAM_WITH = """skill => {
@@ -34,12 +33,11 @@ def test_a_move_plays_its_effects_and_leaves_nothing_behind(new_game):
     game.js(WATCH_EFFECTS_LAYER)
 
     game.play_best_move()
-    game.page.wait_for_timeout(EFFECTS_OVER_MS)  # the tail of an effect plays on after the turn is handed back
 
     seen = game.js(EFFECTS_SEEN)
     assert seen["textures"] > 0
     assert seen["numbers"] > 0
-    assert game.js(LEFT_ON_THE_LAYER) == 0
+    game.wait_for(NOTHING_LEFT_ON_THE_LAYERS)
 
 
 def test_with_reduced_motion_a_move_shows_its_numbers_and_no_moving_picture(new_game):

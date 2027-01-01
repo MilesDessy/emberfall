@@ -1,9 +1,11 @@
 /* The battle's effects: the layer js/ui/fx.js plays its textures on, and what the board shows around them. */
 
-/* Every texture is painted on black, and `screen` leaves only its light. The layer blends too, so that one
-   texture's black does not hide the texture under it. */
+/* Every texture is painted on black, and `screen` leaves only its light. The textures' layer blends too, so
+   that one texture's black does not hide the texture under it. The numbers' layer lies over it, unblended. */
 #app{position:relative}
-#fx{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+#fx,#fx-numbers{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none}
+#fx{z-index:5;mix-blend-mode:screen}
+#fx-numbers{z-index:6}
 .fx{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen;will-change:transform,opacity;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .fx.soft-sides{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .fx.soft-ends{-webkit-mask-image:linear-gradient(transparent,#000 25%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 25%,#000 90%,transparent)}
@@ -30,10 +32,10 @@
 #combo b{display:block;font-size:34px;line-height:1.05;letter-spacing:.04em}
 #combo span{display:block;font-size:17px;letter-spacing:.08em}
 
-/* A damage or healing number, placed on the layer where the blow landed. */
-.fl{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-text-stroke:4px #120910;paint-order:stroke fill}
-.fl.big{font-size:32px}
-.fl small{display:block;font-size:11px;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
+/* A damage or healing number, placed where the blow landed. */
+.fx-number{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-text-stroke:4px #120910;paint-order:stroke fill}
+.fx-number.big{font-size:32px}
+.fx-number small{display:block;font-size:11px;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
 
 /* A foe that falls dissolves where it stands, and its labels fade without closing in on the number of the
    blow that felled it. */

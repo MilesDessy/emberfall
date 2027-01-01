@@ -13,7 +13,7 @@ Progress saves in your own browser, so each device keeps its own save.
 ## Files
 
 - `index.html`: the page's markup; it loads `css/game.css` and `js/main.js`
-- `css/game.css`: every style but the battle's effects, which are in `css/fx.css`
+- `css/game.css`: every style but the battle's effects, which are in `css/fx.css` (loaded by `js/ui/fx.js`, with the layer it plays them on)
 - `js/`: the game, as ES modules the browser loads directly (there is no build step). Listed from the bottom up: each one imports only from those above it:
   - `data.js`: heroes, foes, their moves, stages, chapters, and `TUNING`, the table of every number that sets how a fight or a reward plays out
   - `rules.js`: the rules that need no page (matching and what a match does to the board, elements, hero stats, unlocks, tower floors, rewards)

@@ -167,7 +167,7 @@ function lineBox(i, kind) {
     top: centreY - cell / 2,
     width: lengthPx,
     height: cell,
-    turn: isRow ? 0 : 0.25,
+    turns: isRow ? 0 : 0.25,
   };
 }
 function swell(cells) {

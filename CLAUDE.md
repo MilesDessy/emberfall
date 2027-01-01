@@ -97,7 +97,7 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 - `js/save.js` — the save and its normaliser.
 - `js/battle.js` — a battle from first turn to last. After each change of state it calls one method of an injected *view* with plain data and waits for it. The methods are listed in `VIEW_EVENTS`; `setUpBattles` refuses a view that lacks one.
 - `js/ui/battle-view.js` — that view in the browser: what each event looks like and how long it takes, plus the player's input.
-- `js/ui/fx-recipes.js` — what every effect looks like, as data: `RECIPES` (painted textures from `art/effects/` in motion) and `MOTIONS` (how an element of the page moves). `js/ui/fx.js` plays them on one layer over the battle (`#fx`, styled in `css/fx.css`); `js/ui/pace.js` is the speed it all runs at.
+- `js/ui/fx-recipes.js` — what every effect looks like, as data: `RECIPES` (painted textures from `art/effects/` in motion) and `MOTIONS` (how an element of the page moves). `js/ui/fx.js` plays them on a layer it lays over the battle (`#fx`, with `css/fx.css`, which it loads itself); `js/ui/pace.js` is the speed it all runs at.
 - `js/ui/screens.js` — map, heroes, tower, cards. `js/art.js` — every picture. `js/main.js` — wires it together and exposes `window.G`.
 
 ### Adding or changing an animation
