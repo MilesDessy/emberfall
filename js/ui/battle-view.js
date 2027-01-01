@@ -660,6 +660,7 @@ const battleView = {
     for (const [what, show] of Object.entries(SPECIAL_SHOWS)) if (what in outcome) await show(outcome[what], outcome);
   },
   specialOver: () => wait(400),
+  battleOver() {},
 };
 
 /* ---------- the player's input ---------- */

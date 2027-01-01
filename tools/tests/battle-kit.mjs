@@ -54,7 +54,7 @@ beforeEach(() => {
   seen = [];
   clock = handClock();
   dice = seededDice(7);
-  battle.setUpBattles({ view: recordingView(), clock, random: dice });
+  battle.setUpBattles({ view: recordingView(), clock, random: dice, onOver: (result) => seen.push({ event: 'over', ...result }) });
 });
 
 async function fight(foes, { team = STARTING_TEAM, level = 10, stage = FIRST_STAGE } = {}) {

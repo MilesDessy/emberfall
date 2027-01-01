@@ -41,16 +41,7 @@ window.G = {
 initScreens();
 initBattleView();
 setUpBattles({
-  /* The battle's first and last events belong to the screens: one brings the battle screen up before the
-     view draws on it, the other hands the result to the card that pays it out. */
-  view: {
-    ...battleView,
-    battleStarts(battle) {
-      show('battle');
-      return battleView.battleStarts(battle);
-    },
-    battleOver,
-  },
+  view: battleView,
   /* Each is looked up when it is used, so that a test can stand in for the page's clock or dice. */
   clock: {
     now: () => performance.now(),
@@ -58,5 +49,7 @@ setUpBattles({
     clearInterval: (id) => clearInterval(id),
   },
   random: () => Math.random(),
+  onStart: () => show('battle'),
+  onOver: battleOver,
 });
 start();
