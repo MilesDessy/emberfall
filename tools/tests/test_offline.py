@@ -7,12 +7,10 @@ NEW_VERSION_RUNS = "document.documentElement.dataset.version === 'new'"
 MARK_NEW_VERSION = "document.documentElement.dataset.version = 'new';"
 NOTE = "#appnote"
 RELOAD = '[data-note="reload"]'
-# Each time the player returns to the tab the page asks the worker whether the server has newer code,
-# and the worker always answers; the page has heard the answer before this does.
-LISTEN_FOR_THE_WORKERS_ANSWER = """() => {
-    window.hasWorkerAnswered = false;
-    navigator.serviceWorker.addEventListener('message', () => { window.hasWorkerAnswered = true; }, {once: true});
-}"""
+# What the page does each time the player comes back to the tab, called directly so that a test can
+# wait for its end: when it finds nothing there is no change on the page to wait for.
+LOOK_FOR_NEWER_CODE = "import('./js/ui/app-shell.js').then(shell => shell.lookForNewerCode())"
+MAP_IS_DRAWN = "document.querySelectorAll('.node').length > 0"
 
 
 def _first_visit(new_game, site_copy):
@@ -28,12 +26,6 @@ def _first_visit(new_game, site_copy):
 def _retreat_to_the_map(game):
     game.page.click("#retreat")
     game.page.click("#leave")
-
-
-def _return_to_tab_and_hear_the_worker(game):
-    game.js(LISTEN_FOR_THE_WORKERS_ANSWER)
-    game.return_to_tab()
-    game.wait_for("window.hasWorkerAnswered")
 
 
 def test_after_one_visit_the_game_opens_and_a_battle_starts_with_no_network(new_game, site_copy):
@@ -71,18 +63,17 @@ def test_a_player_back_on_the_tab_is_told_of_a_new_version_and_reload_runs_it(ne
     game = _first_visit(new_game, site_copy)
     site_copy.deploy("js/data.js", MARK_NEW_VERSION)
 
-    _return_to_tab_and_hear_the_worker(game)
-    assert not game.js(NEW_VERSION_RUNS)
+    game.return_to_tab()
     game.page.click(RELOAD)
 
     game.wait_for(NEW_VERSION_RUNS)
     assert game.page.is_hidden(NOTE)
 
 
-def test_a_player_back_on_the_tab_is_told_nothing_when_nothing_changed(new_game, site_copy):
+def test_a_player_is_told_nothing_when_nothing_changed(new_game, site_copy):
     game = _first_visit(new_game, site_copy)
 
-    _return_to_tab_and_hear_the_worker(game)
+    game.js(LOOK_FOR_NEWER_CODE)
 
     assert game.page.is_hidden(NOTE)
 
@@ -92,18 +83,70 @@ def test_a_new_version_found_during_a_battle_is_told_only_once_back_on_the_map(n
     game.enter_next_stage()
     site_copy.deploy("js/data.js", MARK_NEW_VERSION)
 
-    _return_to_tab_and_hear_the_worker(game)
+    game.js(LOOK_FOR_NEWER_CODE)
     assert game.page.is_hidden(RELOAD)
 
     _retreat_to_the_map(game)
     assert game.page.is_visible(RELOAD)
 
 
-def test_a_player_back_on_the_tab_with_no_network_is_told_nothing(new_game, site_copy):
+def test_a_player_with_no_network_is_told_nothing(new_game, site_copy):
     game = _first_visit(new_game, site_copy)
     site_copy.deploy("js/data.js", MARK_NEW_VERSION)
     game.page.context.set_offline(True)
 
-    _return_to_tab_and_hear_the_worker(game)
+    game.js(LOOK_FOR_NEWER_CODE)
 
     assert game.page.is_hidden(NOTE)
+    # The questions the page put to a server it could not reach: the failures this test is about.
+    game.problems.clear()
+
+
+def test_a_game_opened_with_no_network_is_told_of_the_new_version_once_the_network_is_back(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+    game.page.context.set_offline(True)
+    game.reload()
+
+    game.page.context.set_offline(False)
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_visible(RELOAD)
+
+
+def test_a_file_the_server_fails_to_give_is_not_told_as_a_new_version(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    (site_copy.folder / "js" / "data.js").unlink()
+
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_hidden(NOTE)
+    # The missing file the page asked for: the failure this test is about.
+    game.problems.clear()
+
+
+def test_a_page_is_told_of_a_new_version_that_another_page_has_already_loaded(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.deploy("js/data.js", MARK_NEW_VERSION)
+    other_page = game.page.context.new_page()
+    other_page.goto(f"{site_copy.base_url}/index.html")
+    other_page.wait_for_function(NEW_VERSION_RUNS)
+
+    game.js(LOOK_FOR_NEWER_CODE)
+
+    assert game.page.is_visible(RELOAD)
+
+
+def test_a_new_version_told_but_not_yet_loaded_leaves_the_old_one_whole_for_offline(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    # The new version has a module the old one never asked for, so only a page load can fetch it.
+    site_copy.deploy("js/added.js", MARK_NEW_VERSION)
+    site_copy.deploy("js/main.js", "import './added.js';")
+    game.js(LOOK_FOR_NEWER_CODE)
+    assert game.page.is_visible(RELOAD)
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert not game.js(NEW_VERSION_RUNS)

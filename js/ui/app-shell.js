@@ -85,17 +85,46 @@ function keepFilesLoadedBeforeWorker() {
       // Unreachable just now: this file is not held for offline play until a page asks for it again.
     });
 }
-/* A page left open keeps the code it loaded, and only the worker can compare that with the server's. It is
-   asked each time the player comes back to the page, in a battle too: the answer is drawn in the note, which
-   a battle hides, so it is there when the player is back on a home screen. A page the worker does not
-   control (just after a forced reload) has nobody to ask. */
-function askWorkerForNewerCode() {
-  if (!document.hidden) navigator.serviceWorker.controller?.postMessage('is-code-newer');
+/* ---------- a new version is out ---------- */
+/* A page left open, or an installed app brought back from the background, keeps running the code it loaded.
+   The page remembers that code as text and, each time the player comes back to it, asks the server for the
+   same files again: a different text is a new version. Text, because every static host can be compared
+   that way; an ETag is not there to rely on everywhere. Pictures are not compared: each is asked of the
+   server again when it is drawn. There is no version file and no timer. */
+const CODE = /(\/|\.html|\.css|\.js)$/;
+/* The server's own answer, and not for the worker's copy (see sw.js). 'no-cache' lets the browser send the
+   few bytes of a conditional request instead of downloading each file again. */
+const ASK_SERVER_ONLY = { cache: 'no-cache', headers: { 'X-Not-For-The-Copy': '1' } };
+let codeUrls = [];
+let codeAtLoad = null;
+
+const ownUrlsLoaded = () =>
+  [location.href, ...performance.getEntriesByType('resource').map((entry) => entry.name)].filter(
+    (url) => new URL(url).origin === location.origin,
+  );
+/* Null for a file the server would not give: an error says nothing about a new version. */
+async function codeText(url, fetchOptions) {
+  const response = await fetch(url, fetchOptions);
+  return response.ok ? response.text() : null;
 }
-function onWorkerAnswer(answer) {
-  if (!answer.data.isCodeNewer) return;
-  isNewVersionReady = true;
-  drawNote();
+const readCode = (fetchOptions) => Promise.all(codeUrls.map((url) => codeText(url, fetchOptions)));
+/* Asked the ordinary way, so the answer is what this page was given: the server's, or the worker's copy
+   when the page opened with no network. */
+function rememberCodeAtLoad() {
+  codeUrls = [...new Set(ownUrlsLoaded().filter((url) => CODE.test(new URL(url).pathname)))];
+  codeAtLoad = readCode().catch(() => null);
+}
+/* The page never reloads by itself, and the note is drawn where a battle hides it: the player finds it on
+   the next home screen. */
+async function lookForNewerCode() {
+  try {
+    const [atLoad, onServer] = await Promise.all([codeAtLoad, readCode(ASK_SERVER_ONLY)]);
+    if (!atLoad || onServer.every((text, file) => text === null || text === atLoad[file])) return;
+    isNewVersionReady = true;
+    drawNote();
+  } catch {
+    // No network: nothing newer can be known. The next return to the page asks again.
+  }
 }
 function startWorker() {
   const workers = navigator.serviceWorker;
@@ -103,8 +132,6 @@ function startWorker() {
      https): the game plays as it always did, with a network. */
   if (!workers) return;
   if (!workers.controller) workers.addEventListener('controllerchange', keepFilesLoadedBeforeWorker, { once: true });
-  workers.addEventListener('message', onWorkerAnswer);
-  document.addEventListener('visibilitychange', askWorkerForNewerCode);
   /* After the page has loaded, so that the worker's start does not compete with the first screen and every
      file of that screen is there to be kept. */
   addEventListener('load', () =>
@@ -118,9 +145,13 @@ function initAppShell() {
   noteEl.setAttribute('role', 'status');
   $('main').before(noteEl);
   startWorker();
+  addEventListener('load', rememberCodeAtLoad);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) lookForNewerCode();
+  });
   isOfferAnswered = readOfferAnswered();
   noteEl.addEventListener('click', (event) => TAPS[event.target.dataset.note]?.());
   addEventListener('beforeinstallprompt', onInstallPromptReady);
   drawNote();
 }
-export { initAppShell };
+export { initAppShell, lookForNewerCode };

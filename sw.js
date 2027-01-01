@@ -4,7 +4,12 @@
    Every file of the game is asked of the server first and a copy is kept; the copy answers only when the
    server cannot be reached. Never the other way round: a merge to main is the deploy, and a worker that
    answered from its copy first would hold players on the version they first saw. There is no list of files
-   and no version number here to keep up to date: what is kept is what a page asked for. */
+   and no version number here to keep up to date: what is kept is what a page asked for.
+
+   What that costs: the choice between server and copy is made one file at a time. If the connection drops
+   in the middle of a load, the files already answered are the server's and the rest come from the copy,
+   however old it is, and the page runs both together without a word. So code must keep working beside an
+   older copy of any other file: CLAUDE.md, section 1, last row. */
 const KEPT_FILES = 'emberfall-files';
 
 /* 'no-cache' makes the browser check its own copy with the server on every request. Without it the browser
@@ -25,44 +30,17 @@ async function freshOrKept(event) {
   }
 }
 
-/* ---------- "is there newer code on the server?", asked by a page the player has come back to ---------- */
-/* A page left open keeps running the code it loaded. Only the code is compared (the page, its styles and its
-   scripts), not the pictures: a picture is asked of the server again each time it is drawn. The files are
-   compared by their text, which works on any static host; an ETag is not there to rely on everywhere. */
-const CODE = /(\/|\.html|\.css|\.js)$/;
-const isCode = (request) => CODE.test(new URL(request.url).pathname);
-
-async function newerThanKept(kept, request) {
-  const [fresh, copy] = await Promise.all([askServer(request), kept.match(request)]);
-  const [freshText, keptText] = await Promise.all([fresh.clone().text(), copy.text()]);
-  return fresh.ok && freshText !== keptText ? { request, fresh } : null;
-}
-/* Every file is fetched before any is stored: were the network to drop halfway, the copy would otherwise be
-   half one version and half the next, and that is what an offline player would be given. */
-async function keepNewerCode() {
-  const kept = await caches.open(KEPT_FILES);
-  const codeRequests = (await kept.keys()).filter(isCode);
-  const newer = (await Promise.all(codeRequests.map((request) => newerThanKept(kept, request)))).filter(Boolean);
-  await Promise.all(newer.map(({ request, fresh }) => kept.put(request, fresh)));
-  return newer.length > 0;
-}
-/* Every open page is told, not only the one that asked: they all run the old code, and now that the copy is
-   the new one, none of them would find a difference by asking again. */
-async function answerIsCodeNewer() {
-  // No network: nothing newer can be known, and nothing was stored. The next return to the page asks again.
-  const isCodeNewer = await keepNewerCode().catch(() => false);
-  for (const client of await self.clients.matchAll()) client.postMessage({ isCodeNewer });
-}
-
 /* A new worker replaces the old one at once, in open pages too: it holds nothing tied to a version, and a
    game left open for days as an installed app would otherwise never get it. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
-/* The one question a page asks; see askWorkerForNewerCode in js/ui/app-shell.js. */
-self.addEventListener('message', (event) => event.waitUntil(answerIsCodeNewer()));
-/* Anything else (the web font, a POST) goes to the network as if there were no worker. */
+/* Left to the network as if there were no worker: another host's file (the web font), anything but a GET,
+   and a request the page marked as a question to the server only. The page asks those to learn whether the
+   server has newer code than it is running (lookForNewerCode in js/ui/app-shell.js). Keeping the answers
+   would put new files into the copy beside old ones, and with no network the game would open on that mix. */
+const NOT_FOR_THE_COPY = 'X-Not-For-The-Copy';
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const isFileOfTheGame = request.method === 'GET' && new URL(request.url).origin === self.location.origin;
-  if (isFileOfTheGame) event.respondWith(freshOrKept(event));
+  if (isFileOfTheGame && !request.headers.has(NOT_FOR_THE_COPY)) event.respondWith(freshOrKept(event));
 });

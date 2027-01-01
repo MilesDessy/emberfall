@@ -114,7 +114,7 @@ class SiteCopy:
     base_url: str
 
     def deploy(self, file: str, appended_js: str) -> None:
-        """Change one script of the copy, as a merge to main changes the real one."""
+        """Change one script of the copy, or add it, as a merge to main does to the real one."""
         with (self.folder / file).open("a") as script:
             script.write(f"\n{appended_js}\n")
 
