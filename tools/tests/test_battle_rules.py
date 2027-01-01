@@ -273,6 +273,22 @@ def test_turn_timer_pauses_while_the_element_chart_is_open(new_game):
     assert game.turn_timer_is_running()
 
 
+def test_turn_timer_runs_after_closing_a_chart_opened_during_the_enemy_turn(new_game):
+    game = _fight(new_game, ["goblin"])
+    _disarm_team(game)
+    _hold_foes(game)
+    game.set_speed(PLAYER_SPEED)
+    game.js("() => { const [a, b] = BOT.best(); G.trySwap(a, b); }")
+    game.wait_for("G.S.phase === 'resolve'")
+
+    game.page.click("#elh")
+    game.set_speed(FAST_SPEED)
+    game.wait_player_turn()
+    game.page.click("#ok")
+
+    assert game.turn_timer_is_running()
+
+
 def test_charged_hero_is_flagged_and_a_tap_fires_the_special(new_game):
     game = _fight(new_game, ["knight"])
     _hold_foes(game)

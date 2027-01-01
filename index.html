@@ -1637,9 +1637,9 @@ foesEl.addEventListener('click',e=>{
   infoLine(x,` ${NAME[w]} gems hit ×1.5${r.length?`, ${NAME[r[0]]} only ×0.75`:''}.`);spMsg=1;
 });
 $('elh').addEventListener('click',()=>{
-  if(!S)return;const was=S.phase==='player';if(was)stopTimer();
+  if(!S)return;if(S.phase==='player')stopTimer();
   card(`<h2>Elements</h2>${elemChart()}<button class="btn" id="ok">Back to battle</button>`);
-  $('ok').onclick=()=>{hideOv();if(was&&S.phase==='player')startTimer();};
+  $('ok').onclick=closeAndResume;
 });
 teamEl.addEventListener('click',e=>{
   const b=e.target.closest('.hero');if(!b||!S)return;
@@ -1664,12 +1664,12 @@ $('retreat').addEventListener('click',()=>{
   stopTimer();
   if(tw){
     card(`<h2>Paused</h2><p>Floor ${S.floor} · Health ${Math.round(S.hp/S.maxHp*100)}%</p><button class="btn" id="stay">Resume</button><button class="btn alt" id="leave">Leave the tower</button><p class="note">Your best floor and milestone rewards are kept.</p>`);
-    $('stay').onclick=()=>{hideOv();if(S.phase==='player')startTimer();};
+    $('stay').onclick=closeAndResume;
     $('leave').onclick=()=>{S.phase='over';hideOv();show('tower');};
     return;
   }
   card(`<h2>Retreat?</h2><p>${tw?"You'll leave the tower. Milestone rewards you already earned are kept.":"You'll leave this battle and earn no rewards."}</p><button class="btn" id="stay">Keep fighting</button><button class="btn alt" id="leave">Retreat</button>`);
-  $('stay').onclick=()=>{hideOv();if(S.phase==='player')startTimer();};
+  $('stay').onclick=closeAndResume;
   $('leave').onclick=()=>{S.phase='over';hideOv();show(tw?'tower':'map');};
 });
 let redraw=false;
@@ -1690,6 +1690,7 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('resize',()=>size());
 function card(html){$('card').innerHTML=html;$('ov').hidden=false;$('ov').scrollTop=0;const b=$('card').querySelector('button');if(b)b.focus({preventScroll:true});}
 function hideOv(){$('ov').hidden=true;}
+function closeAndResume(){hideOv();if(S.phase==='player')startTimer();}
 const CHEST_SVG='<svg viewBox="0 0 46 40" aria-hidden="true"><path d="M4 18 H42 V36 Q42 38 40 38 H6 Q4 38 4 36Z" fill="#8a4a1c" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 Q4 4 23 4 Q42 4 42 18Z" fill="#b0642a" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 H42 M13 5 V38 M33 5 V38" stroke="#ffcf6b" stroke-width="2.4"/><rect x="19" y="15" width="8" height="9" rx="1.5" fill="#ffcf6b" stroke="#6a3e0a"/><path d="M9 10 Q14 7 18 8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>';
 /* Treasure chest: usually bonus gold, sometimes shards. Bad-luck protection: a shard is guaranteed after 6 wins without one. */
 function rollChest(stars,goldBase){
