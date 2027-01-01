@@ -1,8 +1,13 @@
-// The rules that need no page: matching, moves, elements, the tower's foes, the chest.
+// The rules that need no page: matching, moves, elements, the tower's foes, the chest,
+// level-up plans, stage rewards and what a cleared stage unlocks.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COLS, FOES, ROWS } from '../../js/data.js';
-import { adv, findMatches, hasMove, newBoard, prng, rollChest, towerFoes } from '../../js/rules.js';
+import { CHAPTERS, COLS, FOES, HEROES, ROWS } from '../../js/data.js';
+import {
+  adv, chUnlocked, findMatches, hasMove, maxLv, newBoard, planAll, prng, reward, rollChest,
+  towerFoes, towerOpen, unlocked, upCost,
+} from '../../js/rules.js';
+import { freshSave } from '../../js/save.js';
 
 const FIRE = 0, WATER = 1, NATURE = 2, LIGHT = 3, DARK = 4;
 const ALWAYS_UNLUCKY = () => 0.999, ALWAYS_LUCKY = () => 0;
@@ -153,4 +158,118 @@ test('the worst luck still ends in a shard, after which the streak starts over',
   assert.equal(loots.at(-1).lucky, true);
   assert.ok(loots.length > 1);
   assert.equal(rollChest(chest, 1, 100, ALWAYS_UNLUCKY).sh, 0);
+});
+
+function costOfLevels(fromLevel, levels) {
+  let cost = 0;
+  for (let level = fromLevel; level < fromLevel + levels; level++) cost += upCost(level);
+  return cost;
+}
+
+test('a level-up plan charges what its levels cost and never more than the gold at hand', () => {
+  const save = freshSave();
+  save.gold = 1000;
+
+  const plan = planAll(save);
+
+  const costOfGains = plan.gains.reduce((sum, levels, hero) => sum + costOfLevels(save.heroes[hero].lv, levels), 0);
+  assert.ok(plan.n > 0);
+  assert.equal(plan.gains.reduce((sum, levels) => sum + levels, 0), plan.n);
+  assert.equal(plan.spent, costOfGains);
+  assert.ok(plan.spent <= save.gold);
+});
+
+test('a level-up plan raises the lowest hero of the team first', () => {
+  const save = freshSave();
+  save.team.forEach(hero => { save.heroes[hero].lv = 3; });
+  const behind = save.team[1];
+  save.heroes[behind].lv = 1;
+  save.gold = upCost(1);
+
+  const { gains } = planAll(save);
+
+  assert.deepEqual(gains.map((levels, hero) => (hero === behind ? 1 : 0)), gains);
+});
+
+test('a level-up plan serves the team before a lower-level hero on the bench', () => {
+  const save = freshSave();
+  const benched = HEROES.findIndex((_, hero) => !save.team.includes(hero));
+  save.heroes[benched].own = 1;
+  save.team.forEach(hero => { save.heroes[hero].lv = 2; });
+  save.gold = upCost(2);
+
+  const { gains } = planAll(save);
+
+  assert.equal(gains[benched], 0);
+  assert.equal(save.team.reduce((sum, hero) => sum + gains[hero], 0), 1);
+});
+
+test('a level-up plan stops at the level cap and skips heroes not recruited', () => {
+  const save = freshSave();
+  save.gold = 1e9;
+
+  const plan = planAll(save);
+
+  save.heroes.forEach((hero, index) => {
+    if (hero.own) assert.equal(plan.lv[index], maxLv(save, index));
+    else assert.equal(plan.gains[index], 0);
+  });
+});
+
+test('a first clear pays more gold than a replay, and shards on top', () => {
+  const save = freshSave();
+
+  const first = reward(save, 0, 1, ALWAYS_UNLUCKY);
+  const replay = reward(save, 0, 1, ALWAYS_UNLUCKY);
+
+  assert.equal(first.first, true);
+  assert.equal(replay.first, false);
+  assert.ok(first.gold > replay.gold && replay.gold > 0);
+  assert.ok(first.shards > 0);
+  assert.equal(replay.shards, 0);
+  assert.equal(save.stages[0].c, 2);
+  assert.equal(save.gold, first.gold + first.chest.gold + replay.gold + replay.chest.gold);
+  assert.equal(save.shards, first.shards);
+});
+
+test('three stars pay an extra shard the first time only, and the best result is kept', () => {
+  const save = freshSave();
+  reward(save, 0, 1, ALWAYS_UNLUCKY);
+
+  const threeStars = reward(save, 0, 3, ALWAYS_UNLUCKY);
+  const again = reward(save, 0, 3, ALWAYS_UNLUCKY);
+  reward(save, 0, 2, ALWAYS_UNLUCKY);
+
+  assert.equal(threeStars.shards, 1);
+  assert.equal(again.shards, 0);
+  assert.equal(save.stages[0].s, 3);
+});
+
+test('a fresh save opens only the first stage', () => {
+  const save = freshSave();
+
+  assert.equal(unlocked(save, 0), true);
+  assert.equal(unlocked(save, 1), false);
+  assert.equal(chUnlocked(save, 1), false);
+  assert.equal(towerOpen(save), false);
+});
+
+test('clearing a stage opens the next one', () => {
+  const save = freshSave();
+
+  reward(save, 0, 1, ALWAYS_UNLUCKY);
+
+  assert.equal(unlocked(save, 1), true);
+  assert.equal(unlocked(save, 2), false);
+});
+
+test('beating the first chapter boss opens the second chapter and the tower', () => {
+  const save = freshSave();
+  const boss = CHAPTERS[0].b - 1;
+
+  reward(save, boss, 1, ALWAYS_UNLUCKY);
+
+  assert.equal(chUnlocked(save, 1), true);
+  assert.equal(chUnlocked(save, 2), false);
+  assert.equal(towerOpen(save), true);
 });
