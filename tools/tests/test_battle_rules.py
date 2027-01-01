@@ -1,10 +1,13 @@
 """Battle rules: roots, poison, enemy moves, bonus moves, the turn timer, specials."""
 import json
 
-from tools.harness import played
+from tools.harness import FAST_SPEED, TIMER_BAR, played
 
 # The turn timer runs on the wall clock (10 s a turn), whatever the game speed.
+TURN_MS = 10_000
 TURN_TIMEOUT_MS = 15_000
+# A swap that matches nothing is undone in 0.4 s at this speed.
+PLAYER_SPEED = 1
 NEVER = float("inf")
 # Turns before a held foe would act: more than any test here plays.
 HELD_COOLDOWN = 9
@@ -45,6 +48,16 @@ QUEUE_NEXT_GEM_COLOURS = """colours => {
     const queue = [...colours], random = Math.random, COLOURS = 5;
     Math.random = () => queue.length ? (queue.shift() + 0.5) / COLOURS : random();
 }"""
+
+
+# Jumps the page's clock to `msBeforeEnd` before the end of the turn, then swaps.
+# The time left is read off the timer bar, which shrinks from full to nothing.
+SWAP_JUST_BEFORE_TIME_RUNS_OUT = f"""async ([a, b, turnMs, msBeforeEnd]) => {{
+    const barFraction = parseFloat(/scaleX\\(([\\d.]+)\\)/.exec({TIMER_BAR})[1]);
+    const skippedMs = barFraction * turnMs - msBeforeEnd, now = performance.now.bind(performance);
+    performance.now = () => now() + skippedMs;
+    await G.trySwap(a, b);
+}}"""
 
 
 def _fight(new_game, foes):
@@ -235,6 +248,18 @@ def test_turn_timer_warns_then_gives_the_enemies_their_turn(new_game):
 
     game.wait_for(f"G.S.foes[0].cd < {HELD_COOLDOWN}", TURN_TIMEOUT_MS)
     game.wait_player_turn()
+    assert game.js("G.S.turns") == 0
+
+
+def test_turn_still_ends_when_time_runs_out_during_a_swap_that_matches_nothing(new_game):
+    game = _fight(new_game, ["goblin"])
+    _hold_foes(game)
+    game.set_speed(PLAYER_SPEED)
+
+    game.js(SWAP_JUST_BEFORE_TIME_RUNS_OUT, [*game.swap_without_match(), TURN_MS, 150])
+
+    game.set_speed(FAST_SPEED)
+    game.wait_for(f"G.S.foes[0].cd < {HELD_COOLDOWN}", 3_000)
     assert game.js("G.S.turns") == 0
 
 

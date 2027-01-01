@@ -28,6 +28,18 @@ TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
 # The game opens a "what's new" card on boot for a save without these flags.
 LEGACY_NEWS_SEEN = {"nw2": 1, "nw3": 1, "nw4": 1, "nw5": 1}
 
+# Two side-by-side gems whose swap lines nothing up, as [cellA, cellB].
+FIND_SWAP_WITHOUT_MATCH = """() => {
+    const board = G.S.board, cols = BOT.boardCols();
+    for (let cell = 0; cell + 1 < board.length; cell++) {
+        const isRowEnd = (cell + 1) % cols === 0;
+        if (isRowEnd || board[cell] === board[cell + 1]) continue;
+        const swapped = board.slice();
+        [swapped[cell], swapped[cell + 1]] = [swapped[cell + 1], swapped[cell]];
+        if (!G.findMatches(swapped).cells.size) return [cell, cell + 1];
+    }
+}"""
+
 SaveEdit = Callable[[dict], None]
 
 
@@ -160,6 +172,9 @@ class Game:
         """Fill the charge of the hero in `slot` and fire the special."""
         self.js("async slot => { G.S.ch[slot] = 100; await G.special(slot); }", slot)
         self._wait_turn_played_out()
+
+    def swap_without_match(self) -> list[int]:
+        return self.js(FIND_SWAP_WITHOUT_MATCH)
 
     def enter_next_stage(self) -> None:
         """From the map: open the next uncleared stage and start its battle."""

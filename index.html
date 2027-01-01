@@ -1480,7 +1480,7 @@ function tick(){
   const left=TURN_MS-(performance.now()-tStart);
   timerB.style.transform=`scaleX(${Math.max(0,left/TURN_MS).toFixed(4)})`;
   if(timerEl.classList.contains('low')!==(left<3000))timerEl.classList.toggle('low',left<3000);
-  if(left<=0){stopTimer();if(S.phase==='player')timeUp();}
+  if(left<=0&&S.phase==='player'){stopTimer();timeUp();}
 }
 async function timeUp(){
   if(S.phase!=='player')return;
