@@ -63,7 +63,9 @@ h3{color:var(--gold)}
 .cnr.tr{transform:scaleX(-1)}
 .cnr.bl{transform:scaleY(-1)}
 .cnr.br{transform:scale(-1)}
-.btn{position:relative;min-height:46px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 20px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2) 48%,rgba(96,52,6,.3)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.6),inset 0 0 0 3px rgba(96,54,8,.3),inset 0 -3px 0 rgba(66,34,2,.28),var(--lift)}
+/* A label is runs of words and icons side by side. When a plate is too narrow for them, a whole run moves
+   to a second line before any run is squeezed and broken word by word. */
+.btn{position:relative;min-height:46px;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;padding:8px 18px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2) 48%,rgba(96,52,6,.3)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.6),inset 0 0 0 3px rgba(96,54,8,.3),inset 0 -3px 0 rgba(66,34,2,.28),var(--lift)}
 .btn:active{transform:translateY(1px);filter:brightness(.9)}
 .btn:disabled{color:#bfae93;text-shadow:none;cursor:default;background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(rgba(26,17,10,.82),rgba(14,9,6,.9)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -3px 0 rgba(0,0,0,.3)}
 .btn.alt,#nav button,.chtabs button,.cur button,.mini,.tgl,#retreat,#elh{border:1px solid var(--edge);border-radius:var(--r-plate);color:var(--ink);text-shadow:0 1px 0 rgba(0,0,0,.8);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(222,172,80,.3),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.55)}
@@ -264,6 +266,8 @@ h3{color:var(--gold)}
 .hc .spd{margin-bottom:10px;font-size:12px;color:var(--mute)}
 .hc .spd b{color:var(--ink)}
 .hc .btn.mx{margin-top:8px;min-height:44px;font-size:14px}
+/* On the narrowest phones the portrait gives the plates beside it the width their two prices need. */
+@media (max-width:380px){.hc{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 10px 12px 12px}.hc .ring{width:64px}}
 /* An evolved hero's card is framed in brass instead of dark metal. */
 .hc.ev{border-color:#f3d588 #6e4f16 #5a3f10 #dcb861}
 .hc.lockd .ring{filter:grayscale(.85) brightness(.5)}
