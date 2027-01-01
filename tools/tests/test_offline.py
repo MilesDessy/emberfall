@@ -1,6 +1,6 @@
 """The service worker (sw.js): the game with no network, never an old file when there is one, and the
 note that tells a player whose page is still open that a new version is out."""
-from tools.harness import LOOK_FOR_NEWER_CODE, RUNS_AS_INSTALLED_APP, played
+from tools.harness import FAST_SPEED, LOOK_FOR_NEWER_CODE, RUNS_AS_INSTALLED_APP, played
 
 
 # Every picture in the battle has arrived and decoded.
@@ -31,6 +31,13 @@ EFFECTS_STYLESHEET_RULES = """() => {
     const sheet = [...document.styleSheets].find(sheet => sheet.href && sheet.href.endsWith('css/fx.css'));
     try { return sheet.cssRules.length; } catch { return 0; }
 }"""
+INSTALLED_AND_OUT_OF_SIGHT = (
+    f"{RUNS_AS_INSTALLED_APP}; Object.defineProperty(document, 'hidden', {{configurable: true, get: () => true}})"
+)
+CODE_COPY_TAKEN = "import('./js/ui/app-shell.js').then(shell => shell.codeCopyTaken)"
+PLAYER_SPEED = 1
+LONG_ENOUGH_FOR_MANY_PICTURES_MS = 300
+LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS = 700
 LAST_STAGE = "G.stageCfg(G.STAGES.length - 1)"
 A_FOE_OF_THE_LAST_STAGE = f"import('./js/art.js').then(art => art.foeURL({LAST_STAGE}.waves.flat()[0]))"
 
@@ -358,6 +365,40 @@ def test_the_installed_game_fetches_every_picture_ahead_and_plays_its_last_stage
     game.wait_for(BATTLE_PICTURES_ARE_DRAWN)
     # Every effect the battle plays asks for its texture: one that is missing fails this test as a problem.
     game.run_bot()
+
+
+def test_the_installed_game_fetches_no_picture_ahead_while_its_page_is_out_of_sight(new_game, site_copy):
+    game = new_game(
+        site_url=site_copy.base_url, service_workers="allow", before_load_js=INSTALLED_AND_OUT_OF_SIGHT
+    )
+    game.js(CODE_COPY_TAKEN)
+    asked_while_loading = site_copy.pictures_asked_for()
+
+    # Nothing to wait for: what is looked for is the absence of a request. Unpaused, twenty would have gone by.
+    game.page.wait_for_timeout(LONG_ENOUGH_FOR_MANY_PICTURES_MS)
+    assert site_copy.pictures_asked_for() == asked_while_loading
+
+    game.return_to_tab()
+    game.wait_until_kept_offline()
+    assert site_copy.pictures_asked_for() > asked_while_loading
+
+
+def test_the_installed_game_fetches_no_picture_ahead_during_a_battle(new_game, site_copy):
+    game = new_game(site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP)
+    # At the pace a player gets, so that the battle starts before the pictures have all been fetched.
+    game.set_speed(PLAYER_SPEED)
+    game.page.click("#go")
+    game.start_battle("G.stageCfg(0)")
+    asked_before_the_battle = site_copy.pictures_asked_for()
+
+    # Nothing to wait for here either. Unpaused, at this pace, three more would have been fetched.
+    game.page.wait_for_timeout(LONG_ENOUGH_FOR_A_FEW_PICTURES_AT_PLAYER_SPEED_MS)
+    assert site_copy.pictures_asked_for() == asked_before_the_battle
+
+    game.set_speed(FAST_SPEED)
+    _retreat_to_the_map(game)
+    game.wait_until_kept_offline()
+    assert site_copy.pictures_asked_for() > asked_before_the_battle
 
 
 def test_a_game_in_a_browser_tab_keeps_only_the_pictures_it_has_shown(new_game, site_copy):

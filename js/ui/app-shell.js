@@ -164,23 +164,23 @@ function keepPicturesLoadedBeforeWorker() {
     });
 }
 /* ---------- every picture, for the game that is installed ---------- */
-/* The worker keeps a picture when it is fetched, so a game that only kept what it had shown would open a
-   chapter not yet reached on blank boxes with no network. A game installed as an app fetches the rest
-   ahead: one picture at a time with a pause between, so that it never takes the connection from the game;
-   not during a battle, and not while the page is out of sight. A game in a browser tab does not: that is
-   over two megabytes for someone who may only have looked. What the worker already holds is not asked for
+/* The worker keeps a picture when it is shown, so a game that kept only those would open a chapter not yet
+   reached on blank boxes with no network. A game installed as an app puts the rest into the same store
+   itself: one picture at a time with a pause between, so that it never takes the connection from the
+   game; not during a battle, and not while the page is out of sight. A game in a browser tab does not:
+   that is megabytes for someone who may only have looked. What the store already holds is not asked for
    again, so a later launch costs nothing. */
 const PAUSE_BETWEEN_PICTURES_MS = 200;
 const QUIET_PAGE_CHECK_MS = 1000;
 let everyPictureKept = null;
 
-const isQuietPage = () => !document.hidden && !$('home').hidden && navigator.serviceWorker.controller !== null;
+const isQuietPage = () => !document.hidden && !$('home').hidden;
 async function keepEveryPicture() {
   const kept = await caches.open(KEPT_FILES);
   for (const url of [...everyPicture(), ...everyEffectPicture()]) {
     if (await kept.match(url)) continue;
     while (!isQuietPage()) await wait(QUIET_PAGE_CHECK_MS);
-    await fetch(url).catch(() => {
+    await kept.add(url).catch(() => {
       // Unreachable just now: the picture is asked for again the next time the game is opened.
     });
     await wait(PAUSE_BETWEEN_PICTURES_MS);
