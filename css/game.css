@@ -409,7 +409,11 @@ h3{color:var(--gold)}
 .fl{position:absolute;left:50%;top:28%;font-weight:800;font-size:24px;pointer-events:none;animation:fl .9s ease-out forwards;-webkit-text-stroke:4px #120910;paint-order:stroke fill;white-space:nowrap;font-variant-numeric:tabular-nums}
 .fl small{display:block;font-size:11px;text-align:center;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
 @keyframes fl{from{transform:translate(-50%,6px) scale(.8);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}to{transform:translate(-50%,-46px) scale(1);opacity:0}}
-#banner{position:absolute;left:0;right:0;top:32%;text-align:center;font-family:Cinzel,serif;font-size:32px;-webkit-text-stroke:5px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;padding:0 8px;letter-spacing:.03em}
+/* What is announced over the stage (a wave, a boss's move, a hero's special) is written on a dark ribbon
+   across the foes' middles. Measured from the top of the stage, the words landed on the cooldowns of a short
+   stage's foes and tangled with them; a foe's cooldown hangs at the top of its picture, so a ribbon measured
+   from the foot of the stage lies under every one of them, whatever the stage's height. */
+#banner{position:absolute;left:0;right:0;bottom:54px;z-index:3;padding:7px 8px 8px;text-align:center;font-family:Cinzel,serif;font-size:30px;line-height:1.1;letter-spacing:.03em;-webkit-text-stroke:4px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;background:linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 0/100% 1px no-repeat,linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 100%/100% 1px no-repeat,linear-gradient(90deg,rgba(6,3,2,0),rgba(6,3,2,.86) 18%,rgba(6,3,2,.86) 82%,rgba(6,3,2,0))}
 #banner.go{animation:ban 1.2s ease forwards}
 @keyframes ban{0%{opacity:0;transform:scale(.85);letter-spacing:.2em}15%{opacity:1;transform:scale(1);letter-spacing:.03em}80%{opacity:1}100%{opacity:0}}
 #stage.frostfang-peaks .ember{bottom:auto;top:-6px;background:#e8f6ff;box-shadow:0 0 6px #9fdcff;animation-name:fall}
