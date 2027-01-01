@@ -473,8 +473,8 @@ const MOTIONS = {
     frames: [still, ...[-6, 6, -4, 3].map((px) => ({ transform: `translateX(${px}px)` })), still],
   },
   quake: {
-    ms: 450,
-    frames: [still, ...[-9, 9, -7, 6, -4, 3].map((px) => ({ transform: `translate(${px}px,${-px / 3}px)` })), still],
+    ms: 260,
+    frames: [still, ...[-9, 9, -6, 4].map((px) => ({ transform: `translate(${px}px,${-px / 3}px)` })), still],
   },
   number: {
     ms: 900,

@@ -348,14 +348,14 @@ function buildAll() {
 const MOVE_SHOWS = {
   hurt: (hurt) => hurt && showTeamHurt(hurt),
   frozenCells(cells, foeName) {
-    playEffect('afflict.frozenCells', { target: cellBoxes(cells) });
     for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('ice');
     say(`${foeName} froze ${cells.length} gems for ${TUNING.freezeTurns} turns!`, STICKY);
+    return playEffect('afflict.frozenCells', { target: cellBoxes(cells) });
   },
   rootedCells(cells, foeName) {
-    playEffect('afflict.rootedCells', { target: cellBoxes(cells) });
     for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('vine');
     say(`${foeName} rooted ${cells.length} gems! Match next to them to break free.`, STICKY);
+    return playEffect('afflict.rootedCells', { target: cellBoxes(cells) });
   },
   poison({ turns }, foeName) {
     playEffect('afflict.poison', { target: teamEl });
@@ -403,12 +403,10 @@ function specialPlaces(outcome) {
     alive = S.foes.flatMap((foe, foeIndex) => (foe.hp > 0 ? [figureOf(foeIndex)] : []));
   return {
     element: outcome.element,
-    source: portraitOf(outcome.slot),
     target: (outcome.hits || []).map((hit) => figureOf(hit.foeIndex)),
     foes: alive,
     stage: $('stage'),
-    team: teamEl,
-    heroes: [...teamEl.children].map((_, slot) => portraitOf(slot)),
+    heroes: [...teamEl.querySelectorAll('.hero .ring')],
     board: boardEl,
     cells: cellBoxes(cells),
   };
@@ -443,8 +441,8 @@ function showMatched(cells, colour) {
     playMotion(gemEl[i].firstElementChild, 'shatter');
   }
   playEffect('match', { target: boxes, element: colour });
-  slots.forEach((slot, turn) => {
-    const source = boxes.filter((_, k) => k % slots.length === turn);
+  slots.forEach((slot, share) => {
+    const source = boxes.filter((_, k) => k % slots.length === share);
     playEffect('charge', { source, target: portraitOf(slot), element: colour });
   });
 }
@@ -610,10 +608,12 @@ const battleView = {
     if (move.banner) banner(move.name, move.banner === 'element' ? COL[foeSpec.e] : move.banner);
     await playEffect('move.' + outcome.move, { source: figureOf(outcome.foeIndex), target: teamEl });
     if (move.banner && outcome.hurt) playMotion($('app'), 'quake');
-    for (const [what, show] of Object.entries(MOVE_SHOWS))
-      if (what in outcome) show(outcome[what], foeSpec.n, outcome.foeIndex);
+    /* What a move lays on the board is waited for: nothing plays over the gems once the turn is the player's. */
+    const shown = Object.entries(MOVE_SHOWS)
+      .filter(([what]) => what in outcome)
+      .map(([what, show]) => show(outcome[what], foeSpec.n, outcome.foeIndex));
     updFoes();
-    await wait(MOVE_READ_MS);
+    await Promise.all([...shown, wait(MOVE_READ_MS)]);
   },
   foesRegenerate: ({ heals }) => showFoeHeals(heals, 'REGEN'),
   async poisonHurts(hurt) {
