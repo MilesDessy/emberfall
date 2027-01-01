@@ -34,10 +34,7 @@ const askServer = (request) => fetch(request, { cache: 'no-cache' });
    new scripts that had arrived, and the old ones from the copy. 'no-store' says it outright. */
 const codeResponse = (body, type, status = 200) =>
   new Response(body, { status, headers: { 'Content-Type': type, 'Cache-Control': 'no-store' } });
-async function serverCode(request) {
-  const fresh = await askServer(request);
-  return codeResponse(await fresh.blob(), fresh.headers.get('Content-Type'), fresh.status);
-}
+const handedOn = async (fresh) => codeResponse(await fresh.blob(), fresh.headers.get('Content-Type'), fresh.status);
 async function readCodeCopy() {
   const copy = await (await caches.open(KEPT_FILES)).match(CODE_COPY);
   return new Map(copy ? await copy.json() : []);
@@ -48,30 +45,25 @@ async function fromCodeCopy(codeCopy, request) {
   const file = (await codeCopy).get(origin + pathname);
   return file ? codeResponse(file.text, file.type) : Response.error();
 }
+/* Only a request that gets no answer at all means the server cannot be reached. A redirect is an answer: it
+   goes back to the browser untouched, which then asks for the page where the server sent it. */
 async function page({ request }) {
-  try {
-    const fresh = await serverCode(request);
-    codeOfThisLoad = null;
-    return fresh;
-  } catch {
-    // The server cannot be reached: this page, and all the code it asks for, comes from the copy.
-    codeOfThisLoad = readCodeCopy();
-    return fromCodeCopy(codeOfThisLoad, request);
-  }
+  const fresh = await askServer(request).catch(() => null);
+  codeOfThisLoad = fresh ? null : readCodeCopy();
+  if (!fresh) return fromCodeCopy(codeOfThisLoad, request);
+  return fresh.type === 'opaqueredirect' ? fresh : handedOn(fresh);
 }
-const code = ({ request }) => (codeOfThisLoad ? fromCodeCopy(codeOfThisLoad, request) : serverCode(request));
+const code = async ({ request }) =>
+  codeOfThisLoad ? fromCodeCopy(codeOfThisLoad, request) : handedOn(await askServer(request));
 
 /* ---------- pictures: an old one beside a new one breaks nothing, so each falls back by itself ---------- */
 async function picture(event) {
   const kept = await caches.open(KEPT_FILES);
-  try {
-    const fresh = await askServer(event.request);
-    if (fresh.ok) event.waitUntil(kept.put(event.request, fresh.clone()));
-    return fresh;
-  } catch {
-    // The server cannot be reached: the picture as it was last seen, or none.
-    return (await kept.match(event.request)) || Response.error();
-  }
+  const fresh = await askServer(event.request).catch(() => null);
+  // The server cannot be reached: the picture as it was last seen, or none.
+  if (!fresh) return (await kept.match(event.request)) || Response.error();
+  if (fresh.ok) event.waitUntil(kept.put(event.request, fresh.clone()));
+  return fresh;
 }
 const answerFor = (request) => {
   if (request.mode === 'navigate') return page;

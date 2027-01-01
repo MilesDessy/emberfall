@@ -170,6 +170,17 @@ def test_a_worker_that_restarts_during_a_visit_with_no_network_gives_no_code_rat
     game.problems.clear()
 
 
+def test_a_page_address_the_server_redirects_opens_the_servers_version_not_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    _deploy_data_and_rules(site_copy)
+    site_copy.redirect("", to="index.html")
+
+    game.page.goto(f"{site_copy.base_url}/")
+    game.page.wait_for_function("window.G")
+
+    assert sorted(_new_scripts_running(game)) == ["data", "rules"]
+
+
 def test_a_picture_the_server_cannot_give_is_drawn_from_the_copy(new_game, site_copy):
     game = _first_visit(new_game, site_copy)
     game.enter_next_stage()
