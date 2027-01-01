@@ -8,25 +8,10 @@ import {
   starsFor, towerCheckpoint, towerFoes, towerOpen, unlocked, upCost,
 } from '../../js/rules.js';
 import { freshSave } from '../../js/save.js';
+import { boardWith, cellAt, deadBoard } from './boards.mjs';
 
 const FIRE = 0, WATER = 1, NATURE = 2, LIGHT = 3, DARK = 4;
 const ALWAYS_UNLUCKY = () => 0.999, ALWAYS_LUCKY = () => 0;
-
-// A board on which no gem has an equal neighbour: nothing matches and no swap can match.
-function deadBoard() {
-  return Array.from({ length: ROWS * COLS }, (_, cell) => 10 + cell);
-}
-
-function cellAt(row, col) {
-  return row * COLS + col;
-}
-
-// The dead board with `colour` laid on the given [row, col] cells.
-function boardWith(colour, cells) {
-  const board = deadBoard();
-  for (const [row, col] of cells) board[cellAt(row, col)] = colour;
-  return board;
-}
 
 test('three in a row match, two do not', () => {
   const three = findMatches(boardWith(FIRE, [[2, 1], [2, 2], [2, 3]]));

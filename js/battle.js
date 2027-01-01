@@ -1,6 +1,18 @@
-import { COL, COLS, FOES, HEROES, MOVE, ROWS, TEAM_SIZE, TIER, TUNING, asPct } from './data.js';
+import { COL, COLS, FOES, HEROES, MOVE, POWER, ROWS, TEAM_SIZE, TIER, TUNING, asPct } from './data.js';
 import { $, SPEED, rnd, sleep } from './util.js';
-import { adv, findMatches, hasMove, heroAtk, heroHp, newBoard } from './rules.js';
+import {
+  adv,
+  brokenRoots,
+  clearCell,
+  collapse,
+  findMatches,
+  hasMove,
+  heroAtk,
+  heroHp,
+  newBoard,
+  planClear,
+  swapCells,
+} from './rules.js';
 import { persist, save } from './save.js';
 import { gemImg } from './art.js';
 import {
@@ -175,166 +187,94 @@ function thaw() {
       if (!S.ice[i] && gemEl[i]) gemEl[i].classList.remove('ice');
     }
 }
-async function resolve(init, hint) {
-  const counts = [0, 0, 0, 0, 0];
-  let combo = 0,
-    pows = 0;
-  const cb = $('combo');
-  const TC = [...new Set(S.team.map((h) => HEROES[h].e))];
-  for (let first = 1; ; first = 0) {
-    let cells,
-      runs = [];
-    if (first && init && init.size) cells = new Set(init);
-    else {
-      const m = findMatches(S.board);
-      if (!m.cells.size) break;
-      combo += m.groups.length;
-      cells = m.cells;
-      runs = m.runs;
+function burst(cell, colour) {
+  const b = document.createElement('div');
+  b.className = 'burst';
+  b.style.setProperty('--p', pos(cell));
+  b.style.color = colour;
+  boardEl.appendChild(b);
+  setTimeout(() => b.remove(), 450);
+}
+function showPowerGemsFired(fired) {
+  for (const { cell, kind, swept } of fired) {
+    if (kind !== POWER.prism) beam(cell, kind);
+    for (const other of swept) if (gemEl[other]) gemEl[other].classList.add('flash');
+  }
+}
+function makePowerGems(made) {
+  for (const [cell, kind] of made) {
+    S.pw[cell] = kind;
+    S.ice[cell] = 0;
+    const g = gemEl[cell];
+    g.classList.remove('ice');
+    setPw(g, kind);
+    g.classList.remove('flash');
+    g.offsetWidth;
+    g.classList.add('flash');
+  }
+  if (made.size && !S.pwTip) {
+    S.pwTip = 1;
+    infoEl.classList.remove('hot');
+    infoEl.textContent = [...made.values()].includes(POWER.prism)
+      ? 'Prism made! Match it to clear every gem of its color.'
+      : 'Line gem made! Match it to clear its whole line.';
+    spMsg = 1;
+  }
+}
+function breakRoots(cleared) {
+  for (const cell of brokenRoots(cleared, S.vine)) {
+    S.vine[cell] = 0;
+    if (gemEl[cell]) {
+      gemEl[cell].classList.remove('vine');
+      burst(cell, '#8ad13a');
     }
-    const make = new Map();
-    for (const r of runs) {
-      if (r.c.length < TUNING.lineGemRunLength) continue;
-      const free = r.c.filter((i) => !S.pw[i] && !make.has(i));
-      if (!free.length) continue;
-      const at = (first && hint ? free.find((i) => hint.includes(i)) : undefined) ?? free[free.length >> 1];
-      make.set(at, r.c.length >= TUNING.prismRunLength ? 3 : r.d === 'h' ? 1 : 2);
-    }
-    const fired = new Set(),
-      half = new Set(),
-      q = [...cells].filter((i) => S.pw[i]);
-    while (q.length) {
-      const i = q.pop();
-      if (fired.has(i)) continue;
-      fired.add(i);
-      pows++;
-      const t = S.pw[i],
-        add = [];
-      if (t === 1) {
-        const r = (i / COLS) | 0;
-        for (let c = 0; c < COLS; c++) add.push(r * COLS + c);
-        beam(i, 1);
-      } else if (t === 2) {
-        const c = i % COLS;
-        for (let r = 0; r < ROWS; r++) add.push(r * COLS + c);
-        beam(i, 2);
-      } else
-        S.board.forEach((x, k) => {
-          if (x === S.board[i]) add.push(k);
-        });
-      for (const k of add)
-        if (!cells.has(k)) {
-          cells.add(k);
-          half.add(k);
-          if (S.pw[k]) q.push(k);
-        }
-      for (const k of add) if (gemEl[k]) gemEl[k].classList.add('flash');
-    }
-    for (const i of make.keys()) cells.delete(i);
+  }
+}
+function dropGems(cleared) {
+  const teamColours = [...new Set(S.team.map((h) => HEROES[h].e))];
+  for (const cell of cleared) {
+    gemEl[cell].remove();
+    gemEl[cell] = null;
+    clearCell(S, cell);
+  }
+  const { moves, spawned } = collapse(S, () =>
+    S.fever.t > 0 && Math.random() < TUNING.feverTeamGemChance ? teamColours[rnd(teamColours.length)] : rnd(5),
+  );
+  for (const { from, to } of moves) {
+    gemEl[to] = gemEl[from];
+    gemEl[from] = null;
+    place(gemEl[to], to);
+  }
+  for (const { cell, colour, rowsAbove } of spawned) gemEl[cell] = mkGem(colour, -rowsAbove, cell % COLS);
+  boardEl.offsetHeight;
+  for (const { cell } of spawned) place(gemEl[cell], cell);
+}
+/* Clears matches until the board is still. `startCells` are cleared outright on the first pass (a special);
+   `movedCells` are the two gems the player swapped, where a power gem made on the first pass should sit. */
+async function resolve(startCells, movedCells) {
+  const counts = [0, 0, 0, 0, 0],
+    cb = $('combo');
+  let combo = 0;
+  for (let pass = 0; ; pass++) {
+    const isGiven = pass === 0 && startCells && startCells.size,
+      matches = isGiven ? { cells: startCells, groups: [], runs: [] } : findMatches(S.board);
+    if (!matches.cells.size) break;
+    combo += matches.groups.length;
+    const step = planClear(S, matches, pass === 0 ? movedCells : null);
+    step.counts.forEach((n, colour) => (counts[colour] += n));
+    showPowerGemsFired(step.fired);
     if (combo > 1) {
       cb.textContent = `Combo ×${combo}`;
       cb.classList.add('on');
     }
-    for (const [i, t] of make) {
-      counts[S.board[i]]++;
-      S.pw[i] = t;
-      S.ice[i] = 0;
-      const g = gemEl[i];
-      g.classList.remove('ice');
-      setPw(g, t);
-      g.classList.remove('flash');
-      g.offsetWidth;
-      g.classList.add('flash');
-    }
-    if (make.size && !S.pwTip) {
-      S.pwTip = 1;
-      infoEl.classList.remove('hot');
-      infoEl.textContent = [...make.values()].includes(3)
-        ? 'Prism made! Match it to clear every gem of its color.'
-        : 'Line gem made! Match it to clear its whole line.';
-      spMsg = 1;
-    }
-    for (const i of cells) {
-      counts[S.board[i]] += half.has(i) ? 0.5 : 1;
-      gemEl[i].classList.add('pop');
-      const b = document.createElement('div');
-      b.className = 'burst';
-      b.style.setProperty('--p', pos(i));
-      b.style.color = COL[S.board[i]];
-      boardEl.appendChild(b);
-      setTimeout(() => b.remove(), 450);
+    makePowerGems(step.made);
+    for (const cell of step.cleared) {
+      gemEl[cell].classList.add('pop');
+      burst(cell, COL[S.board[cell]]);
     }
     await sleep(230);
-    const snap = [];
-    for (const i of cells) {
-      const r = (i / COLS) | 0,
-        c = i % COLS;
-      for (const j of [
-        c > 0 ? i - 1 : -1,
-        c < COLS - 1 ? i + 1 : -1,
-        r > 0 ? i - COLS : -1,
-        r < ROWS - 1 ? i + COLS : -1,
-      ])
-        if (j >= 0 && S.vine[j] && !cells.has(j) && !snap.includes(j)) snap.push(j);
-    }
-    for (const j of snap) {
-      S.vine[j] = 0;
-      if (gemEl[j]) {
-        gemEl[j].classList.remove('vine');
-        const bb = document.createElement('div');
-        bb.className = 'burst';
-        bb.style.setProperty('--p', pos(j));
-        bb.style.color = '#8ad13a';
-        boardEl.appendChild(bb);
-        setTimeout(() => bb.remove(), 450);
-      }
-    }
-    for (const i of cells) {
-      gemEl[i].remove();
-      gemEl[i] = null;
-      S.board[i] = -1;
-      S.ice[i] = 0;
-      S.pw[i] = 0;
-      S.vine[i] = 0;
-    }
-    const spawn = [];
-    for (let c = 0; c < COLS; c++) {
-      let w = ROWS - 1;
-      for (let r = ROWS - 1; r >= 0; r--) {
-        const i = r * COLS + c;
-        if (S.board[i] >= 0) {
-          if (w !== r) {
-            const j = w * COLS + c;
-            S.board[j] = S.board[i];
-            gemEl[j] = gemEl[i];
-            S.ice[j] = S.ice[i];
-            S.pw[j] = S.pw[i];
-            S.vine[j] = S.vine[i];
-            S.board[i] = -1;
-            gemEl[i] = null;
-            S.ice[i] = 0;
-            S.pw[i] = 0;
-            S.vine[i] = 0;
-            place(gemEl[j], j);
-          }
-          w--;
-        }
-      }
-      let k = 0;
-      for (let r = w; r >= 0; r--) {
-        const i = r * COLS + c,
-          t = S.fever.t > 0 && Math.random() < TUNING.feverTeamGemChance ? TC[rnd(TC.length)] : rnd(5);
-        S.board[i] = t;
-        S.ice[i] = 0;
-        S.pw[i] = 0;
-        S.vine[i] = 0;
-        gemEl[i] = mkGem(t, -1 - k, c);
-        spawn.push(i);
-        k++;
-      }
-    }
-    boardEl.offsetHeight;
-    spawn.forEach((i) => place(gemEl[i], i));
+    breakRoots(step.cleared);
+    dropGems(step.cleared);
     await sleep(270);
   }
   setTimeout(() => cb.classList.remove('on'), 500);
@@ -568,10 +508,10 @@ async function trySwap(a, b) {
   }
   clearSel();
   S.phase = 'swap';
-  swapCells(a, b);
+  swapGems(a, b);
   await sleep(200);
   if (!findMatches(S.board).cells.size) {
-    swapCells(a, b);
+    swapGems(a, b);
     await sleep(200);
     S.phase = 'player';
     return;
@@ -585,18 +525,15 @@ async function trySwap(a, b) {
   await comboRewards(r.combo, true);
   await afterPlayer();
 }
-function swapCells(a, b) {
+function swapGems(a, b) {
   for (const g of [gemEl[a], gemEl[b]])
     if (g) {
       g.classList.add('mv');
       clearTimeout(g._mv);
       g._mv = setTimeout(() => g.classList.remove('mv'), 260);
     }
-  [S.board[a], S.board[b]] = [S.board[b], S.board[a]];
+  swapCells(S, a, b);
   [gemEl[a], gemEl[b]] = [gemEl[b], gemEl[a]];
-  [S.pw[a], S.pw[b]] = [S.pw[b], S.pw[a]];
-  [S.ice[a], S.ice[b]] = [S.ice[b], S.ice[a]];
-  [S.vine[a], S.vine[b]] = [S.vine[b], S.vine[a]];
   place(gemEl[a], a);
   place(gemEl[b], b);
 }

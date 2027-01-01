@@ -1,4 +1,4 @@
-import { CHAPTERS, COLS, FOES, HEROES, ROLE, ROWS, STAGES, TEAM_SIZE, TPOOL, TUNING } from './data.js';
+import { CHAPTERS, COLS, FOES, HEROES, POWER, ROLE, ROWS, STAGES, TEAM_SIZE, TPOOL, TUNING } from './data.js';
 /* ---------- board ---------- */
 function adv(a, d) {
   if (
@@ -90,6 +90,123 @@ function newBoard(random) {
     }
   } while (!hasMove(b));
   return b;
+}
+/* A grid is the four arrays a battle keeps side by side, one entry a cell: board (colour, -1 when empty),
+   ice (turns left frozen), vine (rooted or not) and pw (power gem kind). These three keep them in step. */
+function clearCell(grid, cell) {
+  grid.board[cell] = -1;
+  grid.ice[cell] = 0;
+  grid.pw[cell] = 0;
+  grid.vine[cell] = 0;
+}
+function moveCell(grid, from, to) {
+  for (const layer of [grid.board, grid.ice, grid.pw, grid.vine]) layer[to] = layer[from];
+  clearCell(grid, from);
+}
+function swapCells(grid, a, b) {
+  for (const layer of [grid.board, grid.ice, grid.pw, grid.vine]) [layer[a], layer[b]] = [layer[b], layer[a]];
+}
+const rowCells = (cell) => Array.from({ length: COLS }, (_, col) => ((cell / COLS) | 0) * COLS + col);
+const columnCells = (cell) => Array.from({ length: ROWS }, (_, row) => row * COLS + (cell % COLS));
+const sameColourCells = (board, cell) => board.flatMap((colour, other) => (colour === board[cell] ? [other] : []));
+function sideNeighbours(cell) {
+  const row = (cell / COLS) | 0,
+    col = cell % COLS,
+    out = [];
+  if (col > 0) out.push(cell - 1);
+  if (col < COLS - 1) out.push(cell + 1);
+  if (row > 0) out.push(cell - COLS);
+  if (row < ROWS - 1) out.push(cell + COLS);
+  return out;
+}
+function powerGemKind(run) {
+  if (run.c.length >= TUNING.prismRunLength) return POWER.prism;
+  return run.d === 'h' ? POWER.row : POWER.column;
+}
+/* A long run leaves a power gem behind: on the cell the player moved when the run holds one (`movedCells`),
+   otherwise in the middle of the run. Returns a Map of cell -> kind. */
+function pickPowerGems(runs, powerGems, movedCells) {
+  const made = new Map();
+  for (const run of runs) {
+    if (run.c.length < TUNING.lineGemRunLength) continue;
+    const free = run.c.filter((cell) => !powerGems[cell] && !made.has(cell));
+    if (!free.length) continue;
+    const moved = movedCells ? free.find((cell) => movedCells.includes(cell)) : undefined;
+    made.set(moved ?? free[free.length >> 1], powerGemKind(run));
+  }
+  return made;
+}
+function sweptBy(board, cell, kind) {
+  if (kind === POWER.row) return rowCells(cell);
+  if (kind === POWER.column) return columnCells(cell);
+  return sameColourCells(board, cell);
+}
+/* Every power gem among the matched cells goes off, and so does any other it reaches. Returns the gems that
+   fired, with the cells each swept, and the cells cleared only because a power gem reached them. */
+function firePowerGems(board, powerGems, matchedCells) {
+  const cleared = new Set(matchedCells),
+    reached = new Set(),
+    fired = [],
+    hasFired = new Set(),
+    waiting = [...matchedCells].filter((cell) => powerGems[cell]);
+  while (waiting.length) {
+    const cell = waiting.pop();
+    if (hasFired.has(cell)) continue;
+    hasFired.add(cell);
+    const swept = sweptBy(board, cell, powerGems[cell]);
+    fired.push({ cell, kind: powerGems[cell], swept });
+    for (const other of swept.filter((c) => !cleared.has(c))) {
+      cleared.add(other);
+      reached.add(other);
+      if (powerGems[other]) waiting.push(other);
+    }
+  }
+  return { cleared, reached, fired };
+}
+/* What one pass over the board clears. A gem a power gem reached counts for half; the gem a new power gem is
+   made from stays on the board and counts for one. */
+function planClear(grid, matches, movedCells) {
+  const made = pickPowerGems(matches.runs, grid.pw, movedCells),
+    { cleared, reached, fired } = firePowerGems(grid.board, grid.pw, matches.cells),
+    counts = [0, 0, 0, 0, 0];
+  for (const cell of made.keys()) {
+    cleared.delete(cell);
+    counts[grid.board[cell]]++;
+  }
+  for (const cell of cleared) counts[grid.board[cell]] += reached.has(cell) ? 0.5 : 1;
+  return { made, fired, cleared, reached, counts };
+}
+/* Roots snap when a gem beside them is cleared. */
+function brokenRoots(clearedCells, vine) {
+  const broken = new Set();
+  for (const cell of clearedCells)
+    for (const beside of sideNeighbours(cell)) if (vine[beside] && !clearedCells.has(beside)) broken.add(beside);
+  return [...broken];
+}
+/* Gems fall into the gaps and `nextColour()` fills each column from the top. Returns every fall, lowest gem
+   first in each column, and the new gems with how far above the board each one starts. */
+function collapse(grid, nextColour) {
+  const moves = [],
+    spawned = [];
+  for (let col = 0; col < COLS; col++) {
+    let gapRow = ROWS - 1;
+    for (let row = ROWS - 1; row >= 0; row--) {
+      const cell = row * COLS + col;
+      if (grid.board[cell] < 0) continue;
+      if (gapRow !== row) {
+        moveCell(grid, cell, gapRow * COLS + col);
+        moves.push({ from: cell, to: gapRow * COLS + col });
+      }
+      gapRow--;
+    }
+    for (let row = gapRow, rowsAbove = 1; row >= 0; row--, rowsAbove++) {
+      const cell = row * COLS + col;
+      clearCell(grid, cell);
+      grid.board[cell] = nextColour();
+      spawned.push({ cell, colour: grid.board[cell], rowsAbove });
+    }
+  }
+  return { moves, spawned };
 }
 const lvMult = (save, i) =>
   (1 + TUNING.levelStatStepFraction * (save.heroes[i].lv - 1)) *
@@ -268,19 +385,26 @@ export {
   avgAdv,
   avgHurt,
   beatBy,
+  brokenRoots,
   cfgFoes,
   chUnlocked,
+  clearCell,
+  collapse,
   findMatches,
+  firePowerGems,
   goalFoes,
   hasMove,
   heroAtk,
   heroHp,
   maxLv,
   msGold,
+  moveCell,
   msShards,
   newBoard,
   own,
+  pickPowerGems,
   planAll,
+  planClear,
   planOne,
   prng,
   reward,
@@ -292,6 +416,7 @@ export {
   stageShards,
   starsFor,
   suggest,
+  swapCells,
   towerCfg,
   towerCheckpoint,
   towerFoes,
