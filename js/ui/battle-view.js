@@ -777,8 +777,13 @@ function onHeroTap(e) {
   if (!button || !S) return;
   const s = +button.dataset.i,
     H = HEROES[S.team[s]];
-  if (S.charges[s] >= 100 && S.phase === 'player') {
+  const isCharged = S.charges[s] >= 100;
+  if (isCharged && S.phase === 'player') {
     special(s);
+    return;
+  }
+  if (isCharged && S.phase === 'run') {
+    say(emphasised(`${H.sp} must wait.`, ' Specials are used before the first swap of a turn.'), STICKY);
     return;
   }
   say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${spDesc(S.team[s], S.ev[s])} (${S.charges[s]}%)`));

@@ -350,6 +350,20 @@ def test_the_top_bar_does_nothing_while_the_clock_of_a_run_counts(new_game):
     assert not game.js("document.getElementById('ov').hidden")
 
 
+def test_a_charged_hero_tapped_during_a_run_is_told_to_wait_and_keeps_the_charge(new_game):
+    game = _fight_on_the_run_board(new_game)
+    game.js("() => { G.S.charges[0] = 100; }")
+    _swipe(game, BOTTOM_ROW_SWIPE)
+    line_before = game.js(INFO_LINE)
+
+    game.page.click("#team .hero")
+
+    assert game.js("G.S.charges[0]") == 100
+    assert game.js("G.S.phase") == "run"
+    assert game.js(INFO_LINE) != line_before
+    assert "%" not in game.js(INFO_LINE)
+
+
 def test_charged_hero_is_flagged_and_a_tap_fires_the_special(new_game):
     game = _fight(new_game, ["knight"])
     _hold_foes(game)
