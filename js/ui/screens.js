@@ -57,6 +57,7 @@ import { persist, save } from '../save.js';
 import { CHEST_SVG, COIN, LOCK, SHARD, foeURL, gemURL, heroPortrait, preloadBattle, stageURL, star } from '../art.js';
 import { S, abandonBattle, pauseTurnTimer, resumeTurnTimer, startBattle } from '../battle.js';
 import { $ } from './dom.js';
+import { preloadEffects } from './fx.js';
 
 const mainEl = $('main');
 let screen = '';
@@ -347,6 +348,7 @@ function preCard(cfg) {
   pickCfg = cfg;
   pickT = lastTeam();
   preloadBattle((isTower ? towerCfg(cfg.floor) : stageCfg(cfg.stage)).bg);
+  preloadEffects();
   card(
     `${head}${pickHTML()}<button class="btn" id="fight">${isTower ? 'Enter the tower' : 'Fight'}</button><button class="btn alt" id="close">Back</button>`,
   );
