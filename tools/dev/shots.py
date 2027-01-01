@@ -24,11 +24,17 @@ CHARGED_TEAM = """() => {
     G.S.charges = [100, 72, 40, 100, 8];
     G.S.fever.meterPct = 72;
     G.S.buffs.aegisTurnsLeft = 2;
+    G.S.buffs.rallyMovesLeft = 3;
     G.S.poison.turnsLeft = 2;
 }"""
 # A card taller than the screen scrolls inside the overlay, and a shot only shows what is scrolled into view.
 LET_OVERLAY_GROW = "document.getElementById('ov').style.cssText = 'position:absolute;bottom:auto;overflow:visible'"
 LET_OVERLAY_SCROLL = "document.getElementById('ov').style.cssText = ''"
+
+
+# Resolves once every face the page asks for has arrived, or been refused: a shot taken before that shows
+# the fallback serif even when the web fonts are let through.
+FONTS_SETTLED = "Promise.all(['700 16px Cinzel', '400 16px Inter', '600 16px Inter', '700 16px Inter', '800 16px Inter'].map(face => document.fonts.load(face).catch(() => null)))"
 
 
 class Shooter:
@@ -38,6 +44,7 @@ class Shooter:
         self.game = game
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
+        game.js(FONTS_SETTLED)
 
     def shot(self, name: str, element: str | None = None) -> None:
         self.game.page.wait_for_timeout(SETTLE_MS)

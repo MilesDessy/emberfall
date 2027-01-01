@@ -20,6 +20,8 @@ BOT_JS = Path(__file__).with_name("bot.js")
 PHONE_VIEWPORT = {"width": 412, "height": 915}
 # Nothing in the game takes this long, except the waits that name their own limit.
 WAIT_TIMEOUT_MS = 10_000
+# A page that waits for the font host takes as long to load as that host takes to answer.
+WEB_FONT_TIMEOUT_MS = 90_000
 # Battle animations sleep for `ms * speed`; 1 is what a player sees.
 FAST_SPEED = 0.05
 # The turn timer redraws its bar every 100 ms, so a running timer has moved within this.
@@ -212,6 +214,8 @@ def open_game(
     if not web_fonts:
         context.route("**/fonts.googleapis.com/**", lambda route: route.abort())
     context.set_default_timeout(WAIT_TIMEOUT_MS)
+    if web_fonts:
+        context.set_default_navigation_timeout(WEB_FONT_TIMEOUT_MS)
     try:
         game = Game(context.new_page(), base_url)
         game.open(save)
