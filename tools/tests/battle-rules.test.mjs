@@ -36,12 +36,15 @@ test('a boss below its enrage threshold hits harder; at the threshold it does no
   // The Ashen Wyrm only ever attacks: what the team loses is the wyrm's attack.
   const S = await fight(['wyrm']);
   const boss = S.foes[0];
-  const lowestCalmHp = Math.ceil(boss.max * TUNING.enragedBelowHealthFraction);
+  // A health the threshold divides exactly, so that one value sits on it and the next one down is under it.
+  boss.max = 1000;
+  const thresholdHp = boss.max * TUNING.enragedBelowHealthFraction;
+  assert.ok(Number.isInteger(thresholdHp));
 
-  boss.hp = lowestCalmHp;
+  boss.hp = thresholdHp;
   assert.equal(await healthLostToFirstFoe(S), boss.atk);
 
-  boss.hp = lowestCalmHp - 1;
+  boss.hp = thresholdHp - 1;
   assert.equal(await healthLostToFirstFoe(S), Math.round(boss.atk * TUNING.enragedDamageMultiplier));
 });
 
