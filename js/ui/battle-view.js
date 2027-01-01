@@ -136,10 +136,10 @@ function buildGems() {
 function setPw(gem, kind, colour) {
   const held = gem.querySelector('.held');
   if (held) held.remove();
-  gem.classList.remove('pw1', 'pw2', 'pw3');
+  gem.classList.remove('pw1', 'pw2', 'pw3', 'holds');
   if (!kind) return;
   const stone = `url(${gemURL(colour)})`;
-  gem.classList.add('pw' + kind);
+  gem.classList.add('pw' + kind, 'holds');
   gem.insertAdjacentHTML(
     'beforeend',
     `<i class="held" style="background-image:${stone};-webkit-mask-image:${stone};mask-image:${stone}"></i>`,
