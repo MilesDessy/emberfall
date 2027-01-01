@@ -9,6 +9,7 @@ Run from the repository root with the art virtualenv (tools/art/README.md explai
   python tools/art/generate.py heroes/brann --finish x.png  finish a picture that was painted elsewhere
 
 A picture's id is its path under art/ without the extension: heroes/brann is art/heroes/brann.webp.
+The extension is its kind's format.
 """
 import argparse
 import json
@@ -23,6 +24,11 @@ MANIFEST_PATH = Path(__file__).with_name("art.json")
 CANDIDATES_DIR = Path(__file__).with_name("out")
 # Transparent margin kept around a cut-out figure, so a glow or a wing tip never touches the edge.
 CUT_OUT_MARGIN_RATIO = 0.04
+# The game loads WebP; an app icon must be PNG, because that is what phones accept for a home-screen icon.
+SAVE_OPTIONS = {
+    "webp": lambda kind: {"format": "WEBP", "quality": kind["webpQuality"], "method": 6},
+    "png": lambda kind: {"format": "PNG", "optimize": True},
+}
 
 
 def load_manifest():
@@ -93,9 +99,9 @@ def finish(manifest, picture, painted_path):
     if kind["isCutOut"]:
         image = cut_out(image, manifest["mattingModel"], picture["figureScale"], kind["widthPx"] / kind["heightPx"])
     image = ImageOps.fit(image, (kind["widthPx"], kind["heightPx"]), Image.Resampling.LANCZOS)
-    game_path = REPO_ROOT / "art" / f"{picture['id']}.webp"
+    game_path = REPO_ROOT / "art" / f"{picture['id']}.{kind['format']}"
     game_path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(game_path, "WEBP", quality=kind["webpQuality"], method=6)
+    image.save(game_path, **SAVE_OPTIONS[kind["format"]](kind))
     print(f"{picture['id']}: {game_path.relative_to(REPO_ROOT)} ({game_path.stat().st_size // 1024} KB)")
 
 

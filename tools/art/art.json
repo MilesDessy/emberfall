@@ -15,7 +15,8 @@
       "isCutOut": false,
       "widthPx": 400,
       "heightPx": 400,
-      "webpQuality": 84
+      "webpQuality": 84,
+      "format": "webp"
     },
     "foe": {
       "prompt": "Full body of {name}, {subject}. Facing the viewer, the whole creature small enough to fit entirely inside the central three quarters of the picture, nothing touching the picture edges, isolated on a plain flat dark charcoal studio background. {style}",
@@ -24,7 +25,8 @@
       "isCutOut": true,
       "widthPx": 640,
       "heightPx": 640,
-      "webpQuality": 86
+      "webpQuality": 86,
+      "format": "webp"
     },
     "gem": {
       "prompt": "Game icon of a single large loose cut gemstone, {name}, {subject}. No ring, no jewellery, no metal, no setting, just the stone. Seen straight from the front, centred, the whole gem inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background. Crisp polished facets, brilliant inner light, bright specular highlights, richly hand-painted digital oil painting, saturated jewel colour, masterpiece quality, sharp focus",
@@ -33,7 +35,8 @@
       "isCutOut": true,
       "widthPx": 256,
       "heightPx": 256,
-      "webpQuality": 88
+      "webpQuality": 88,
+      "format": "webp"
     },
     "background": {
       "prompt": "{name}, {subject}. Wide establishing landscape, no people, no creatures, no text, an empty flat stretch of dark ground across the bottom third of the picture, the edges falling into shadow. {style}",
@@ -42,7 +45,8 @@
       "isCutOut": false,
       "widthPx": 1200,
       "heightPx": 660,
-      "webpQuality": 80
+      "webpQuality": 80,
+      "format": "webp"
     },
     "effect": {
       "prompt": "{name}: {subject}. Isolated on a pure solid black background, nothing else in the picture, no ground, no scenery, no text. A glowing magical visual effect for a fantasy game, luminous, high contrast against the black, richly hand-painted digital painting, sharp focus",
@@ -51,7 +55,8 @@
       "isCutOut": false,
       "widthPx": 512,
       "heightPx": 512,
-      "webpQuality": 80
+      "webpQuality": 80,
+      "format": "webp"
     },
     "wordmark": {
       "prompt": "{name}: {subject}. Horizontal, centred, correctly spelled, written exactly once, isolated on a plain flat dark charcoal studio background, nothing else in the picture. Richly hand-painted digital oil painting, dramatic rim lighting, masterpiece quality, sharp focus",
@@ -60,7 +65,8 @@
       "isCutOut": true,
       "widthPx": 720,
       "heightPx": 240,
-      "webpQuality": 88
+      "webpQuality": 88,
+      "format": "webp"
     },
     "map": {
       "prompt": "{name}, {subject}. A tall vertical fantasy landscape painting seen from a high vantage point, a winding road leading from the bottom of the picture up into the far distance at the top, no people, no creatures, no text, dark and muted enough to sit behind game interface elements. {style}",
@@ -69,7 +75,8 @@
       "isCutOut": false,
       "widthPx": 720,
       "heightPx": 1260,
-      "webpQuality": 78
+      "webpQuality": 78,
+      "format": "webp"
     },
     "texture": {
       "prompt": "{name}: {subject}. A flat game interface texture seen straight from the front, evenly lit, filling the entire picture from edge to edge, no objects, no text, no border, no perspective. Richly hand-painted digital painting, sharp focus",
@@ -78,7 +85,8 @@
       "isCutOut": false,
       "widthPx": 512,
       "heightPx": 512,
-      "webpQuality": 82
+      "webpQuality": 82,
+      "format": "webp"
     },
     "ornament": {
       "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
@@ -87,7 +95,26 @@
       "isCutOut": true,
       "widthPx": 384,
       "heightPx": 384,
-      "webpQuality": 86
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "icon512": {
+      "prompt": "App icon for a fantasy match-three game: {subject}. A bold simple shape that reads at thumbnail size, centred, everything important inside the central two thirds of the picture, the background filling the whole square to every edge, no text, no letters, no border, no frame. Richly hand-painted digital oil painting, dramatic rim lighting, saturated jewel colours, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 512,
+      "heightPx": 512,
+      "format": "png"
+    },
+    "icon192": {
+      "prompt": "App icon for a fantasy match-three game: {subject}. A bold simple shape that reads at thumbnail size, centred, everything important inside the central two thirds of the picture, the background filling the whole square to every edge, no text, no letters, no border, no frame. Richly hand-painted digital oil painting, dramatic rim lighting, saturated jewel colours, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 192,
+      "heightPx": 192,
+      "format": "png"
     }
   },
   "pictures": [
@@ -535,8 +562,8 @@
       "id": "ui/wood",
       "kind": "texture",
       "seed": 61,
-      "name": "Old treasure chest wood",
-      "subject": "dark aged oak planks laid side by side horizontally, worn grain, small nicks and scratches, a warm brown with nearly black seams between the boards"
+      "name": "Old oak boards",
+      "subject": "a flat wall of dark aged oak boards running horizontally across the whole picture, worn grain, small nicks and scratches, a warm brown with nearly black seams between the boards, only wood, no metal, no nails, no lid, no chest"
     },
     {
       "id": "ui/iron",
@@ -557,8 +584,8 @@
       "kind": "ornament",
       "seed": 61,
       "figureScale": 1.0,
-      "name": "a metal corner bracket from an old wooden treasure chest",
-      "subject": "one L-shaped corner piece of dark wrought iron with brass trim and round rivets, engraved scrollwork, shaped to cap the top-left corner of a box, its two arms running right and down"
+      "name": "a flat decorative metal corner ornament for a frame",
+      "subject": "one flat L-shaped filigree corner piece of dark wrought iron with brass trim and a few round rivets, lying flat, its corner at the top left, one arm running to the right and the other running straight down, both arms the same length, nothing else in the picture"
     },
     {
       "id": "ui/chest",
@@ -574,7 +601,7 @@
       "seed": 61,
       "figureScale": 1.0,
       "name": "a gold coin",
-      "subject": "a single thick gold coin with a raised rim and a small flame emblem stamped in its centre, shining"
+      "subject": "a single thick gold coin with a plain raised rim and a small flame emblem stamped in its centre, shining, no lettering, no words, no numbers"
     },
     {
       "id": "ui/shard",
@@ -583,6 +610,20 @@
       "figureScale": 1.0,
       "name": "a magic shard",
       "subject": "a single glowing teal crystal shard, long and pointed at both ends like a double-terminated crystal, with light inside"
+    },
+    {
+      "id": "icons/app-512",
+      "kind": "icon512",
+      "seed": 81,
+      "name": "Emberfall app icon",
+      "subject": "a single large faceted ember-red ruby wreathed in curling flames and glowing from within, a few sparks rising, on a dark burgundy and black background with a faint golden glow behind the gem"
+    },
+    {
+      "id": "icons/app-192",
+      "kind": "icon192",
+      "seed": 81,
+      "name": "Emberfall app icon",
+      "subject": "a single large faceted ember-red ruby wreathed in curling flames and glowing from within, a few sparks rising, on a dark burgundy and black background with a faint golden glow behind the gem"
     }
   ]
 }
