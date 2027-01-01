@@ -3,11 +3,14 @@
 It serves the repository root on a free local port, opens the game in
 Playwright's Chromium at phone size and hands back a `Game` to drive it.
 Everything goes through the `window.G` hooks that index.html exposes.
+A test that has to change a file of the game asks for `serve_site_copy`.
 """
 from __future__ import annotations
 
+import shutil
 import threading
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +27,8 @@ WAIT_TIMEOUT_MS = 10_000
 FAST_SPEED = 0.05
 # The turn timer redraws its bar every 100 ms, so a running timer has moved within this.
 TIMER_SETTLE_MS = 400
+# GitHub Pages serves the game under this folder, not at the root of its host.
+PAGES_FOLDER = "emberfall"
 TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
 
 SET_TAB_HIDDEN = """hidden => {
@@ -57,9 +62,9 @@ class _QuietHandler(SimpleHTTPRequestHandler):
 
 
 @contextmanager
-def serve_repo() -> Iterator[str]:
-    """Serve the repository root on a free port; yields its base URL."""
-    handler = partial(_QuietHandler, directory=str(REPO_ROOT))
+def serve_folder(folder: Path) -> Iterator[str]:
+    """Serve `folder` on a free port; yields its base URL."""
+    handler = partial(_QuietHandler, directory=str(folder))
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -67,6 +72,28 @@ def serve_repo() -> Iterator[str]:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def serve_repo():
+    return serve_folder(REPO_ROOT)
+
+
+@dataclass
+class SiteCopy:
+    """A served copy of the game: a test may edit the files under `folder`."""
+
+    folder: Path
+    base_url: str
+
+
+@contextmanager
+def serve_site_copy(parent: Path) -> Iterator[SiteCopy]:
+    """Copy the game into `parent` and serve it under a folder, as GitHub Pages does."""
+    folder = parent / PAGES_FOLDER
+    not_the_game = shutil.ignore_patterns(".*", "node_modules", "tools", "shots")
+    shutil.copytree(REPO_ROOT, folder, ignore=not_the_game)
+    with serve_folder(parent) as host_url:
+        yield SiteCopy(folder, f"{host_url}/{PAGES_FOLDER}")
 
 
 @contextmanager
@@ -213,9 +240,11 @@ def open_game(
     base_url: str,
     save: SaveEdit | None = None,
     viewport: dict = PHONE_VIEWPORT,
+    **context_options,
 ) -> Iterator[Game]:
+    """`context_options` go to Playwright's `new_context`, e.g. `user_agent`."""
     context = browser.new_context(
-        viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True
+        viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True, **context_options
     )
     # The page must work offline: the web font is decoration, not a dependency.
     context.route("**/fonts.googleapis.com/**", lambda route: route.abort())
