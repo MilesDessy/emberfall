@@ -168,7 +168,17 @@ function setSel(i) {
 
 /* ---------- foes, team and bars ---------- */
 const FOE_GAP_PX = 4,
-  FOES_SIDE_PADDING_PX = 8;
+  FOES_SIDE_PADDING_PX = 8,
+  FULL_LINE_UP = 3;
+/* A boss takes the share of the row that its line-up leaves it. Foes without a boss always share the row as
+   a full line-up would, so that a goblin met alone is not drawn larger than a troll met in a trio: the sizes
+   painted into the pictures then hold from one battle to the next. */
+function foeBoxWidthPx(stage) {
+  const count = foesEl.children.length,
+    hasBoss = S.foes.some((foe) => FOES[foe.key].isBoss),
+    sharedBy = hasBoss ? count : Math.max(count, FULL_LINE_UP);
+  return (stage.clientWidth - FOES_SIDE_PADDING_PX - FOE_GAP_PX * (sharedBy - 1)) / sharedBy;
+}
 /* Every foe is drawn in the same square box, as large as the stage allows: as tall as what the name plate
    under a picture leaves, and no wider than its share of the row. How big a foe looks inside its box is
    painted into its picture. */
@@ -176,10 +186,8 @@ function fitFoes() {
   const stage = $('stage'),
     picture = foesEl.querySelector('.spr');
   if (!picture) return;
-  const count = foesEl.children.length,
-    labelsPx = foesEl.offsetHeight - picture.offsetHeight,
-    rowPx = stage.clientWidth - FOES_SIDE_PADDING_PX - FOE_GAP_PX * (count - 1);
-  stage.style.setProperty('--fs', Math.floor(Math.min(stage.clientHeight - labelsPx, rowPx / count)) + 'px');
+  const labelsPx = foesEl.offsetHeight - picture.offsetHeight;
+  stage.style.setProperty('--fs', Math.floor(Math.min(stage.clientHeight - labelsPx, foeBoxWidthPx(stage))) + 'px');
 }
 function buildFoes() {
   foesEl.innerHTML = S.foes
