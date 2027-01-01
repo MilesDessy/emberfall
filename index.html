@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Emberfall</title>
-<meta name="claude:search" content="Emberfall is a single-player fantasy match-3 puzzle RPG. Swipe faceted jewels (diagonals included) to power a team of five heroes through three chapters, the fiery Ashen Vale, the icy Frostfang Peaks and the Thornwild jungle, then climb an endless tower. Recruit up to nine heroes with shards, pick your team before each fight, and level up and evolve them. Dark crimson and frost look with painted portraits, in the style of hero-collecting match-3 battlers, with no purchases.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -808,7 +807,7 @@ const boardEl=$('board'),wrapEl=$('wrap'),foesEl=$('foes'),teamEl=$('team'),info
 let SPEED=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms*SPEED));
 const rnd=n=>Math.random()*n|0;
-let S=null,gemEl=[],cell=50,stable=null,sel=-1,st=null,tStart=0,raf=0,screen='',wasReady=[0,0,0,0,0];
+let S=null,gemEl=[],cell=50,sel=-1,st=null,tStart=0,raf=0,screen='',wasReady=[0,0,0,0,0];
 $('embers').innerHTML=Array.from({length:12},(_,k)=>`<span class="ember" style="left:${(k*8.3+3)%100}%;animation-delay:${(k*.53)%6}s;animation-duration:${5+k%4}s"></span>`).join('');
 
 const NH=HEROES.length;
@@ -831,44 +830,11 @@ function migrate(s){
     o.v=2;return o;
   }catch(_){return null;}
 }
-let save=freshSave(),ref=null,busy=false,again=false;
+let save=freshSave();
 function loadLocal(){try{const s=migrate(JSON.parse(localStorage.getItem(KEY)));if(s)save=s;}catch(_){}}
 function persist(){
   save.t=Date.now();
   try{localStorage.setItem(KEY,JSON.stringify(save));}catch(_){}
-  pushRemote();
-}
-async function pushRemote(){
-  if(!ref)return;
-  if(busy){again=true;return;}
-  busy=true;
-  try{await ref.set(JSON.parse(JSON.stringify(save)));}catch(_){}
-  busy=false;
-  if(again){again=false;pushRemote();}
-}
-async function connect(){
-  const use=window.claude&&window.claude.use;if(!use)return;
-  try{
-    const [db,user]=await Promise.all([use('db'),use('user')]);
-    if(!db||!user)return;
-    const id=await user.id();if(!id)return;
-    const r=db.doc(`data/users/${id}/progress`);
-    for(let tries=0;tries<3;tries++){
-      const snap=await Promise.race([r.get(),sleep(10000/SPEED).then(()=>null)]);
-      if(!snap){continue;}
-      const remote=snap.exists?migrate(snap.data()):null;
-      if(remote&&remote.t>save.t&&JSON.stringify({...remote,t:0})!==JSON.stringify({...save,t:0})){
-        save=remote;
-        try{localStorage.setItem(KEY,JSON.stringify(save));}catch(_){}
-        if(screen!=='battle')show(screen);
-        if(save.seen&&!$('ov').hidden&&$('go')){hideOv();if(!save.nw2)news();}
-      }
-      if(snap.metadata&&snap.metadata.fromCache){await sleep(3000/SPEED);continue;}
-      ref=r;
-      if(save.t>0&&(!remote||save.t>remote.t))pushRemote();
-      return;
-    }
-  }catch(_){}
 }
 
 const lvMult=i=>(1+.08*(save.heroes[i].lv-1))*(save.heroes[i].ev?1.3:1);
@@ -905,7 +871,6 @@ function show(s){
   const prev=screen;screen=s;
   $('home').hidden=s==='battle';$('app').hidden=s!=='battle';
   if(s==='battle'){scrollTo(0,0);return;}
-  stable=null;
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===s)));
   updCur();
   if(s==='map')renderMap(prev==='map');
@@ -1516,7 +1481,6 @@ async function playerTurn(){
   if(!hasMove(S.board,S.ice.map((x,i)=>x||S.vine[i])))await shuffle();
   if(redraw){redraw=false;clearSel();buildGems();}
   S.phase='player';
-  stable=JSON.parse(JSON.stringify(S));
   updFoes();renderTeam();updHp();updBuffs();
   const rdy=S.ch.findIndex(c=>c>=100);
   if(/Time|shuffling|Frozen gems| is ready!/.test(infoEl.textContent)){infoEl.classList.remove('hot');infoEl.textContent='Swipe gems to match 3 or more';}
@@ -1716,7 +1680,7 @@ function reward(stars){
   return {gold,shards,first,chest};
 }
 function victory(){
-  S.phase='over';stopTimer();stable=null;
+  S.phase='over';stopTimer();
   if(S.mode==='tower')return towerWin();
   const pct=S.hp/S.maxHp,stars=pct>=.6?3:pct>=.3?2:1,r=reward(stars),i=S.stage,s=STAGES[i],c=s.ch|0;
   let extra='';
@@ -1753,7 +1717,7 @@ ${ms?`<div class="rw"><span>${COIN}+${gold}</span>${shards?`<span>${SHARD}+${sha
   $('tleave').onclick=()=>{hideOv();show('tower');};
 }
 function defeat(){
-  S.phase='over';stopTimer();stable=null;
+  S.phase='over';stopTimer();
   if(S.mode==='tower'){
     const n=S.floor,t=save.tower,cp=t.best>=5?Math.floor(t.best/5)*5+1:0;
     card(`<h2>Climb over</h2><p>Your team fell on floor ${n}.</p><p>Best floor: <b>${t.best}</b></p><p class="note">Level up and evolve your heroes, then climb again.${cp>1?` You can restart from the floor ${cp} checkpoint.`:''}</p>
@@ -1796,7 +1760,7 @@ function news(){
 function startBattle(cfg){
   const team=save.team.slice(),atk=team.map(heroAtk),max=team.reduce((s,h)=>s+heroHp(h),0);
   S={mode:cfg.mode,stage:cfg.stage??-1,floor:cfg.floor||0,run:cfg.run||null,name:cfg.name,waves:cfg.waves,m:cfg.m,bg:cfg.bg||0,team,
-     sl:2,board:newBoard(),ice:Array(ROWS*COLS).fill(0),vine:Array(ROWS*COLS).fill(0),poison:{d:0,t:0},pw:Array(ROWS*COLS).fill(0),fever:{m:0,t:0,fresh:0},bonus:0,wave:0,maxHp:max,hp:max,atk,ev:team.map(h=>save.heroes[h].ev),foes:[],ch:[0,0,0,0,0],tgt:0,turns:0,best:0,phase:'idle',buf:{rally:0,rm:1,aegis:0,ap:0},frzMsg:0};
+     board:newBoard(),ice:Array(ROWS*COLS).fill(0),vine:Array(ROWS*COLS).fill(0),poison:{d:0,t:0},pw:Array(ROWS*COLS).fill(0),fever:{m:0,t:0,fresh:0},bonus:0,wave:0,maxHp:max,hp:max,atk,ev:team.map(h=>save.heroes[h].ev),foes:[],ch:[0,0,0,0,0],tgt:0,turns:0,best:0,phase:'idle',buf:{rally:0,rm:1,aegis:0,ap:0},frzMsg:0};
   if(cfg.hpFrac!=null)S.hp=Math.max(1,Math.round(max*cfg.hpFrac));
   if(cfg.ch)S.ch=cfg.ch.slice();
   const cy=cfg.carry;
@@ -1810,7 +1774,6 @@ function startBattle(cfg){
 }
 function ambience(){const st=$('stage');st.classList.remove('amb');st.offsetWidth;st.classList.add('amb');clearTimeout(ambience.t);ambience.t=setTimeout(()=>st.classList.remove('amb'),15000);}
 function buildAll(){$('clr').hidden=true;ambience();$('retreat').textContent=S.mode==='tower'?'Pause':'Retreat';teamEl.innerHTML='';wasReady=[0,0,0,0,0];infoEl.classList.remove('hot');stageLook();size();buildGems();buildFoes();renderTeam();updHp();updBuffs();size();}
-window.claude?.hot?.snapshot?.(()=>stable?{battle:stable}:null);
 const keepArt=[];
 function warmURL(u){const im=new Image();im.src=u;keepArt.push(im);im.decode&&im.decode().catch(()=>{});}
 function warmHero(i){heroSVG(i,0);warmURL(ART.get('h'+i));if(save.heroes[i].ev||save.heroes[i].lv>=10){heroSVG(i,1);warmURL(ART.get('h'+i+'e'));}}
@@ -1826,33 +1789,19 @@ function warm(){
   },1500);
   window.__warm=keepArt;
 }
-function start(d){
+function start(){
   loadLocal();
   warm();
   prepGems();
-  const b=d&&d.battle;
-  if(b&&Array.isArray(b.board)&&b.board.length===ROWS*COLS&&Array.isArray(b.foes)&&Array.isArray(b.waves)&&Array.isArray(b.team)&&b.team.length===5&&b.team.every(h=>HEROES[h])){
-    if(!Array.isArray(b.ice)||b.ice.length!==ROWS*COLS)b.ice=Array(ROWS*COLS).fill(0);
-    if(!Array.isArray(b.pw)||b.pw.length!==ROWS*COLS)b.pw=Array(ROWS*COLS).fill(0);
-    if(!Array.isArray(b.vine)||b.vine.length!==ROWS*COLS)b.vine=Array(ROWS*COLS).fill(0);
-    b.poison=Object.assign({d:0,t:0},b.poison||{});
-    if(b.mode==='stage'&&!b.sl&&OLDMAP[b.stage]!=null)b.stage=OLDMAP[b.stage];b.sl=2;
-    b.fever=Object.assign({m:0,t:0,fresh:0},b.fever||{});b.bonus=0;
-    b.buf=Object.assign({rally:0,rm:1,aegis:0,ap:0},b.buf||{});
-    S=b;S.phase='idle';show('battle');buildAll();playerTurn();
-    requestAnimationFrame(()=>requestAnimationFrame(repaint));
-  }else{
-    show('map');
-    if(!save.seen)intro();
-    else if(!save.nw2)news();
-    else if(!save.nw3)news3();
-    else if(!save.nw4&&chUnlocked(2))news4();
-    else if(!save.nw5&&save.stages.some(x=>x.c))news5();
-  }
-  connect();
+  show('map');
+  if(!save.seen)intro();
+  else if(!save.nw2)news();
+  else if(!save.nw3)news3();
+  else if(!save.nw4&&chUnlocked(2))news4();
+  else if(!save.nw5&&save.stages.some(x=>x.c))news5();
 }
 window.G={TIER,updBuffs:()=>updBuffs(),get S(){return S;},get save(){return save;},set save(v){save=v;},setSpeed(v){SPEED=v;},trySwap,special,findMatches,hasMove,startBattle,stageCfg,towerCfg,towerFoes,startTower,preCard,show,migrate,adv,FOES,HEROES,STAGES,persist};
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+start();
 }
 </script>
 </body>
