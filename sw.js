@@ -23,8 +23,13 @@ let codeOfThisLoad = null;
 
 /* 'no-cache' makes the browser check its own copy with the server on every request. Without it the browser
    reuses a file for as long as the host allows (ten minutes on GitHub Pages) and a player could run new and
-   old modules together. */
-const askServer = (request) => fetch(request, { cache: 'no-cache' });
+   old modules together.
+
+   The one exception is a script's own request for the browser's kept copy ('force-cache'). That is how a
+   page reads back, as text, the very files this load was given, which the browser kept when the line above
+   fetched them: asking the server again could already be answered by the next deploy. */
+const isReadBack = (request) => request.destination === '' && request.cache === 'force-cache';
+const askServer = (request) => fetch(request, { cache: isReadBack(request) ? 'force-cache' : 'no-cache' });
 
 /* ---------- code: all of a page load from the server, or all of it from the copy ---------- */
 /* Either way the page is handed the file and its type, and none of the server's other headers: above all

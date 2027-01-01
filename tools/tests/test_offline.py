@@ -5,6 +5,12 @@ note that tells a player whose page is still open that a new version is out."""
 BATTLE_PICTURES_ARE_DRAWN = "[...document.querySelectorAll('#app img')].every(img => img.complete && img.naturalWidth > 0)"
 NEW_VERSION_RUNS = "document.documentElement.dataset.version === 'new'"
 MARK_NEW_VERSION = "document.documentElement.dataset.version = 'new';"
+SLOW_PICTURE = "art/gems/fire.webp"
+# Asked for with a query so that the browser cannot redraw it from memory without a request.
+STILL_LOADING_A_PICTURE = (
+    "addEventListener('DOMContentLoaded', () => "
+    f"document.body.append(Object.assign(new Image(), {{src: '{SLOW_PICTURE}?slow', hidden: true}})))"
+)
 SCRIPT_ARRIVES = "file => fetch(file).then(response => response.ok, () => false)"
 NOTE = "#appnote"
 RELOAD = '[data-note="reload"]'
@@ -179,6 +185,28 @@ def test_a_page_address_the_server_redirects_opens_the_servers_version_not_the_c
     game.page.wait_for_function("window.G")
 
     assert sorted(_new_scripts_running(game)) == ["data", "rules"]
+
+
+def test_a_deploy_that_lands_while_a_page_is_starting_is_told_and_is_not_taken_as_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    # One more picture for the page to wait on: its scripts have run, its load event has not come.
+    game.page.add_init_script(STILL_LOADING_A_PICTURE)
+    site_copy.hold(SLOW_PICTURE)
+    game.page.reload(wait_until="commit")
+    game.page.wait_for_function("window.G")
+    site_copy.wait_until_holding()
+    site_copy.deploy("js/added.js", _mark("added"))
+    site_copy.deploy("js/main.js", "import './added.js';")
+    site_copy.release()
+    game.wait_until_kept_offline()
+
+    game.js(LOOK_FOR_NEWER_CODE)
+    assert game.page.is_visible(RELOAD)
+
+    game.page.context.set_offline(True)
+    game.reload()
+    assert game.js(MAP_IS_DRAWN)
+    assert _new_scripts_running(game) == []
 
 
 def test_a_picture_the_server_cannot_give_is_drawn_from_the_copy(new_game, site_copy):

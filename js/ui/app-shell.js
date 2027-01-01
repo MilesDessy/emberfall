@@ -72,8 +72,8 @@ function onInstallPromptReady(event) {
 const TAPS = { reload: () => location.reload(), install: openInstallDialog, dismiss: answerOffer };
 
 /* ---------- the code this page runs ---------- */
-/* Read twice as text: as this page was given it, and as the server has it. The two readings say whether a
-   new version is out, and whether what the server has is what this page runs and so may be kept. */
+/* Read twice as text: as this page was given it, and as the server has it now. The two readings say whether
+   a new version is out, and whether what the server has is what this page runs and so may be kept. */
 const CODE = /(\/|\.html|\.css|\.js)$/;
 /* The server's own answer, whatever the worker would say (see sw.js). 'no-cache' lets the browser send the
    few bytes of a conditional request instead of downloading each file again. */
@@ -95,11 +95,14 @@ async function codeFile(url, fetchOptions) {
 }
 const readCode = (fetchOptions) => Promise.all(codeUrls.map((url) => codeFile(url, fetchOptions)));
 const isSameText = (file, other) => Boolean(file && other) && file.text === other.text;
-/* Asked the ordinary way, so the answer is what this page was given: the server's, or the copy's when the
-   page opened with no network. './' is the address the installed app opens. */
+/* The very files this page was given, read back and not asked for again: the browser kept each one as it
+   fetched it for this load, and 'force-cache' returns that. Asking the server again would be answered by
+   the next deploy if one had landed since the scripts were fetched. A page opened with no network gets the
+   copy's files here, as it did when it loaded (see sw.js). './' is the address the installed app opens. */
+const AS_THIS_LOAD_WAS_GIVEN = { cache: 'force-cache' };
 function rememberCodeAtLoad() {
   codeUrls = [...new Set([addressOf('./'), ...ownUrlsLoaded()].filter(isCode))];
-  codeAtLoad = readCode().catch(() => null);
+  codeAtLoad = readCode(AS_THIS_LOAD_WAS_GIVEN).catch(() => null);
 }
 
 /* ---------- a new version is out ---------- */
@@ -127,9 +130,10 @@ const CODE_COPY = 'code-copy';
 let codeCopyTaken = null;
 
 /* The copy of the code is taken by the page, not by the worker as files go by: this page has started, so
-   the code it was given is one whole version. It is read from the server once more and kept only if every
-   file is still the text this page was given; a deploy landing in between is thus never kept half. The copy
-   is one entry written by one put, so it is this page's code or still the one before, never part of each. */
+   the code it was given is one whole version. The server is read once more and the copy is taken only if
+   every file is still the text this page was given: a deploy that landed since this page fetched its
+   scripts, or lands during the reading, is thus not kept, neither half nor under this page's list of files.
+   The copy is one entry written by one put, so it is this page's code or still the one before. */
 async function keepCodeForOffline() {
   try {
     const [atLoad, onServer] = [await codeAtLoad, await readCode(ASK_SERVER_ONLY)];
