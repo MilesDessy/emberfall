@@ -37,7 +37,7 @@
 --rivet:radial-gradient(5.5px circle at 44% 40%,#fff6d2 0,#dcae50 26%,#7c5416 56%,#2a1804 68%,rgba(0,0,0,.45) 76%,rgba(0,0,0,0) 100%);
 --frame:inset 0 0 0 1px var(--line),inset 0 0 0 2px rgba(0,0,0,.55),inset 0 5px 12px rgba(0,0,0,.6);
 --sheen:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0) 46%,rgba(0,0,0,.38));
---tarnish:linear-gradient(rgba(12,9,8,.34),rgba(12,9,8,.34))}
+--tarnish:linear-gradient(rgba(12,9,8,.46),rgba(12,9,8,.46))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2b160c 0%,var(--night) 62%) no-repeat,var(--night);background-size:100% 100vh;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -76,7 +76,8 @@ h3{color:var(--gold)}
 .ring .evo{position:absolute;z-index:3;right:-8%;top:-8%;width:36%;height:36%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 .ring .evo svg{width:100%;height:100%;display:block}
 .tag{display:inline-block;font:800 10px/1 Inter,sans-serif;letter-spacing:.05em;color:var(--on-brass);border:1px solid var(--edge);border-radius:4px;padding:3px 6px;margin-left:6px;vertical-align:3px;background:linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2)),url(../art/ui/brass.webp) 50% 25%/300px 300px;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5)}
-.tag.iron{color:var(--mute);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) -150px -40px/512px 512px;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
+/* Letters this small need the iron darker under them than a plate's hammering is. */
+.tag.iron{color:var(--mute);background:var(--sheen),linear-gradient(rgba(12,9,8,.64),rgba(12,9,8,.64)),url(../art/ui/iron.webp) -150px -40px/512px 512px;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
 .well{border:1px solid var(--edge);border-radius:var(--r-plate);background:rgba(6,3,2,.5);box-shadow:var(--sunk),0 1px 0 rgba(255,225,170,.1)}
 .ico{width:20px;height:20px;flex:none;display:inline-block;margin:0 1px;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
 /* The shard is painted tall and thin in a square picture: the icon shows the middle of it. */
@@ -96,7 +97,8 @@ h3{color:var(--gold)}
 #hbar h1 img{display:block;width:100%;height:40px;object-fit:cover;object-position:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
 .cur{display:flex;gap:6px;flex:none;font-weight:800;font-size:14px}
 .cur button{position:relative;min-height:38px;display:flex;align-items:center;gap:5px;padding:3px 10px 3px 7px;color:var(--gold);font-variant-numeric:tabular-nums}
-.cur button::after{content:"";position:absolute;left:0;right:0;top:-3px;bottom:-3px}
+/* The plate is 38 px high and its tap area 44: the offsets count from inside the 1 px border. */
+.cur button::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
 .cur .ico{width:24px;height:24px}
 .cur .ico.shard{width:13px;height:28px}
 #main{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -194,7 +196,7 @@ h3{color:var(--gold)}
 .pickh b{flex:1;font:700 14px/1.1 var(--serif);letter-spacing:.03em;color:var(--gold)}
 .pickh .cnt{font-weight:800;color:var(--gold)}
 .mini{position:relative;min-height:34px;padding:2px 12px;font-size:12px;font-weight:700}
-.mini::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+.mini::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
 .pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .ph{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px 4px;border:1px solid transparent;border-radius:var(--r-plate);background:none;font-size:10px;font-weight:700;color:var(--mute)}
 .ph .ring{width:100%;filter:grayscale(.7) brightness(.55)}
@@ -287,7 +289,7 @@ h3{color:var(--gold)}
 #top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px}
 /* Both plates are lower than a fingertip so that the stage keeps the height; their tap area is not. */
 #retreat,#elh{position:relative;flex:none;min-height:38px;font-size:12px;font-weight:700}
-#retreat::after,#elh::after{content:"";position:absolute;left:-3px;right:-3px;top:-3px;bottom:-3px}
+#retreat::after,#elh::after{content:"";position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}
 #retreat{padding:2px 12px}
 #elh{width:38px;font-size:16px;font-weight:800;color:var(--gold)}
 #sname{flex:1;font:700 17px/1.1 var(--serif);letter-spacing:.03em;color:var(--gold);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -309,13 +311,13 @@ h3{color:var(--gold)}
 .foe .spr .wk{position:absolute;right:-2px;bottom:2px;z-index:2;width:clamp(22px,28%,30px);aspect-ratio:1;border-radius:50%;background:rgba(8,5,4,.82);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center}
 .foe .spr .wk img{width:82%;height:82%}
 .foe .cd{position:absolute;left:0;top:0;z-index:2;margin:0;padding:3px 7px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;color:var(--gold)}
-.foe .cd.now{color:#fff;background:linear-gradient(180deg,#f0555f,#a3172a);box-shadow:inset 0 0 0 1px rgba(255,200,200,.4),0 0 10px rgba(255,90,106,.6)}
+.foe .cd.now{color:#fff;background:linear-gradient(180deg,#c92f3f,#8e1224);box-shadow:inset 0 0 0 1px rgba(255,200,200,.4),0 0 10px rgba(255,90,106,.6)}
 /* White letters have to read on the fill and on the empty channel alike: the fill is a deep red, and the
    glint is kept to the top edge, clear of the letters. */
 .foe .bar{width:100%;max-width:150px;height:19px}
 .foe .bar b{background:linear-gradient(180deg,#c92f3f,#a3172a 50%,#7a0f1f)}
 .foe .bar::after{height:2px;background:rgba(255,255,255,.2)}
-.foe .nm{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 5px;font-size:11px;font-weight:700;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.85)}
+.foe .nm{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 5px;font-size:11px;line-height:1;font-weight:700;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.85)}
 .foe .nm .nt{overflow:hidden;text-overflow:ellipsis}
 .foe .nm i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.75)}
 .foe .rage:not(:empty){padding:2px 4px;border-radius:3px;background:rgba(0,0,0,.72);font-size:9px;font-weight:800;letter-spacing:.04em;color:var(--gold);text-shadow:none}
@@ -347,15 +349,17 @@ h3{color:var(--gold)}
 /* the team's health, with the fever meter and the buffs beside it */
 .hpwrap{position:relative;display:flex;align-items:center;gap:8px}
 .hpwrap .bar{flex:1;min-width:110px;height:20px}
-.hpwrap .bar b{background:linear-gradient(180deg,#8ff0ae,#2fae62 55%,#157a3f)}
-#hptxt{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+/* As on a foe's plate: a fill deep enough for white letters, and the glint kept to the top edge. */
+.hpwrap .bar b{background:linear-gradient(180deg,#1f7d45,#176a3a 50%,#0d4a25)}
+.hpwrap .bar::after{height:2px;background:rgba(255,255,255,.2)}
+#hptxt{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
 #buffs{display:flex;gap:4px;flex:none}
 #buffs span{padding:5px 7px;border:1px solid var(--edge);border-radius:4px;font:800 10px/1 Inter,sans-serif;letter-spacing:.04em;white-space:nowrap}
 #buffs .ag{background:linear-gradient(180deg,#fff6c8,#e6c25a);color:#3a2a05}
-#buffs .rl{background:linear-gradient(180deg,#f0555f,#a3172a);color:#fff}
+#buffs .rl{background:linear-gradient(180deg,#c92f3f,#8e1224);color:#fff}
 #buffs .ps{background:linear-gradient(180deg,#c8ff6a,#4a9a1a);color:#102a04}
 #buffs .fv{position:relative;width:58px;overflow:hidden;padding:5px 0;text-align:center;color:#ffd9a0;background:rgba(0,0,0,.6);box-shadow:var(--sunk),0 0 0 1px var(--line)}
-#buffs .fv b{position:absolute;left:0;top:0;right:0;bottom:0;transform-origin:left;background:linear-gradient(90deg,#ff7a3d,#ffcf6b);opacity:.5}
+#buffs .fv b{position:absolute;left:0;top:0;right:0;bottom:0;transform-origin:left;background:linear-gradient(90deg,#ff7a3d,#ffcf6b);opacity:.42}
 #buffs .fv em{position:relative;font-style:normal}
 #buffs .fv.on{background:linear-gradient(180deg,#ffd27a,#ff6a2a);color:#2a0c02}
 #buffs .fv.on b{display:none}
