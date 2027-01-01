@@ -73,6 +73,59 @@ The first picture downloads the image model (Z-Image Turbo, about 8 GB) and the 
 4. **Wire it into the game** (a hero or foe also needs its entry in `js/data.js`) and run the tests. `tools/tests/test_pictures.py` fails if the game can show something whose picture is missing or broken.
 5. **Commit `art.json` and the file under `art/` together.** The seed in `art.json` is the record of which candidate was chosen; with the same model, quantisation, steps, prompt and seed, the script paints the same picture again.
 
+## The acceptance checks: run every one before a picture is committed
+
+A picture is not done when it is painted. It is done when it has passed these checks **in the gallery, at game size, next to its neighbours**, and you can say which checks you ran. An agent reports them in the pull request with a gallery screenshot; "looks good" is not a check. Each check is here because a picture failed it once.
+
+**Every picture**
+
+| Check | How | Failed once as |
+|---|---|---|
+| It is the thing that was asked for | Read the description again, then look | a "corner bracket" that came out as a whole chest; gems painted as finger rings |
+| It is painted by the same hand as its set | Put it beside the others of its kind in the gallery | one background flat and cartoon-like beside three painterly ones |
+| No stray text, letters, numbers, signatures or frames | Zoom to 100 % once | nonsense lettering on a coin's rim; a portrait with a rounded card border painted in |
+| Nothing is cut by the picture's edge | Look at all four edges | a dragon's wing ending in a straight line |
+| It survives its smallest size | Look at the smallest size the game uses, not the largest | an app icon whose gem was a speck at 96 px |
+
+**Hero portrait**
+- The face is inside the circle at 44, 64, 78 and 130 px, and the eyes are in the upper half.
+- The two or three identifying features are visible at 64 px (the plume, the antlers, the mask).
+- The background carries the hero's element colour and is not busier than the face.
+- No dark frame or vignette painted into the edges: in a round frame it shows as flat cut sides.
+
+**Foe (cut-out)**
+- The cut is clean on the chapter background it will stand on: no halo of studio grey, no missing limb, no hole in the body. Check dark foes on dark ground especially.
+- Its feet are on the ground line of the background, level with the foes beside it.
+- Its size is right **relative to the others**: smaller than what should loom over it, larger than what it should loom over. Compare in "three foes side by side", then fix `figureScale`, never the CSS.
+- It reads as a silhouette: squint, or look at it at 52 px.
+- It faces the player.
+
+**Gem**
+- Five shapes a player can tell apart without colour: look at the board in greyscale.
+- It fills its cell, and the power-gem, ice and root overlays still read on top of it.
+- Loose stone only: no setting, no ring, no chain.
+
+**Background and map**
+- The bottom third is calm and dark enough that every foe of the chapter reads against it.
+- Nothing in it looks like a character or a creature.
+- The chapter's landmark is visible behind the interface, not hidden under a bar.
+
+**Effect (painted on black)**
+- The background is pure black to the edges: blended with `screen`, any grey haze shows as a glowing rectangle. Check it in the gallery on a bright part of a stage.
+- Its direction matches its use (a bolt that must run left to right does).
+- Nothing else is in the picture.
+
+**Interface piece**
+- A surface (wood, iron, brass) still reads as that material at the size it is used. Hammered iron squeezed into a 12 px border turns into grey smoke; use a surface on pieces wide enough to show it.
+- An ornament looks like a made object lit from one side, with thickness. If it reads as a CSS border, it is wrong.
+- One frame per thing. A portrait in a ring in a tile in a riveted band is three frames too many.
+
+**App icon**
+- Full-bleed: the background reaches every edge (a phone applies its own mask; an icon painted with its own rounded corners and a white margin is rejected).
+- The subject fills about two thirds of the square and still reads under a round mask and a rounded-square mask at 96 px.
+
+When a picture fails: change the description or the seed and paint again. Never fix it in an editor, and never accept it "for now".
+
 ## Writing a description that works
 
 These are the things that went wrong while the first set was painted, and what fixed each.
