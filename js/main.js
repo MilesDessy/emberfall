@@ -1,4 +1,5 @@
 import {CHAPTERS,COL,COLS,EVO_GOLD,EVO_SHARDS,FEV_PER,FOES,HEROES,MOVE,NAME,NH,RCOL,ROWS,STAGES,TIER,TURN_MS} from './data.js';
+import {$,SPEED,rnd,setSpeed,sleep} from './util.js';
 import {adv,avgAdv,avgHurt,beatBy,cfgFoes,chUnlocked,findMatches,goalFoes,hasMove,heroAtk,heroHp,maxLv,msGold,msShards,newBoard,own,planAll,planOne,reward,role,rollChest,spDesc,stageCfg,stageGold,stageShards,suggest,towerCfg,towerOpen,unlocked,upCost} from './rules.js';
 import {loadLocal,persist,save,setSave} from './save.js';
 const ART=new Map();let DEFS=null;
@@ -330,11 +331,7 @@ const COIN='<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="
 const SHARD='<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1L17 7L10 19L3 7Z" fill="#5fe0c8" stroke="#0e5a4c" stroke-width="1"/><path d="M3 7h14L10 19Z" fill="#000" opacity=".18"/><path d="M10 1L7 7l3 12M10 1l3 6-3 12" stroke="#e6fffa" stroke-opacity=".6" stroke-width=".7" fill="none"/></svg>';
 const star=on=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="${on?'url(#gold)':'#3b1d2a'}" stroke="${on?'#6a3e0a':'#4a2636'}" stroke-width=".8"/></svg>`;
 const LOCK='<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="18" width="18" height="14" rx="3" fill="url(#metal)"/><path d="M14.5 18v-4a5.5 5.5 0 0 1 11 0v4" stroke="#a6b0c0" stroke-width="2.6" fill="none"/><circle cx="20" cy="24.5" r="1.8" fill="#2e3542"/></svg>';
-const $=id=>document.getElementById(id);
 const boardEl=$('board'),wrapEl=$('wrap'),foesEl=$('foes'),teamEl=$('team'),infoEl=$('info'),mainEl=$('main');
-let SPEED=1;
-const sleep=ms=>new Promise(r=>setTimeout(r,ms*SPEED));
-const rnd=n=>Math.random()*n|0;
 let S=null,gemEl=[],cell=50,sel=-1,st=null,tStart=0,screen='',wasReady=[0,0,0,0,0];
 $('embers').innerHTML=Array.from({length:12},(_,k)=>`<span class="ember" style="left:${(k*8.3+3)%100}%;animation-delay:${(k*.53)%6}s;animation-duration:${5+k%4}s"></span>`).join('');
 
@@ -1158,5 +1155,5 @@ function start(){
   show('map');
   if(!save.seen)intro();
 }
-window.G={TIER,get S(){return S;},get save(){return save;},set save(v){setSave(v);},setSpeed(v){SPEED=v;},trySwap,special,findMatches,startBattle,stageCfg,towerCfg,startTower,preCard,show,adv,FOES,HEROES,STAGES,persist};
+window.G={TIER,get S(){return S;},get save(){return save;},set save(v){setSave(v);},setSpeed,trySwap,special,findMatches,startBattle,stageCfg,towerCfg,startTower,preCard,show,adv,FOES,HEROES,STAGES,persist};
 start();
