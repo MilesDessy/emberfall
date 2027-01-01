@@ -13,7 +13,7 @@ Progress saves in your own browser, so each device keeps its own save.
 ## Files
 
 - `index.html`: the page's markup; it loads `css/game.css` and `js/main.js`
-- `css/game.css`: every style. It opens with the interface's theme, an old treasure chest (oak panels in a thin metal frame with painted corner brackets, brass and iron plates, bars cut into metal, pictures set in a medallion), as a short list of tokens and components; the rest of the file only places them, one screen after another
+- `css/game.css`: every style. It opens with the interface's theme, an old treasure chest (oak panels in a thin metal frame with painted corner brackets, brass and iron plates, bars cut into metal, pictures set in a medallion), as a short list of tokens and components; the rest of the file places them, one screen after another, and ends with what the events of a battle look like
 - `js/`: the game, as ES modules the browser loads directly (there is no build step). Listed from the bottom up: each one imports only from those above it:
   - `data.js`: heroes, foes, their moves, stages, chapters, and `TUNING`, the table of every number that sets how a fight or a reward plays out
   - `rules.js`: the rules that need no page (matching and what a match does to the board, elements, hero stats, unlocks, tower floors, rewards)

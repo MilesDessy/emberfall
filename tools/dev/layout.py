@@ -3,7 +3,8 @@
     python -m tools.dev.layout
 
 For each screen, card and battle: how far the page overflows the window, how far anything drawn on it
-reaches past the window's sides (the page clips sideways, so that never shows as overflow), and how far
+reaches past the window's sides, text included (the page clips sideways, so that never shows as
+overflow), and how far
 the scrolling box of a screen or a card would scroll sideways. All three should read 0.
 """
 from tools.harness import game_session, played
@@ -33,14 +34,18 @@ RICHES = {"gold": 987654, "shards": 987}
 
 EVERY_BUFF = "() => { G.S.buffs.aegisTurnsLeft = 3; G.S.buffs.rallyMovesLeft = 3; G.S.poison.turnsLeft = 3; G.S.foes.forEach(foe => { foe.hp = foe.max = 1e9; }); }"
 
-# What flies across the screen on purpose during a battle is not layout.
+# What flies across the screen on purpose during a battle is not layout (#fx is the layer the battle's
+# effects play on, where there is one). A box counts with the text it holds: a sentence that does not wrap
+# runs past its box without widening it, unless the box cuts it on purpose.
 OVERFLOW_PX = """() => {
-    const moving = '.ember, .fl, .burst, .beam, #hurt, #fx, #fx *, .cnr';
+    const moving = '.ember, .fl, .burst, .beam, #hurt, #fx, #fx *';
     const drawn = [...document.querySelectorAll('#home *, #app *, #card, #card *')]
         .filter(element => element.getClientRects().length && !element.matches(moving));
     const pastSidesPx = drawn.map(element => {
         const box = element.getBoundingClientRect();
-        return Math.max(box.right - innerWidth, -box.left);
+        const cutsItsText = getComputedStyle(element).overflowX !== 'visible';
+        const textPastBoxPx = cutsItsText ? 0 : Math.max(0, element.scrollWidth - element.clientWidth);
+        return Math.max(box.right + textPastBoxPx - innerWidth, -box.left);
     });
     const sidewaysPx = id => { const box = document.getElementById(id); return box.scrollWidth - box.clientWidth; };
     return {

@@ -202,18 +202,17 @@ def shoot_viewport(open_game, viewport: dict, folder: Path) -> None:
     late = played(
         cleared_stages=31, hero_level=10, all_recruited=True, gold=90000, shards=90, tower={"best": 12, "ms": 10, "runs": 7, "auto": 1}
     )
-    with open_game(viewport=viewport) as game:
-        shoot_first_visit(Shooter(game, folder))
-    with open_game(midway, viewport) as game:
-        shooter = Shooter(game, folder)
-        shoot_home_screens(shooter)
-        shoot_stage_battle(shooter)
-        shoot_battle_line_ups(shooter)
-    with open_game(late, viewport) as game:
-        shooter = Shooter(game, folder)
-        shoot_late_game_screens(shooter)
-        shoot_tower_climb(shooter)
-        assert not game.problems, game.problems
+    walks = [
+        (None, [shoot_first_visit]),
+        (midway, [shoot_home_screens, shoot_stage_battle, shoot_battle_line_ups]),
+        (late, [shoot_late_game_screens, shoot_tower_climb]),
+    ]
+    for save, scenes in walks:
+        with open_game(save, viewport) as game:
+            shooter = Shooter(game, folder)
+            for scene in scenes:
+                scene(shooter)
+            assert not game.problems, game.problems
 
 
 def main() -> None:
@@ -223,7 +222,7 @@ def main() -> None:
         for viewport in VIEWPORTS:
             folder = root / f"{viewport['width']}x{viewport['height']}"
             shoot_viewport(open_game, viewport, folder)
-            print(f"{folder}: {len(list(folder.glob('*.png')))} shots")
+            print(f"{folder}: written")
 
 
 if __name__ == "__main__":
