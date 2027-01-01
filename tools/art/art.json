@@ -70,6 +70,24 @@
       "widthPx": 720,
       "heightPx": 1260,
       "webpQuality": 78
+    },
+    "texture": {
+      "prompt": "{name}: {subject}. A flat game interface texture seen straight from the front, evenly lit, filling the entire picture from edge to edge, no objects, no text, no border, no perspective. Richly hand-painted digital painting, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 512,
+      "heightPx": 512,
+      "webpQuality": 82
+    },
+    "ornament": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 384,
+      "heightPx": 384,
+      "webpQuality": 86
     }
   },
   "pictures": [
@@ -512,6 +530,59 @@
       "seed": 71,
       "name": "The trail through the Thornwild",
       "subject": "an ancient overgrown jungle, a mossy trail winding between giant twisted trees and thorned vines toward a ruined stone temple glowing with green-gold light"
+    },
+    {
+      "id": "ui/wood",
+      "kind": "texture",
+      "seed": 61,
+      "name": "Old treasure chest wood",
+      "subject": "dark aged oak planks laid side by side horizontally, worn grain, small nicks and scratches, a warm brown with nearly black seams between the boards"
+    },
+    {
+      "id": "ui/iron",
+      "kind": "texture",
+      "seed": 61,
+      "name": "Old hammered iron",
+      "subject": "a sheet of dark blackened wrought iron with a hammered surface, faint scratches and a little rust in the pits"
+    },
+    {
+      "id": "ui/brass",
+      "kind": "texture",
+      "seed": 61,
+      "name": "Old polished brass",
+      "subject": "a sheet of warm golden aged brass with a softly brushed surface, faint scratches and darker tarnish toward the edges"
+    },
+    {
+      "id": "ui/corner",
+      "kind": "ornament",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a metal corner bracket from an old wooden treasure chest",
+      "subject": "one L-shaped corner piece of dark wrought iron with brass trim and round rivets, engraved scrollwork, shaped to cap the top-left corner of a box, its two arms running right and down"
+    },
+    {
+      "id": "ui/chest",
+      "kind": "ornament",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a treasure chest",
+      "subject": "a small old wooden treasure chest with iron bands, brass corners and a brass lock, its lid open, overflowing with gold coins and glowing gems, golden light spilling out"
+    },
+    {
+      "id": "ui/coin",
+      "kind": "ornament",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a gold coin",
+      "subject": "a single thick gold coin with a raised rim and a small flame emblem stamped in its centre, shining"
+    },
+    {
+      "id": "ui/shard",
+      "kind": "ornament",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a magic shard",
+      "subject": "a single glowing teal crystal shard, long and pointed at both ends like a double-terminated crystal, with light inside"
     }
   ]
 }
