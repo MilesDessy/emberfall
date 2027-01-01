@@ -31,7 +31,6 @@ const VIEW_EVENTS = [
   'turnTimeLeft',
   'swapRefused',
   'gemsSwapped',
-  'runStarts',
   'groupsGrew',
   'runEnds',
   'powerGemsSpent',
@@ -565,7 +564,6 @@ function startRun() {
   S.turns++;
   S.run = { matched: new Set(), addedOrder: [], swapCount: 0 };
   startClock(TUNING.comboSeconds, () => endRun('timeIsOut'));
-  view.runStarts({ seconds: TUNING.comboSeconds });
 }
 /* A swap that matches more: it is played at once and the next may follow before it has finished sliding. Every
    one after the first buys a little time, never more than a full clock. */

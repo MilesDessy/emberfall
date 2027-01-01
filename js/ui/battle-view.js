@@ -517,9 +517,6 @@ const battleView = {
     place(gemEl[b], b);
     return wait(200);
   },
-  runStarts() {
-    say(RUN_INFO, STICKY);
-  },
   groupsGrew({ cells, combo, powerGems }) {
     for (const i of cells) gemEl[i].classList.add('matched');
     swell(cells);
