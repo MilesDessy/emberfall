@@ -1,0 +1,206 @@
+"""The one launcher for the Emberfall tests and dev reports.
+
+It serves the repository root on a free local port, opens the game in
+Playwright's Chromium at phone size and hands back a `Game` to drive it.
+Everything goes through the `window.G` hooks that index.html exposes.
+"""
+from __future__ import annotations
+
+import threading
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Callable, Iterator
+
+from playwright.sync_api import Browser, Page, Request, Response, sync_playwright
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BOT_JS = Path(__file__).with_name("bot.js")
+PHONE_VIEWPORT = {"width": 412, "height": 915}
+# Nothing in the game takes this long, except the waits that name their own limit.
+WAIT_TIMEOUT_MS = 10_000
+# Battle animations sleep for `ms * speed`; 1 is what a player sees.
+FAST_SPEED = 0.05
+# The turn timer redraws its bar every 100 ms, so a running timer has moved within this.
+TIMER_SETTLE_MS = 400
+TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
+# The game opens a "what's new" card on boot for a save without these flags.
+LEGACY_NEWS_SEEN = {"nw2": 1, "nw3": 1, "nw4": 1, "nw5": 1}
+
+SaveEdit = Callable[[dict], None]
+
+
+class _QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):  # noqa: A002 - signature of the base class
+        """Drop the access log: it would bury the test output."""
+
+
+@contextmanager
+def serve_repo() -> Iterator[str]:
+    """Serve the repository root on a free port; yields its base URL."""
+    handler = partial(_QuietHandler, directory=str(REPO_ROOT))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@contextmanager
+def launch_browser() -> Iterator[Browser]:
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            yield browser
+        finally:
+            browser.close()
+
+
+def played(
+    cleared_stages: int = 0,
+    hero_level: int = 1,
+    heroes_evolved: bool = False,
+    all_recruited: bool = False,
+    **fields,
+) -> SaveEdit:
+    """Progress to lay over the game's own fresh save before a test starts.
+
+    `fields` overwrite top-level save entries such as gold, shards or team.
+    """
+
+    def edit(save: dict) -> None:
+        save.update(seen=1, **LEGACY_NEWS_SEEN)
+        for hero in save["heroes"]:
+            hero["lv"] = hero_level
+            hero["ev"] = int(heroes_evolved)
+            if all_recruited:
+                hero["own"] = 1
+        for stage in save["stages"][:cleared_stages]:
+            stage.update(c=1, s=3)
+        save.update(fields)
+
+    return edit
+
+
+class Game:
+    """One open game page, plus every problem the page reported."""
+
+    def __init__(self, page: Page, base_url: str):
+        self.page = page
+        self.base_url = base_url
+        self.problems: list[str] = []
+        page.on("pageerror", lambda error: self.problems.append(f"pageerror: {error}"))
+        page.on("requestfailed", self._note_failed_request)
+        page.on("response", self._note_error_response)
+
+    def _note_failed_request(self, request: Request) -> None:
+        # A reload cancels whatever the page was still fetching; that is not a
+        # failed load. A missing file answers 404 and is caught as a response.
+        was_cancelled = request.failure == "net::ERR_ABORTED"
+        if request.url.startswith(self.base_url) and not was_cancelled:
+            self.problems.append(f"request failed: {request.url} ({request.failure})")
+
+    def _note_error_response(self, response: Response) -> None:
+        if response.url.startswith(self.base_url) and response.status >= 400:
+            self.problems.append(f"HTTP {response.status}: {response.url}")
+
+    def open(self, save: SaveEdit | None = None) -> None:
+        """Boot the game, on a fresh profile or on `save` laid over one."""
+        self.page.goto(f"{self.base_url}/index.html")
+        self._wait_ready()
+        if save:
+            self._boot_from(save)
+
+    def _boot_from(self, save: SaveEdit) -> None:
+        # The game writes and re-reads the save itself, so the harness never
+        # has to know the storage key or the save schema.
+        edited = self.js("G.save")
+        save(edited)
+        self.js("save => { G.save = save; G.persist(); }", edited)
+        self.reload()
+
+    def reload(self) -> None:
+        self.page.reload()
+        self._wait_ready()
+
+    def _wait_ready(self) -> None:
+        self.page.wait_for_function("window.G")
+        self.page.add_script_tag(path=BOT_JS)
+        self.set_speed(FAST_SPEED)
+
+    def js(self, expression: str, arg=None):
+        return self.page.evaluate(expression, arg)
+
+    def wait_for(self, expression: str, timeout_ms: float | None = None) -> None:
+        self.page.wait_for_function(expression, timeout=timeout_ms)
+
+    def set_speed(self, speed: float) -> None:
+        self.js("speed => BOT.setSpeed(speed)", speed)
+
+    def start_battle(self, config_js: str) -> None:
+        """Start the battle described by a JS expression, e.g. `G.stageCfg(3)`."""
+        self.js(f"G.startBattle({config_js})")
+        self.wait_player_turn()
+
+    def wait_player_turn(self) -> None:
+        self.wait_for("G.S && G.S.phase === 'player'")
+
+    def _wait_turn_played_out(self) -> None:
+        self.wait_for("G.S.phase === 'player' || G.S.phase === 'over'")
+
+    def play_best_move(self) -> None:
+        """Make the bot's best swap and wait until the turn has played out."""
+        self.js("async () => { const [a, b] = BOT.best(); await G.trySwap(a, b); }")
+        self._wait_turn_played_out()
+
+    def fire_special(self, slot: int) -> None:
+        """Fill the charge of the hero in `slot` and fire the special."""
+        self.js("async slot => { G.S.ch[slot] = 100; await G.special(slot); }", slot)
+        self._wait_turn_played_out()
+
+    def enter_next_stage(self) -> None:
+        """From the map: open the next uncleared stage and start its battle."""
+        self.page.click(".node.next")
+        self.page.click("#fight")
+        self.wait_player_turn()
+
+    def turn_timer_is_running(self) -> bool:
+        # A stopped timer has no state to read: only the bar standing still shows it.
+        bar_before = self.js(TIMER_BAR)
+        self.page.wait_for_timeout(TIMER_SETTLE_MS)
+        return self.js(TIMER_BAR) != bar_before
+
+    def run_bot(self, config_js: str = "null", **options) -> dict:
+        """Let the bot play the current battle, or `config_js`, to its end."""
+        return self.js(f"options => BOT.run({config_js}, options)", options)
+
+
+@contextmanager
+def open_game(
+    browser: Browser,
+    base_url: str,
+    save: SaveEdit | None = None,
+    viewport: dict = PHONE_VIEWPORT,
+) -> Iterator[Game]:
+    context = browser.new_context(
+        viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True
+    )
+    # The page must work offline: the web font is decoration, not a dependency.
+    context.route("**/fonts.googleapis.com/**", lambda route: route.abort())
+    context.set_default_timeout(WAIT_TIMEOUT_MS)
+    try:
+        game = Game(context.new_page(), base_url)
+        game.open(save)
+        yield game
+    finally:
+        context.close()
+
+
+@contextmanager
+def game_session() -> Iterator[Callable]:
+    """For dev reports: yields `open_game` bound to a live server and browser."""
+    with serve_repo() as base_url, launch_browser() as browser:
+        yield partial(open_game, browser, base_url)

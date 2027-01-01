@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+.venv/
+shots/
+.DS_Store
+.pytest_cache/
+.worktrees/
