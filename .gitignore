@@ -6,3 +6,5 @@ shots/
 .pytest_cache/
 .worktrees/
 node_modules/
+tools/art/out/
+.venv-art/

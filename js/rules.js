@@ -216,9 +216,12 @@ function collapse(grid, nextColour) {
 }
 
 /* ---------- foes ---------- */
+/* The moves a foe can make: its pattern, or the plain attack of a foe that has none. */
+const PLAIN_MOVES = ['attack'];
+const foeMoves = (foeKey) => FOES[foeKey].pattern || PLAIN_MOVES;
 function foeMoveKey(foe) {
-  const pattern = FOES[foe.key].pattern;
-  return pattern ? pattern[foe.patternIndex % pattern.length] : 'attack';
+  const moves = foeMoves(foe.key);
+  return moves[(foe.patternIndex | 0) % moves.length];
 }
 /* A boss weighs as much as three ordinary foes when a team is judged against a list of them. */
 const weightedByBoss = (foeKeys) => foeKeys.flatMap((k) => (FOES[k].isBoss ? [k, k, k] : [k]));
@@ -488,6 +491,7 @@ export {
   findMatches,
   firePowerGems,
   foeMoveKey,
+  foeMoves,
   hasMove,
   heroAtk,
   heroHp,

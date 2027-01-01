@@ -2,11 +2,11 @@
 // level-up plans, stage rewards and what a cleared stage unlocks.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHAPTERS, COLS, FOES, HEROES, ROWS, TUNING } from '../../js/data.js';
+import { CHAPTERS, COLS, FOES, HEROES, ROWS, TEAM_SIZE, TUNING } from '../../js/data.js';
 import {
   adv, canEvolve, chUnlocked, drawCells, evolve, findMatches, foeMoveKey, hasMove, levelUp, levelUpAll,
-  maxLv, maxOut, newBoard, planAll, prng, recruit, reward, rollChest, starsFor, towerCheckpoint, towerFoes,
-  towerOpen, towerReward, unlocked, upCost,
+  maxLv, maxOut, newBoard, planAll, prng, recruit, reward, rollChest, starsFor, suggest, towerCfg, towerCheckpoint,
+  towerFoes, towerOpen, towerReward, unlocked, upCost,
 } from '../../js/rules.js';
 import { freshSave } from '../../js/save.js';
 import { boardWith, cellAt, deadBoard } from './boards.mjs';
@@ -412,4 +412,67 @@ test('cells are drawn without repeats, from the candidates only, the same way fo
   assert.deepEqual(drawCells(candidates, 4, prng(5)), drawn);
   assert.equal(drawCells(candidates, 99, prng(5)).length, candidates.length);
   assert.deepEqual(candidates, [3, 8, 13, 21, 34, 40]);
+});
+
+
+test('the tower starts at its first-floor difficulty, and every floor is harder than the one below', () => {
+  assert.equal(towerCfg(1).difficulty, TUNING.towerFirstFloorDifficulty);
+  for (let floor = 2; floor <= 60; floor++) {
+    assert.ok(towerCfg(floor).difficulty > towerCfg(floor - 1).difficulty, `floor ${floor}`);
+  }
+});
+
+
+const foeOf = (element) => Object.keys(FOES).find((foe) => FOES[foe].e === element);
+const [FIRST_FIRE_HERO, SECOND_FIRE_HERO] = HEROES.flatMap((hero, index) => (hero.e === FIRE ? [index] : []));
+
+function saveWithRecruits(recruits) {
+  const save = freshSave();
+  for (const hero of recruits) save.heroes[hero].own = 1;
+  return save;
+}
+
+test('a suggested team is five different heroes, all of them recruited', () => {
+  const save = saveWithRecruits([FIRST_RECRUIT]);
+
+  for (const foe of Object.keys(FOES)) {
+    const team = suggest(save, [foe]);
+    assert.equal(team.length, TEAM_SIZE, foe);
+    assert.equal(new Set(team).size, TEAM_SIZE, foe);
+    assert.ok(team.every((hero) => save.heroes[hero].own), foe);
+  }
+});
+
+test('against foes of fire, water or nature, the suggested team is led by a hero whose element beats them', () => {
+  const save = saveWithRecruits(HEROES.keys());
+
+  for (const element of [FIRE, WATER, NATURE]) {
+    const [leader] = suggest(save, [foeOf(element)]);
+    assert.ok(adv(HEROES[leader].e, element) > 1, `${HEROES[leader].n} against ${element}`);
+  }
+});
+
+test('light and dark foes call for the same team: what a hero gains by hitting them hard, it loses by being hit hard', () => {
+  const save = saveWithRecruits(HEROES.keys());
+
+  assert.deepEqual(suggest(save, [foeOf(LIGHT)]), suggest(save, [foeOf(DARK)]));
+});
+
+test('a second hero of an element is taken where the element is strong, and gives way to another element where it is not', () => {
+  const save = saveWithRecruits([SECOND_FIRE_HERO]);
+  const fireHeroesIn = (team) => team.filter((hero) => HEROES[hero].e === FIRE);
+
+  assert.deepEqual(fireHeroesIn(suggest(save, [foeOf(NATURE)])).sort((a, b) => a - b), [FIRST_FIRE_HERO, SECOND_FIRE_HERO]);
+  assert.deepEqual(fireHeroesIn(suggest(save, [foeOf(LIGHT)])), [FIRST_FIRE_HERO]);
+});
+
+test('of two heroes of one element, the better trained one is suggested', () => {
+  for (const [trained, untrained] of [[FIRST_FIRE_HERO, SECOND_FIRE_HERO], [SECOND_FIRE_HERO, FIRST_FIRE_HERO]]) {
+    const save = saveWithRecruits([SECOND_FIRE_HERO]);
+    save.heroes[trained].lv = maxLv(save, trained);
+
+    const team = suggest(save, [foeOf(LIGHT)]);
+
+    assert.ok(team.includes(trained) && !team.includes(untrained), HEROES[trained].n);
+  }
 });

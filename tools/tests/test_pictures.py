@@ -1,0 +1,143 @@
+"""Every picture the game can show is a file that is there and decodes."""
+from tools.harness import played
+
+# Resolves to the width of each picture once decoded; a missing or broken file rejects.
+DECODED_WIDTHS = """urls => Promise.all(urls.map(url => {
+    const picture = new Image();
+    picture.src = url;
+    return picture.decode().then(() => picture.naturalWidth);
+}))"""
+
+# The team picker draws every recruited hero.
+HERO_PICTURES = """() => {
+    G.preCard({mode: 'tower', floor: 1});
+    return [...document.querySelectorAll('.ph')].map(button => [+button.dataset.h, button.querySelector('img').src]);
+}"""
+
+# Each stage's card previews that stage's foes, by name.
+FOE_PICTURES = """() => {
+    const pictures = new Map();
+    G.STAGES.forEach((_, stage) => {
+        G.preCard({mode: 'stage', stage});
+        document.querySelectorAll('.preview img').forEach(img => pictures.set(img.alt, img.src));
+    });
+    return [...pictures];
+}"""
+
+# The element chart draws one gem of every colour.
+GEM_PICTURES = "[...document.querySelectorAll('.ech img')].map(gem => gem.src)"
+
+# One battle in each chapter, and one in the tower.
+BATTLES_IN_EVERY_LOOK = "[...new Set(G.STAGES.map((stage, index) => stage.chapter | 0))].map(chapter => G.STAGES.findIndex(stage => (stage.chapter | 0) === chapter))"
+
+
+# The pictures an element is painted on, as the page resolved them.
+BACKDROPS_OF = """selector => {
+    const painted = getComputedStyle(document.querySelector(selector)).backgroundImage;
+    return [...painted.matchAll(/url\\("([^"]+)"\\)/g)].map(found => found[1]);
+}"""
+FIRST_STAGE_OF = "chapter => G.STAGES.findIndex(stage => (stage.chapter | 0) === chapter)"
+
+
+# How solid a glyph is at one point (0 clear, 255 solid) when it is drawn on its own, away from the page:
+# what it looks like on a page that lacks the gradients the glyphs are filled with.
+GLYPH_ALPHA_AT = """async ([selector, xShare, yShare]) => {
+    const picture = new Image(), sidePx = 80;
+    picture.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(document.querySelector(selector)));
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = sidePx;
+    const context = canvas.getContext('2d');
+    context.drawImage(picture, 0, 0, sidePx, sidePx);
+    return context.getImageData(Math.round(xShare * sidePx), Math.round(yShare * sidePx), 1, 1).data[3];
+}"""
+MIDDLE = (0.5, 0.5)
+# The padlock's body, clear of its keyhole.
+LOWER_LEFT = (0.35, 0.72)
+
+
+def _assert_all_decode(game, urls):
+    assert urls
+    assert all(width > 0 for width in game.js(DECODED_WIDTHS, urls))
+
+
+def test_every_hero_has_a_portrait(new_game):
+    game = new_game(played(all_recruited=True))
+
+    portraits = dict(game.js(HERO_PICTURES))
+
+    assert sorted(portraits) == list(range(game.js("G.HEROES.length")))
+    _assert_all_decode(game, list(portraits.values()))
+
+
+def test_every_foe_has_a_picture(new_game):
+    game = new_game(played())
+
+    pictures = dict(game.js(FOE_PICTURES))
+
+    assert set(pictures) == set(game.js("Object.values(G.FOES).map(foe => foe.n)"))
+    assert len(set(pictures.values())) == len(pictures)
+    _assert_all_decode(game, list(pictures.values()))
+
+
+def test_every_gem_colour_has_a_picture(new_game):
+    game = new_game(played())
+    game.start_battle("G.stageCfg(0)")
+    game.page.click("#elh")
+
+    gems = game.js(GEM_PICTURES)
+
+    assert len(set(gems)) == game.js("new Set(G.HEROES.map(hero => hero.e)).size")
+    _assert_all_decode(game, gems)
+
+
+def test_every_stage_look_has_a_background(new_game):
+    game = new_game(played())
+    first_stage_of_each_chapter = game.js(BATTLES_IN_EVERY_LOOK)
+    battles = [f"G.stageCfg({stage})" for stage in first_stage_of_each_chapter] + ["G.towerCfg(1)"]
+    backgrounds = []
+
+    for battle in battles:
+        game.start_battle(battle)
+        backgrounds.append(game.js("document.getElementById('bgart').src"))
+
+    assert len(set(backgrounds)) == len(battles)
+    _assert_all_decode(game, backgrounds)
+
+
+def test_a_new_recruit_is_shown_in_a_round_portrait_that_fills_its_frame(new_game):
+    game = new_game(played(shards=30))
+    game.page.click('#nav [data-s="heroes"]')
+    game.page.click("[data-rec]")
+
+    frame = game.page.locator("#card .ring").bounding_box()
+    picture = game.page.locator("#card .ring img").bounding_box()
+
+    assert frame["width"] == frame["height"]
+    assert picture["width"] == picture["height"]
+    assert frame["width"] - picture["width"] < 10
+
+
+def test_an_earned_star_and_a_padlock_stay_solid_on_a_page_without_their_gradients(new_game):
+    game = new_game(played(cleared_stages=3))
+
+    assert game.js(GLYPH_ALPHA_AT, [".node.done .stars svg", *MIDDLE]) == 255
+    assert game.js(GLYPH_ALPHA_AT, [".node.lock .disc svg", *LOWER_LEFT]) == 255
+
+
+def test_every_chapter_has_its_own_painting_behind_its_map_its_bubbles_and_its_foes(new_game):
+    game = new_game(played(cleared_stages=1_000))
+    chapters = range(game.page.locator("[data-ch]").count())
+    maps, bubbles, scenes = [], [], []
+
+    for chapter in chapters:
+        game.page.click(f'[data-ch="{chapter}"]')
+        maps += game.js(BACKDROPS_OF, "#main")
+        bubbles += game.js(BACKDROPS_OF, ".node .disc")
+        game.js("stage => G.preCard({mode: 'stage', stage})", game.js(FIRST_STAGE_OF, chapter))
+        scenes += game.js(BACKDROPS_OF, ".preview.scene")
+        game.page.click("#close")
+
+    for pictures in (maps, bubbles, scenes):
+        assert len(set(pictures)) == len(chapters)
+        _assert_all_decode(game, pictures)

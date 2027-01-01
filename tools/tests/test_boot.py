@@ -50,6 +50,15 @@ def test_intro_taller_than_the_screen_scrolls_from_its_top_to_its_button(new_gam
     assert 0 <= button["top"] and button["bottom"] <= screen_height
 
 
+def test_the_game_starts_while_the_font_host_does_not_answer(new_game):
+    game = new_game(font_host_hangs=True)
+    assert game.page.is_visible("#go")
+
+    _dismiss_intro(game)
+
+    assert game.page.is_visible(".node.next")
+
+
 def test_intro_is_shown_only_once(new_game):
     game = new_game()
     _dismiss_intro(game)

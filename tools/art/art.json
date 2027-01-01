@@ -1,0 +1,687 @@
+{
+  "model": {
+    "command": "mflux-generate-z-image-turbo",
+    "name": "z-image-turbo",
+    "quantizeBits": 6,
+    "steps": 9
+  },
+  "mattingModel": "birefnet-general",
+  "style": "Dark fantasy collectible card game illustration, richly hand-painted digital oil painting, visible confident brushwork, dramatic cinematic rim lighting, deep shadows, glowing magical highlights, intricate ornate detail, saturated jewel colours, epic heroic mood, masterpiece quality, sharp focus",
+  "kinds": {
+    "hero": {
+      "prompt": "Head and shoulders portrait of {name}, {subject}. Three-quarter view, looking at the viewer, face centred in the frame. {style}",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 400,
+      "heightPx": 400,
+      "webpQuality": 84,
+      "format": "webp"
+    },
+    "foe": {
+      "prompt": "Full body of {name}, {subject}. Facing the viewer, the whole creature small enough to fit entirely inside the central three quarters of the picture, nothing touching the picture edges, isolated on a plain flat dark charcoal studio background. {style}",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 640,
+      "heightPx": 640,
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "gem": {
+      "prompt": "Game icon of a single large loose cut gemstone, {name}, {subject}. No ring, no jewellery, no metal, no setting, just the stone. Seen straight from the front, centred, the whole gem inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background. Crisp polished facets, brilliant inner light, bright specular highlights, richly hand-painted digital oil painting, saturated jewel colour, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 256,
+      "heightPx": 256,
+      "webpQuality": 88,
+      "format": "webp"
+    },
+    "background": {
+      "prompt": "{name}, {subject}. Wide establishing landscape, no people, no creatures, no text, an empty flat stretch of dark ground across the bottom third of the picture, the edges falling into shadow. {style}",
+      "paintWidthPx": 1344,
+      "paintHeightPx": 736,
+      "isCutOut": false,
+      "widthPx": 1200,
+      "heightPx": 660,
+      "webpQuality": 80,
+      "format": "webp"
+    },
+    "effect": {
+      "prompt": "{name}: {subject}. Isolated on a pure solid black background, nothing else in the picture, no ground, no scenery, no text. A glowing magical visual effect for a fantasy game, luminous, high contrast against the black, richly hand-painted digital painting, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 320,
+      "heightPx": 320,
+      "webpQuality": 72,
+      "format": "webp"
+    },
+    "wordmark": {
+      "prompt": "{name}: {subject}. Horizontal, centred, correctly spelled, written exactly once, isolated on a plain flat dark charcoal studio background, nothing else in the picture. Richly hand-painted digital oil painting, dramatic rim lighting, masterpiece quality, sharp focus",
+      "paintWidthPx": 1344,
+      "paintHeightPx": 448,
+      "isCutOut": true,
+      "widthPx": 540,
+      "heightPx": 180,
+      "webpQuality": 88,
+      "format": "webp"
+    },
+    "map": {
+      "prompt": "{name}, {subject}. A tall vertical fantasy landscape painting seen from a high vantage point, a winding road leading from the bottom of the picture up into the far distance at the top, no people, no creatures, no text, dark and muted enough to sit behind game interface elements. {style}",
+      "paintWidthPx": 768,
+      "paintHeightPx": 1344,
+      "isCutOut": false,
+      "widthPx": 720,
+      "heightPx": 1260,
+      "webpQuality": 78,
+      "format": "webp"
+    },
+    "texture": {
+      "prompt": "{name}: {subject}. A flat game interface texture seen straight from the front, evenly lit, filling the entire picture from edge to edge, no objects, no text, no border, no perspective. Richly hand-painted digital painting, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 512,
+      "heightPx": 512,
+      "webpQuality": 82,
+      "format": "webp"
+    },
+    "icon512": {
+      "prompt": "App icon for a fantasy match-three game: {subject}. A bold simple shape that reads at thumbnail size, centred and large, the gem and its flames together filling about two thirds of the picture's width and height, the background filling the whole square to every edge, no text, no letters, no border, no frame. Richly hand-painted digital oil painting, dramatic rim lighting, saturated jewel colours, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 512,
+      "heightPx": 512,
+      "format": "png"
+    },
+    "icon192": {
+      "prompt": "App icon for a fantasy match-three game: {subject}. A bold simple shape that reads at thumbnail size, centred and large, the gem and its flames together filling about two thirds of the picture's width and height, the background filling the whole square to every edge, no text, no letters, no border, no frame. Richly hand-painted digital oil painting, dramatic rim lighting, saturated jewel colours, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 192,
+      "heightPx": 192,
+      "format": "png"
+    },
+    "ornament96": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 96,
+      "heightPx": 96,
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "ornament192": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 192,
+      "heightPx": 192,
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "ornament256": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 256,
+      "heightPx": 256,
+      "webpQuality": 86,
+      "format": "webp"
+    },
+    "ornament320": {
+      "prompt": "Game interface art of {name}, {subject}. Seen straight from the front, centred, the whole object inside the central three quarters of the picture, isolated on a plain flat dark charcoal studio background, no text. Richly hand-painted digital oil painting, dramatic rim lighting, intricate detail, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "widthPx": 320,
+      "heightPx": 320,
+      "webpQuality": 86,
+      "format": "webp"
+    }
+  },
+  "pictures": [
+    {
+      "id": "heroes/brann",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Brann the Ember Knight",
+      "subject": "a battle-worn human knight in his thirties with a short beard and a scar on his cheek, polished steel plate armour with gold trim, open-faced steel helm with a flowing crimson plume, crimson tabard, stern determined gaze, drifting embers, blazing red and orange firelit background"
+    },
+    {
+      "id": "heroes/mira",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Mira the Tide Mage",
+      "subject": "a serene woman with long silver-white hair under a deep blue hood, a thin gold circlet set with a sapphire on her brow, flowing ocean-blue robes with a gold pendant, calm knowing gaze, swirling water and sea spray around her, deep glowing blue ocean background"
+    },
+    {
+      "id": "heroes/thorn",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Thorn the Grove Warden",
+      "subject": "a broad-shouldered man with warm brown skin and a thick braided brown beard, a crown of stag antlers wound with green leaves, a fur mantle over a mossy green cloak, a wooden staff across his shoulder, kind steady green eyes, drifting leaves, sunlit emerald forest background"
+    },
+    {
+      "id": "heroes/solene",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Solene the Dawn Cleric",
+      "subject": "a gentle young woman with long golden braids, a golden sun circlet on her brow, ivory robes with a golden sun medallion, a soft radiant halo of light behind her head, compassionate gaze, warm golden sunrise background with rays of light"
+    },
+    {
+      "id": "heroes/vex",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Vex the Shade Rogue",
+      "subject": "a lean rogue in a deep violet hood, the lower face covered by a dark cloth mask, faintly glowing violet eyes, dark leather armour with crossed straps and a silver buckle, a dagger hilt at the shoulder, wisps of living shadow, deep purple moonless night background"
+    },
+    {
+      "id": "heroes/kael",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Kael the Pyre Herald",
+      "subject": "a fierce young warrior with a wild swept-back mane of flame-red hair, bronze skin, a scar through one eyebrow, brown leather armour with one golden pauldron bearing a flame emblem, an ivory war horn slung at his shoulder, defiant shout-ready expression, flying sparks, burning orange war-camp background"
+    },
+    {
+      "id": "heroes/isolde",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Isolde the Frost Oracle",
+      "subject": "a pale regal woman with ice-white hair under a sheer frost veil, a tall crown of clear ice crystals, a deep blue gown with a white fur collar and an ice-crystal pendant, distant far-seeing pale blue eyes, falling snow, cold glowing blue glacier background"
+    },
+    {
+      "id": "heroes/aurelia",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Aurelia the Sun Paladin",
+      "subject": "a noble woman paladin with long golden braids, a winged silver and gold helm, polished silver plate armour with a golden sun emblem on the breastplate, a white cloak, calm resolute gaze, radiant golden light streaming from behind her"
+    },
+    {
+      "id": "heroes/morrow",
+      "kind": "hero",
+      "seed": 11,
+      "name": "Morrow the Grave Reaper",
+      "subject": "a gaunt pale figure with long silver hair under a dark violet hood, eerie glowing pale-blue eyes, carved bone pauldrons over dark purple robes with an amethyst clasp, the curved steel blade of a great scythe rising behind one shoulder, cold violet graveyard mist background"
+    },
+    {
+      "id": "foes/goblin",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Bog Goblin",
+      "subject": "a hunched swamp goblin with mottled green skin, huge pointed ears, yellow eyes and a scarred brow, crooked fangs, a ragged brown hooded cloak, clutching a rusty jagged dagger, moss and mud dripping from it",
+      "figureScale": 0.6
+    },
+    {
+      "id": "foes/imp",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Cinder Imp",
+      "subject": "a small wiry fire imp with glowing red skin, curved bone horns, tattered crimson bat wings, burning yellow eyes, needle teeth in a wicked grin, a barbed tail, embers trailing from its claws",
+      "figureScale": 0.6
+    },
+    {
+      "id": "foes/wisp",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Mire Wisp",
+      "subject": "a floating will-o'-the-wisp spirit, a teardrop of pale blue ghost-flame with a skull-like face of dark hollow eyes inside it, trailing misty tendrils, small sparks of light orbiting it",
+      "figureScale": 0.55
+    },
+    {
+      "id": "foes/golem",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Rune Golem",
+      "subject": "a hulking golem built of cracked mossy stone blocks, a glowing golden rune carved into its chest, glowing golden eyes in a square stone head, massive stone fists, golden light leaking from the cracks between its blocks",
+      "figureScale": 0.9
+    },
+    {
+      "id": "foes/wolf",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Dusk Wolf",
+      "subject": "a huge snarling shadow wolf with shaggy dark violet fur, glowing red eyes, bared fangs, hackles raised, wisps of darkness rising off its pelt, prowling toward the viewer",
+      "figureScale": 0.75
+    },
+    {
+      "id": "foes/wyrm",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Ashen Wyrm",
+      "subject": "a colossal horned dragon whose black volcanic-rock hide is split by glowing molten lava cracks, huge wings spread wide, rearing up and roaring, fire in its throat",
+      "figureScale": 1.0
+    },
+    {
+      "id": "foes/troll",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Frost Troll",
+      "subject": "a massive frost troll with pale blue-grey skin, a heavy brow, yellowed tusks, shaggy white fur over its shoulders, icicles hanging from its arms, a crude ice-crusted stone club in one fist",
+      "figureScale": 0.9
+    },
+    {
+      "id": "foes/shard",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Shardling",
+      "subject": "a living cluster of sharp pale-blue ice crystals floating upright, a single glowing golden eye inside its tall central crystal, smaller shards orbiting it, glittering frost",
+      "figureScale": 0.7
+    },
+    {
+      "id": "foes/wraith",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Hollow Wraith",
+      "subject": "a floating wraith, an empty tattered purple hooded robe with only darkness inside and two glowing violet eyes, skeletal clawed hands reaching out, its ragged hem dissolving into smoke",
+      "figureScale": 0.8
+    },
+    {
+      "id": "foes/lich",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Rime Lich",
+      "subject": "an undead sorcerer king, a bare skull face with glowing icy blue eye sockets, a crown of jagged ice, royal dark-blue robes with gold trim and ice pauldrons, raising a staff topped with a glowing frost crystal, swirling snow",
+      "figureScale": 0.9
+    },
+    {
+      "id": "foes/ogre",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Cinder Ogre",
+      "subject": "a towering brutish ogre with scorched red-orange skin cracked by glowing lava veins, short horns, huge lower tusks, iron-studded shoulder plates, a massive smouldering club resting on its shoulder",
+      "figureScale": 0.95
+    },
+    {
+      "id": "foes/witch",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Ash Witch",
+      "subject": "a sinister witch with ashen grey-green skin, glowing orange eyes, long lank grey hair under a dark purple hood and robes, holding a crooked staff topped with a burning orb, ash and cinders swirling around her",
+      "figureScale": 0.8
+    },
+    {
+      "id": "foes/yeti",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Frost Yeti",
+      "subject": "a colossal yeti with thick white fur, a pale blue face, curved ram horns, roaring with fangs bared, enormous clawed arms raised, snow flying off its fur",
+      "figureScale": 0.95
+    },
+    {
+      "id": "foes/knight",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Glacier Knight",
+      "subject": "a towering faceless knight in polished silver plate armour encrusted with ice spikes, a closed great helm with a glowing golden visor slit and an ice-crystal crest, a white and gold tabard, a great frozen sword held point down in both gauntlets",
+      "figureScale": 0.9
+    },
+    {
+      "id": "foes/thorn",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Thornling",
+      "subject": "a small malicious plant creature, a round green bulb body with a fanged grin and glowing yellow eyes, a sprout of leaves on its head, whipping thorny vine arms, stubby root feet",
+      "figureScale": 0.55
+    },
+    {
+      "id": "foes/weaver",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Venom Weaver",
+      "subject": "a giant dark purple spider with a glowing green marking on its bloated abdomen, many glowing green eyes, long fangs dripping green venom, long spindly legs spread wide",
+      "figureScale": 0.75
+    },
+    {
+      "id": "foes/beetle",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Sunshell Beetle",
+      "subject": "a giant scarab beetle with a gleaming polished golden domed shell, dark bronze legs and a curved horn, small glowing amber eyes, warm light radiating from the shell",
+      "figureScale": 0.65
+    },
+    {
+      "id": "foes/bloom",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Corpse Bloom",
+      "subject": "a monstrous carnivorous flower, fleshy crimson and pink petals around a gaping round maw ringed with teeth, thick thorned stalks and grasping roots, glowing green spores drifting around it",
+      "figureScale": 0.9
+    },
+    {
+      "id": "foes/viper",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Nightfang Viper",
+      "subject": "a giant coiled cobra with dark purple-black scales, a flared hood marked with a glowing green ring, slit glowing green eyes, long venomous fangs, rearing up to strike",
+      "figureScale": 0.85
+    },
+    {
+      "id": "foes/treant",
+      "kind": "foe",
+      "seed": 21,
+      "name": "the Elder Treant",
+      "subject": "an ancient towering tree giant, a gnarled bark body with a scowling face and glowing green eyes, a crown of leafy branches, massive root legs and long branch arms, moss and hanging vines",
+      "figureScale": 1.0
+    },
+    {
+      "id": "gems/fire",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a fire ruby",
+      "subject": "a deep red hexagon-shaped ruby with six straight sides and an ember glowing at its heart",
+      "figureScale": 1.0
+    },
+    {
+      "id": "gems/water",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a water sapphire",
+      "subject": "a bright blue teardrop-shaped sapphire, the point at the top and the round end at the bottom, with a ripple of light inside",
+      "figureScale": 1.0
+    },
+    {
+      "id": "gems/nature",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a nature emerald",
+      "subject": "a vivid green tall rectangular emerald-cut emerald with cut corners and a soft leaf-green glow inside",
+      "figureScale": 1.0
+    },
+    {
+      "id": "gems/light",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a light topaz",
+      "subject": "a radiant golden yellow perfectly round brilliant-cut topaz with a sunburst of star-like facets, shining like a small sun",
+      "figureScale": 1.0
+    },
+    {
+      "id": "gems/dark",
+      "kind": "gem",
+      "seed": 32,
+      "name": "a dark amethyst",
+      "subject": "a deep violet triangle-shaped trillion-cut amethyst with three straight sides, one point at the top, and a dim purple glow inside",
+      "figureScale": 1.0
+    },
+    {
+      "id": "backgrounds/ashen-vale",
+      "kind": "background",
+      "seed": 41,
+      "name": "The Ashen Vale at dusk",
+      "subject": "a scorched volcanic valley under a crimson and purple sky, a ruined black castle with lit windows on a far ridge, a pale full moon, rivers of dim lava in the distance, drifting embers and ash"
+    },
+    {
+      "id": "backgrounds/frostfang-peaks",
+      "kind": "background",
+      "seed": 43,
+      "name": "The Frostfang Peaks at night",
+      "subject": "jagged ice mountains under a deep blue sky with a green aurora, a frozen fortress carved into a far cliff, glowing blue glaciers, falling snow"
+    },
+    {
+      "id": "backgrounds/thornwild",
+      "kind": "background",
+      "seed": 41,
+      "name": "The Thornwild",
+      "subject": "an ancient overgrown jungle of giant twisted trees and thorned vines, shafts of green-gold light through the canopy, a ruined mossy stone temple in the distance, glowing spores in the air"
+    },
+    {
+      "id": "backgrounds/endless-tower",
+      "kind": "background",
+      "seed": 41,
+      "name": "The Endless Tower",
+      "subject": "the interior of an impossibly tall dark stone tower, a vast circular hall with a spiral stair climbing into violet mist, arcane purple runes glowing on the walls, tall arched windows showing a starry night"
+    },
+    {
+      "id": "effects/fireball",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A falling meteor",
+      "subject": "a single blazing fireball with a long trail of flame and sparks streaking straight down from the top of the picture to the bottom"
+    },
+    {
+      "id": "effects/fire-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A fire explosion",
+      "subject": "a round burst of orange and yellow flame and flying embers seen from the front, centred"
+    },
+    {
+      "id": "effects/fire-slash",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A flaming sword slash",
+      "subject": "one wide crescent arc of fire, like the trail of a sword swing, curving from upper left to lower right, with sparks flying off it"
+    },
+    {
+      "id": "effects/ice-shard",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A falling ice shard",
+      "subject": "a single long sharp icicle crystal of glowing pale blue ice pointing straight down, with a frosty trail of snow above it"
+    },
+    {
+      "id": "effects/frost-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A frost explosion",
+      "subject": "a round burst of shattering pale blue ice crystals and snowflakes flying outward from the centre, seen from the front"
+    },
+    {
+      "id": "effects/wave",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A tidal wave",
+      "subject": "one great curling wave of glowing blue-green sea water with white foam and spray, seen from the side, filling the width of the picture"
+    },
+    {
+      "id": "effects/water-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A water splash",
+      "subject": "a round crown-shaped splash of bright blue water droplets bursting outward from the centre, seen from the front"
+    },
+    {
+      "id": "effects/leaf-swirl",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A healing swirl",
+      "subject": "a spiral of glowing green leaves and golden sparkles rising upward, soft green light at its centre"
+    },
+    {
+      "id": "effects/light-beam",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A pillar of holy light",
+      "subject": "one vertical column of brilliant golden-white light coming straight down from the top of the picture to the bottom, with drifting golden motes"
+    },
+    {
+      "id": "effects/sun-seal",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A golden magic seal",
+      "subject": "a flat circular arcane sigil of glowing golden lines with a sun symbol at its centre, seen straight from the front, centred"
+    },
+    {
+      "id": "effects/shield",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A magic shield",
+      "subject": "a translucent dome of golden light made of hexagonal panels, seen from the front, glowing brightest along its edge"
+    },
+    {
+      "id": "effects/shadow-slash",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A scythe slash",
+      "subject": "one wide crescent arc of violet and black shadow energy, like the trail of a scythe swing, curving from upper right to lower left, with wisps of purple smoke"
+    },
+    {
+      "id": "effects/shadow-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A burst of darkness",
+      "subject": "a round burst of swirling violet smoke and purple sparks flying outward from the centre, seen from the front"
+    },
+    {
+      "id": "effects/lightning",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A lightning bolt",
+      "subject": "one jagged bolt of white-gold lightning running straight across the picture from the left edge to the right edge, with small branching forks"
+    },
+    {
+      "id": "effects/star-burst",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A burst of light",
+      "subject": "a brilliant white-gold star of light with many long sharp rays and a ring shockwave, seen from the front, centred"
+    },
+    {
+      "id": "effects/impact",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A hit spark",
+      "subject": "a small sharp burst of white and orange sparks and short streaks flying outward from a bright centre, seen from the front"
+    },
+    {
+      "id": "ui/logo",
+      "kind": "wordmark",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "A game title logo",
+      "subject": "the single word \"EMBERFALL\" in large ornate fantasy capital letters forged of molten gold, with glowing ember cracks in the metal and a few sparks rising from the letters"
+    },
+    {
+      "id": "ui/ring",
+      "kind": "ornament320",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a round medallion frame",
+      "subject": "one thick circular ring of dark wrought iron with brass trim, round rivets and engraved scrollwork, like the rim of an old shield, its centre completely empty and open so the background shows through the hole"
+    },
+    {
+      "id": "maps/ashen-vale",
+      "kind": "map",
+      "seed": 71,
+      "name": "The road through the Ashen Vale",
+      "subject": "a scorched volcanic valley at dusk, a road of dark stone winding between rivers of dim lava and dead trees toward a ruined black castle on a ridge under a crimson and purple sky"
+    },
+    {
+      "id": "maps/frostfang-peaks",
+      "kind": "map",
+      "seed": 71,
+      "name": "The pass through the Frostfang Peaks",
+      "subject": "a frozen mountain pass at night, a snowy trail winding between jagged ice cliffs and frozen waterfalls toward a fortress of ice under a green aurora"
+    },
+    {
+      "id": "maps/thornwild",
+      "kind": "map",
+      "seed": 71,
+      "name": "The trail through the Thornwild",
+      "subject": "an ancient overgrown jungle, a mossy trail winding between giant twisted trees and thorned vines toward a ruined stone temple glowing with green-gold light"
+    },
+    {
+      "id": "ui/wood",
+      "kind": "texture",
+      "seed": 63,
+      "name": "Old oak boards",
+      "subject": "a flat wall of dark aged oak boards running horizontally across the whole picture, worn grain, small nicks and scratches, a warm brown with nearly black seams between the boards, only wood, no metal, no nails, no lid, no chest"
+    },
+    {
+      "id": "ui/iron",
+      "kind": "texture",
+      "seed": 62,
+      "name": "Dark forged iron",
+      "subject": "a sheet of dark forged iron with a fine even grain and a soft brushed sheen, nearly uniform from edge to edge, no blotches, no rust, no dents, no rim"
+    },
+    {
+      "id": "ui/brass",
+      "kind": "texture",
+      "seed": 61,
+      "name": "Old polished brass",
+      "subject": "a sheet of warm golden aged brass with a softly brushed surface, faint scratches and darker tarnish toward the edges"
+    },
+    {
+      "id": "ui/corner",
+      "kind": "ornament192",
+      "seed": 62,
+      "figureScale": 1.0,
+      "name": "a flat decorative metal corner ornament for a frame",
+      "subject": "one flat L-shaped filigree corner piece of dark wrought iron with brass trim and a few round rivets, lying flat, its corner at the top left, one arm running to the right and the other running straight down, both arms the same length, nothing else in the picture"
+    },
+    {
+      "id": "ui/chest",
+      "kind": "ornament256",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a treasure chest",
+      "subject": "a small old wooden treasure chest with iron bands, brass corners and a brass lock, its lid open, overflowing with gold coins and glowing gems, golden light spilling out"
+    },
+    {
+      "id": "ui/coin",
+      "kind": "ornament96",
+      "seed": 62,
+      "figureScale": 1.0,
+      "name": "a gold coin",
+      "subject": "a single thick gold coin with a plain raised rim and a small flame emblem stamped in its centre, shining, no lettering, no words, no numbers"
+    },
+    {
+      "id": "ui/shard",
+      "kind": "ornament96",
+      "seed": 64,
+      "figureScale": 1.0,
+      "name": "a magic shard",
+      "subject": "a single chunky glowing teal crystal shaped like a kite or a rhombus, nearly as wide as it is tall, with a broad flat face and a point at the top and the bottom, light inside"
+    },
+    {
+      "id": "icons/app-512",
+      "kind": "icon512",
+      "seed": 84,
+      "name": "Emberfall app icon",
+      "subject": "a single large faceted ember-red ruby wreathed in curling flames and glowing from within, a few sparks rising, on a dark burgundy and black background with a faint golden glow behind the gem"
+    },
+    {
+      "id": "icons/app-192",
+      "kind": "icon192",
+      "seed": 84,
+      "name": "Emberfall app icon",
+      "subject": "a single large faceted ember-red ruby wreathed in curling flames and glowing from within, a few sparks rising, on a dark burgundy and black background with a faint golden glow behind the gem"
+    },
+    {
+      "id": "effects/poison-cloud",
+      "kind": "effect",
+      "seed": 52,
+      "name": "A cloud of poison",
+      "subject": "a round billowing puff of sickly yellow-green toxic smoke with a few glowing green droplets, seen from the front, centred"
+    },
+    {
+      "id": "effects/shock-ring",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A shockwave",
+      "subject": "one thin flat ring of pale gold light seen from the front as a perfect circle, glowing brightest on its edge, with faint sparks along it, centred"
+    },
+    {
+      "id": "effects/comet",
+      "kind": "effect",
+      "seed": 51,
+      "name": "A streak of light",
+      "subject": "one small bright white-hot spark with a long tapering tail of light behind it, flying straight up from the bottom of the picture toward the top"
+    },
+    {
+      "id": "effects/water-bolt",
+      "kind": "effect",
+      "seed": 52,
+      "name": "A bolt of water",
+      "subject": "one spear-shaped bolt of bright blue water with a trail of droplets and spray behind it, flying straight up from the bottom of the picture toward the top"
+    }
+  ]
+}

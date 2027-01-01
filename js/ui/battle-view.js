@@ -1,9 +1,11 @@
-import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, POWER, ROWS, TUNING, asPct } from '../data.js';
+import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, POWER, ROWS, TIER, TUNING, asPct } from '../data.js';
 import { adv, beatBy, foeMoveKey, spDesc } from '../rules.js';
 import { persist, save } from '../save.js';
-import { foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
+import { foeFigureTopPct, foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
 import { $ } from './dom.js';
+import { playEffect, playMotion, showNumber } from './fx.js';
+import { setSpeed, wait } from './pace.js';
 
 const boardEl = $('board'),
   wrapEl = $('wrap'),
@@ -11,22 +13,15 @@ const boardEl = $('board'),
   teamEl = $('team'),
   infoEl = $('info'),
   timerEl = $('timer');
+/* How long the player is given to read what a blow did, once it has landed. */
+const HIT_READ_MS = 70,
+  MOVE_READ_MS = 260,
+  POWER_GEM_BLAST_MS = 120;
 const DEFAULT_INFO = 'Swipe gems to match 3 or more',
   STICKY = { sticky: true },
   TITLE_COLOUR = '#ffcf6b',
   HEAL_COLOUR = '#7dffaa';
 
-/* ---------- pacing ---------- */
-let speed = 1;
-function setSpeed(newSpeed) {
-  speed = newSpeed;
-}
-const wait = (ms) => new Promise((done) => setTimeout(done, ms * speed));
-async function lunge(el, ms) {
-  el.classList.add('atk');
-  await wait(ms);
-  el.classList.remove('atk');
-}
 function replay(el, className) {
   el.classList.remove(className);
   /* Reading the size makes the browser forget the animation, so that adding the class starts it again. */
@@ -61,7 +56,6 @@ function pointAtHero(slot) {
   $('coach')?.remove();
   coach.id = 'coach';
   coach.textContent = `Tap ${hero.n} to unleash ${hero.sp}`;
-  coach.style.left = '50%';
   teamEl.appendChild(coach);
   const heroBox = teamEl.children[slot].getBoundingClientRect(),
     coachBox = coach.getBoundingClientRect();
@@ -78,13 +72,14 @@ function skillReady(slot) {
 }
 
 /* ---------- the board ---------- */
+/* From the board's outer edge to its first gem: its border and its padding. */
+const BOARD_EDGE_PX = 5;
 let gemEl = [],
   cell = 50,
   sel = -1,
   hasShownPowerGemTip = false;
 const rowOf = (i) => (i / COLS) | 0,
   colOf = (i) => i % COLS;
-const pos = (i) => `translate(${colOf(i) * cell}px,${rowOf(i) * cell}px)`;
 function placeRC(gem, row, col) {
   gem.style.transform = `translate(${col * cell}px,${row * cell}px)`;
 }
@@ -116,9 +111,7 @@ function size() {
   setBoardSize();
   shrinkBoardFor(stage, 200, 48);
   shrinkBoardFor(stage, 140, 30);
-  const room = stage.clientHeight - 78;
-  stage.style.setProperty('--bs', Math.round(Math.max(90, Math.min(196, room / 0.82))) + 'px');
-  stage.style.setProperty('--fs', Math.round(Math.max(52, Math.min(92, room - 6))) + 'px');
+  fitFoes();
   document.documentElement.style.setProperty('--cell', cell + 'px');
   boardEl.classList.add('nt');
   gemEl.forEach(place);
@@ -132,36 +125,52 @@ function buildGems() {
     const gem = mkGem(colour, rowOf(i), colOf(i));
     gem.classList.toggle('ice', S.ice[i] > 0);
     gem.classList.toggle('vine', S.vine[i] > 0);
-    setPw(gem, S.pw[i]);
+    setPw(gem, S.pw[i], colour);
     return gem;
   });
   boardEl.offsetHeight;
   boardEl.classList.remove('nt');
 }
-function setPw(gem, kind) {
-  gem.classList.remove('pw1', 'pw2', 'pw3');
-  if (kind) gem.classList.add('pw' + kind);
+/* A power gem holds its energy inside the stone: the overlay is cut to the shape of the gem's own picture. */
+function setPw(gem, kind, colour) {
+  const held = gem.querySelector('.held');
+  if (held) held.remove();
+  gem.classList.remove('pw1', 'pw2', 'pw3', 'holds');
+  if (!kind) return;
+  const stone = `url(${gemURL(colour)})`;
+  gem.classList.add('pw' + kind, 'holds');
+  gem.insertAdjacentHTML(
+    'beforeend',
+    `<i class="held" style="background-image:${stone};-webkit-mask-image:${stone};mask-image:${stone}"></i>`,
+  );
 }
-function burst(i, colour) {
-  const ring = document.createElement('div');
-  ring.className = 'burst';
-  ring.style.setProperty('--p', pos(i));
-  ring.style.color = colour;
-  boardEl.appendChild(ring);
-  setTimeout(() => ring.remove(), 450);
+/* Where cells are in the window: an effect is placed on them, and they have no element of their own. */
+function cellBoxes(cells) {
+  const board = boardEl.getBoundingClientRect();
+  return cells.map((i) => ({
+    left: board.left + BOARD_EDGE_PX + colOf(i) * cell,
+    top: board.top + BOARD_EDGE_PX + rowOf(i) * cell,
+    width: cell,
+    height: cell,
+  }));
 }
-function beam(i, kind) {
-  const ray = document.createElement('div'),
-    isRow = kind === POWER.row;
-  ray.className = isRow ? 'beam' : 'beam v';
-  ray.style.width = (isRow ? cell * COLS : cell) + 'px';
-  ray.style.height = (isRow ? cell : cell * ROWS) + 'px';
-  ray.style.setProperty('--t', isRow ? `translate(0px,${rowOf(i) * cell}px)` : `translate(${colOf(i) * cell}px,0px)`);
-  boardEl.appendChild(ray);
-  setTimeout(() => ray.remove(), 420);
+/* The row or the column through a cell, as a box that runs along it: a column is a row turned a quarter. */
+function lineBox(i, kind) {
+  const board = boardEl.getBoundingClientRect(),
+    isRow = kind === POWER.row,
+    lengthPx = cell * (isRow ? COLS : ROWS),
+    centreX = board.left + BOARD_EDGE_PX + cell * (isRow ? COLS / 2 : colOf(i) + 0.5),
+    centreY = board.top + BOARD_EDGE_PX + cell * (isRow ? rowOf(i) + 0.5 : ROWS / 2);
+  return {
+    left: centreX - lengthPx / 2,
+    top: centreY - cell / 2,
+    width: lengthPx,
+    height: cell,
+    turns: isRow ? 0 : 0.25,
+  };
 }
-function flash(cells) {
-  for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('flash');
+function swell(cells) {
+  for (const i of cells) playMotion(gemEl[i].firstElementChild, 'swell');
 }
 function clearSel() {
   if (sel >= 0 && gemEl[sel]) gemEl[sel].classList.remove('sel');
@@ -172,42 +181,49 @@ function setSel(i) {
   sel = i;
   gemEl[i].classList.add('sel');
 }
-let redraw = false;
-function redrawIfDue() {
-  if (!redraw) return;
-  redraw = false;
-  clearSel();
-  buildGems();
-}
-/* A phone can drop the pictures of a tab it put to sleep; on the way back everything is drawn afresh, at
-   once if the board is still and otherwise when the move in progress is over. */
-function repaint() {
-  if (!S || $('app').hidden) return;
-  if (!['player', 'idle', 'over'].includes(S.phase)) {
-    redraw = true;
-    return;
-  }
-  clearSel();
-  buildGems();
-  for (const img of [...foesEl.querySelectorAll('img'), ...teamEl.querySelectorAll('img')]) {
-    const url = img.src;
-    img.src = '';
-    img.src = url;
-  }
-  redraw = false;
-}
 
 /* ---------- foes, team and bars ---------- */
+const FOE_GAP_PX = 4,
+  FOES_SIDE_PADDING_PX = 8,
+  FULL_LINE_UP = 3;
+/* An ordinary foe's box is always its share of a full row of three, however many foes are there: a goblin
+   met alone, or beside a boss, is then never drawn larger than a troll met in a trio, and the sizes painted
+   into the pictures hold from one battle to the next. A boss takes the width the others leave. */
+function foeBoxWidthsPx(rowPx, isBossAt) {
+  const ordinaryPx = (rowPx - FOE_GAP_PX * (FULL_LINE_UP - 1)) / FULL_LINE_UP,
+    ordinaryCount = isBossAt.filter((isBoss) => !isBoss).length,
+    bossCount = isBossAt.length - ordinaryCount,
+    bossPx = (rowPx - ordinaryCount * ordinaryPx - FOE_GAP_PX * (isBossAt.length - 1)) / bossCount;
+  return isBossAt.map((isBoss) => (isBoss ? bossPx : ordinaryPx));
+}
+/* Every foe is drawn in a square box as large as the stage allows: as tall as what the name plate under a
+   picture leaves, and no wider than its share of the row. How big a foe looks inside its box is painted
+   into its picture. */
+function fitFoes() {
+  const stage = $('stage'),
+    foes = [...foesEl.children];
+  if (!foes.length) return;
+  const picture = foes[0].querySelector('.spr'),
+    tallestFoePx = Math.max(...foes.map((foe) => foe.offsetHeight)),
+    aroundPicturePx = foesEl.offsetHeight - tallestFoePx + foes[0].offsetHeight - picture.offsetHeight,
+    tallestPx = stage.clientHeight - aroundPicturePx,
+    widthsPx = foeBoxWidthsPx(
+      stage.clientWidth - FOES_SIDE_PADDING_PX,
+      foes.map((foe) => foe.classList.contains('boss')),
+    );
+  foes.forEach((foe, i) => foe.style.setProperty('--fs', Math.floor(Math.min(tallestPx, widthsPx[i])) + 'px'));
+}
 function buildFoes() {
   foesEl.innerHTML = S.foes
     .map((f, i) => {
       const F = FOES[f.key];
-      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.isBoss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;
+      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.isBoss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span><span class="cd tag iron" style="--top:${foeFigureTopPct(f.key)}%"></span><span class="rage"></span></span><span class="bar"><b></b><span class="nm"><i style="background:${COL[F.e]}"></i><span class="nt">${F.n}</span></span></span></button>`;
     })
     .join('');
   $('wave').textContent = S.mode === 'tower' ? `Floor ${S.floor}` : `Wave ${S.wave + 1} of ${S.waves.length}`;
   $('sname').textContent = S.name;
   updFoes();
+  fitFoes();
 }
 function cooldownLabel(f) {
   const moveName = MOVES[foeMoveKey(f)].name || 'Attacks';
@@ -232,12 +248,17 @@ function updFoes() {
     el.classList.toggle('dead', f.hp <= 0);
   });
 }
+/* A foe that fell keeps its place while the blows of the turn still land around it, so that nothing aimed at
+   a neighbour misses. When the player's turn comes round, those left standing close up over it. */
+function closeRanks() {
+  for (const foe of foesEl.children) foe.classList.toggle('gone', foe.classList.contains('dead'));
+}
 let wasReady = [];
 function buildTeam() {
   teamEl.innerHTML = S.team
     .map((h, s) => {
       const H = HEROES[h];
-      return `<button class="hero panel" data-i="${s}" aria-label="${H.n}, ${H.sp}"><span class="rdy" aria-hidden="true">READY</span>${heroPortrait(h, S.ev[s])}<span class="ch"><b style="background:linear-gradient(90deg,${COL[H.e]},#fff);color:${COL[H.e]}"></b></span></button>`;
+      return `<button class="hero" data-i="${s}" aria-label="${H.n}, ${H.sp}"><span class="rdy tag" aria-hidden="true">READY</span>${heroPortrait(h, S.ev[s])}<span class="ch"><b style="background:linear-gradient(90deg,${COL[H.e]},#fff);color:${COL[H.e]}"></b></span></button>`;
     })
     .join('');
 }
@@ -276,19 +297,8 @@ function updBuffs() {
   lastBuffs = html;
   $('buffs').innerHTML = html;
 }
-function float(parent, text, colour, caption) {
-  const number = document.createElement('div');
-  number.className = 'fl';
-  number.style.color = colour;
-  number.textContent = text;
-  if (caption) {
-    const small = document.createElement('small');
-    small.textContent = caption;
-    number.appendChild(small);
-  }
-  parent.appendChild(number);
-  setTimeout(() => number.remove(), 950);
-}
+const figureOf = (foeIndex) => foesEl.children[foeIndex].querySelector('.spr img');
+const portraitOf = (slot) => teamEl.children[slot].querySelector('.ring');
 function banner(text, colour) {
   const el = $('banner');
   el.textContent = text;
@@ -299,22 +309,35 @@ function hitCaption(hit) {
   if (hit.isStrong) return 'STRONG';
   return hit.isWeak ? 'WEAK' : '';
 }
+/* What a blow does to the foe it lands on: the number pops, the foe flinches, and a foe it killed dissolves. */
+function foeStruck({ foeIndex, damage, isStrong, isKilled }, colour, caption) {
+  const figure = figureOf(foeIndex);
+  showNumber(figure, { text: damage, colour, caption, isBig: isStrong });
+  if (isKilled) playEffect('kill', { target: figure });
+  playMotion(figure, isKilled ? 'dissolve' : isStrong ? 'bigRecoil' : 'recoil');
+}
 function showFoeHits(hits) {
-  for (const hit of hits) float(foesEl.children[hit.foeIndex], hit.damage, COL[hit.element], hitCaption(hit));
+  for (const hit of hits) foeStruck(hit, COL[hit.element], hitCaption(hit));
   updFoes();
 }
 function showFoeHeals(heals, caption) {
-  for (const { foeIndex, amount } of heals) float(foesEl.children[foeIndex], '+' + amount, HEAL_COLOUR, caption);
+  const healed = heals.filter((heal) => heal.amount > 0);
+  if (!healed.length) return;
+  playEffect('foeHeal', { target: healed.map((heal) => figureOf(heal.foeIndex)) });
+  for (const { foeIndex, amount } of healed)
+    showNumber(figureOf(foeIndex), { text: '+' + amount, colour: HEAL_COLOUR, caption });
 }
 function showTeamHealed({ amount }) {
-  float(document.querySelector('.hpwrap'), '+' + amount, HEAL_COLOUR);
+  playEffect('teamHeal', { target: teamEl });
+  showNumber(teamEl, { text: '+' + amount, colour: HEAL_COLOUR });
   updHp();
 }
 function showTeamHurt({ damage, isShielded }) {
   const hurtEl = $('hurt');
   updHp();
-  float(document.querySelector('.hpwrap'), '-' + damage, '#ff6a7a', isShielded ? 'AEGIS' : '');
-  replay($('app'), 'shake');
+  showNumber(teamEl, { text: '-' + damage, colour: '#ff6a7a', caption: isShielded ? 'AEGIS' : '' });
+  if (isShielded) playEffect('aegisBlock', { target: teamEl });
+  playMotion(teamEl, 'shake');
   hurtEl.classList.add('on');
   setTimeout(() => hurtEl.classList.remove('on'), 60);
 }
@@ -347,12 +370,15 @@ const MOVE_SHOWS = {
   frozenCells(cells, foeName) {
     for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('ice');
     say(`${foeName} froze ${cells.length} gems for ${TUNING.freezeTurns} turns!`, STICKY);
+    return playEffect('afflict.frozenCells', { target: cellBoxes(cells) });
   },
   rootedCells(cells, foeName) {
     for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('vine');
     say(`${foeName} rooted ${cells.length} gems! Match next to them to break free.`, STICKY);
+    return playEffect('afflict.rootedCells', { target: cellBoxes(cells) });
   },
   poison({ turns }, foeName) {
+    playEffect('afflict.poison', { target: teamEl });
     updBuffs();
     say(`${foeName} poisoned your team for ${turns} turns. Thorn's Regrowth cures it.`, STICKY);
   },
@@ -379,15 +405,67 @@ const SPECIAL_SHOWS = {
     say(`Aegis blocks ${asPct(blockedFraction)}% of enemy damage for ${turns} turns`, STICKY);
   },
   recoloured({ cells, colour }) {
-    for (const i of cells) gemEl[i].innerHTML = gemImg(colour);
-    flash(cells);
-    return wait(500);
+    for (const i of cells) {
+      gemEl[i].innerHTML = gemImg(colour);
+      setPw(gemEl[i], S.pw[i], colour);
+    }
+    swell(cells);
+    return wait(400);
   },
   shattered({ cells }) {
-    flash(cells);
-    return wait(450);
+    swell(cells);
+    return wait(250);
   },
 };
+/* The places a special's recipe can name, for what the special did. */
+function specialPlaces(outcome) {
+  const { cells = [] } = outcome.recoloured || outcome.shattered || {},
+    alive = S.foes.flatMap((foe, foeIndex) => (foe.hp > 0 ? [figureOf(foeIndex)] : []));
+  return {
+    element: outcome.element,
+    target: (outcome.hits || []).map((hit) => figureOf(hit.foeIndex)),
+    foes: alive,
+    stage: $('stage'),
+    heroes: [...teamEl.querySelectorAll('.hero .ring')],
+    board: boardEl,
+    cells: cellBoxes(cells),
+  };
+}
+/* Chains are named as they grow: the word steps up at each combo size that pays a reward. */
+const COMBO_WORDS = [
+  [TIER.shock, 'Unstoppable'],
+  [TIER.bonus, 'Superb'],
+  [TIER.surge, 'Great'],
+  [0, 'Nice'],
+];
+const COMBO_LABEL_MS = 1100;
+function callOutCombo(combo, rewardsText) {
+  const label = $('combo'),
+    word = document.createElement('b'),
+    count = document.createElement('span');
+  word.textContent = COMBO_WORDS.find(([fromCombo]) => combo >= fromCombo)[1];
+  count.textContent = rewardsText || `×${combo} combo`;
+  label.textContent = '';
+  label.append(word, count);
+  label.classList.add('on');
+  playMotion(label, 'callout');
+}
+/* The gems of one colour that a match cleared: they flare and shatter, and their light goes to the heroes of
+   that colour, shared out between them. */
+function showMatched(cells, colour) {
+  const boxes = cellBoxes(cells),
+    slots = S.team.flatMap((heroIndex, slot) => (HEROES[heroIndex].e === colour ? [slot] : []));
+  for (const i of cells) {
+    gemEl[i].classList.add('lit');
+    setPw(gemEl[i], 0);
+    playMotion(gemEl[i].firstElementChild, 'shatter');
+  }
+  playEffect('match', { target: boxes, element: colour });
+  slots.forEach((slot, share) => {
+    const source = boxes.filter((_, k) => k % slots.length === share);
+    playEffect('charge', { source, target: portraitOf(slot), element: colour });
+  });
+}
 const REWARD_NAMES = { surge: 'Surge', shockwave: 'Shockwave', bonusMove: 'Bonus move' };
 const REFUSALS = {
   rooted: "Rooted gems can't move. Make a match next to them to break the roots.",
@@ -407,8 +485,8 @@ const battleView = {
     return wait(900);
   },
   playerTurnStarts({ readySlot }) {
-    redrawIfDue();
     updFoes();
+    closeRanks();
     renderTeam();
     updHp();
     updBuffs();
@@ -444,20 +522,20 @@ const battleView = {
     return wait(200);
   },
   powerGemsFired({ fired }) {
+    if (!fired.length) return undefined;
     for (const { cell: i, kind, swept } of fired) {
-      if (kind !== POWER.prism) beam(i, kind);
-      flash(swept);
+      const source = cellBoxes([i]);
+      if (kind === POWER.prism) playEffect('prismBlast', { source, target: cellBoxes(swept) });
+      else playEffect('lineBlast', { source, target: lineBox(i, kind) });
     }
+    return wait(POWER_GEM_BLAST_MS);
   },
-  comboGrew({ combo }) {
-    $('combo').textContent = `Combo ×${combo}`;
-    $('combo').classList.add('on');
-  },
+  comboGrew: ({ combo }) => callOutCombo(combo),
   powerGemsMade({ made }) {
+    playEffect('powerMade', { target: cellBoxes(made.map((gem) => gem.cell)) });
     for (const { cell: i, kind } of made) {
       gemEl[i].classList.remove('ice');
-      setPw(gemEl[i], kind);
-      replay(gemEl[i], 'flash');
+      setPw(gemEl[i], kind, S.board[i]);
     }
     if (hasShownPowerGemTip) return;
     hasShownPowerGemTip = true;
@@ -470,20 +548,19 @@ const battleView = {
     );
   },
   gemsCleared({ cells }) {
-    for (const { cell: i, colour } of cells) {
-      gemEl[i].classList.add('pop');
-      burst(i, COL[colour]);
+    boardEl.classList.add('dim');
+    for (const colour of ELEMENTS) {
+      const ofColour = cells.filter((gem) => gem.colour === colour).map((gem) => gem.cell);
+      if (ofColour.length) showMatched(ofColour, colour);
     }
     return wait(230);
   },
   rootsBroken({ cells }) {
-    for (const i of cells) {
-      if (!gemEl[i]) continue;
-      gemEl[i].classList.remove('vine');
-      burst(i, '#8ad13a');
-    }
+    playEffect('rootsBroken', { target: cellBoxes(cells) });
+    for (const i of cells) gemEl[i].classList.remove('vine');
   },
   gemsFell({ cleared, moves, spawned }) {
+    boardEl.classList.remove('dim');
     for (const i of cleared) {
       gemEl[i].remove();
       gemEl[i] = null;
@@ -505,24 +582,24 @@ const battleView = {
 
   teamHealed: showTeamHealed,
   async heroAttacks(hit) {
-    const heroEl = teamEl.children[hit.slot];
-    heroEl.classList.add('atk');
+    const target = figureOf(hit.foeIndex);
+    playMotion(teamEl.children[hit.slot], 'hop');
+    await playEffect('heroShot', { source: portraitOf(hit.slot), target, element: hit.element });
+    playEffect(hit.isStrong ? 'strongHit' : 'hit', { target, element: hit.element });
     showFoeHits([hit]);
-    await wait(240);
-    heroEl.classList.remove('atk');
+    await wait(HIT_READ_MS);
   },
   chargesChanged: () => renderTeam(),
-  shockwave({ hits }) {
+  async shockwave({ hits }) {
     banner('Shockwave!', '#ffe9b0');
-    for (const { foeIndex, damage } of hits) float(foesEl.children[foeIndex], damage, '#fff', 'SHOCKWAVE');
+    await playEffect('shockwave', { target: foesEl });
+    for (const hit of hits) foeStruck(hit, '#fff', 'SHOCKWAVE');
     updFoes();
-    return wait(450);
+    await wait(290);
   },
   comboRewarded({ combo, rewards }) {
-    const label = $('combo');
-    label.textContent = `×${combo} · ${rewards.map((reward) => REWARD_NAMES[reward]).join(' · ')}`;
-    label.classList.add('on');
-    setTimeout(() => label.classList.remove('on'), 1100);
+    callOutCombo(combo, `×${combo} · ${rewards.map((reward) => REWARD_NAMES[reward]).join(' · ')}`);
+    setTimeout(() => $('combo').classList.remove('on'), COMBO_LABEL_MS);
   },
   feverChanged({ hasStarted }) {
     if (hasStarted) banner('FEVER!', '#ffb347');
@@ -542,22 +619,28 @@ const battleView = {
   },
 
   enemyTurnStarts: () => wait(250),
-  foeWindsUp({ foeIndex }) {
+  foeWindsUp({ foeIndex, move }) {
     updFoes();
-    return lunge(foesEl.children[foeIndex], 220);
+    /* The figure lunges; its name plate, now at the very foot of the stage, stays where it can be read. */
+    return playMotion(figureOf(foeIndex), MOVES[move].banner ? 'bigLunge' : 'lunge');
   },
   async foeActs(outcome) {
     const move = MOVES[outcome.move],
       foeSpec = FOES[S.foes[outcome.foeIndex].key];
     if (move.banner) banner(move.name, move.banner === 'element' ? COL[foeSpec.e] : move.banner);
-    for (const [what, show] of Object.entries(MOVE_SHOWS))
-      if (what in outcome) show(outcome[what], foeSpec.n, outcome.foeIndex);
+    await playEffect('move.' + outcome.move, { source: figureOf(outcome.foeIndex), target: teamEl });
+    if (move.banner && outcome.hurt) playMotion($('app'), 'quake');
+    /* What a move lays on the board is waited for: nothing plays over the gems once the turn is the player's. */
+    const shown = Object.entries(MOVE_SHOWS)
+      .filter(([what]) => what in outcome)
+      .map(([what, show]) => show(outcome[what], foeSpec.n, outcome.foeIndex));
     updFoes();
-    await wait(380);
+    await Promise.all([...shown, wait(MOVE_READ_MS)]);
   },
   foesRegenerate: ({ heals }) => showFoeHeals(heals, 'REGEN'),
   async poisonHurts(hurt) {
     await wait(200);
+    playEffect('afflict.poison', { target: teamEl });
     showTeamHurt(hurt);
   },
   enemyTurnOver() {
@@ -591,12 +674,14 @@ const battleView = {
     }
     say(`${hero.n} used ${hero.sp}!`, STICKY);
     banner(hero.sp, COL[hero.e]);
-    return lunge(teamEl.children[slot], 650);
+    playEffect('cast', { target: portraitOf(slot), element: hero.e });
+    return playMotion(teamEl.children[slot], 'surge');
   },
   async heroSpecial(outcome) {
+    await playEffect('skill.' + outcome.skill, specialPlaces(outcome));
     for (const [what, show] of Object.entries(SPECIAL_SHOWS)) if (what in outcome) await show(outcome[what], outcome);
   },
-  specialOver: () => wait(500),
+  specialOver: () => wait(400),
   battleOver() {},
 };
 
@@ -604,8 +689,8 @@ const battleView = {
 let dragStart = null;
 function cellAt(e) {
   const box = boardEl.getBoundingClientRect(),
-    col = Math.floor((e.clientX - box.left - 5) / cell),
-    row = Math.floor((e.clientY - box.top - 5) / cell);
+    col = Math.floor((e.clientX - box.left - BOARD_EDGE_PX) / cell),
+    row = Math.floor((e.clientY - box.top - BOARD_EDGE_PX) / cell);
   return col < 0 || col >= COLS || row < 0 || row >= ROWS ? -1 : row * COLS + col;
 }
 const areNeighbours = (a, b) => a !== b && Math.abs(rowOf(a) - rowOf(b)) <= 1 && Math.abs(colOf(a) - colOf(b)) <= 1;
@@ -675,7 +760,6 @@ function onHeroTap(e) {
   say(emphasised(`${H.n}, ${H.t}`, ` · ${NAME[H.e]} · ${H.sp}: ${spDesc(S.team[s], S.ev[s])} (${S.charges[s]}%)`));
 }
 function onTabShownOrHidden() {
-  if (!document.hidden) requestAnimationFrame(repaint);
   if (!S || $('app').hidden || !$('ov').hidden) return;
   if (document.hidden) pauseTurnTimer();
   else resumeTurnTimer();
@@ -693,7 +777,6 @@ function initBattleView() {
   foesEl.addEventListener('click', onFoeTap);
   teamEl.addEventListener('click', onHeroTap);
   document.addEventListener('visibilitychange', onTabShownOrHidden);
-  addEventListener('pageshow', (e) => e.persisted && requestAnimationFrame(repaint));
   addEventListener('resize', size);
 }
 export { battleView, initBattleView, setSpeed };

@@ -28,8 +28,8 @@ def new_game(browser, base_url):
     with ExitStack() as pages:
         games = []
 
-        def _new_game(save=None, viewport=PHONE_VIEWPORT):
-            game = pages.enter_context(open_game(browser, base_url, save, viewport))
+        def _new_game(save=None, viewport=PHONE_VIEWPORT, **network):
+            game = pages.enter_context(open_game(browser, base_url, save, viewport, **network))
             games.append(game)
             return game
 

@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Every picture in art.json at the size and in the setting the game shows it. Serve the repository root
+     (python3 -m http.server) and open /tools/art/gallery.html. A picture is judged here, never at full size. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberfall art: every picture at game size</title>
+<style>
+  body{margin:0;padding:20px;background:#140a10;color:#f3e6d0;font:15px/1.4 system-ui,sans-serif}
+  h1{font-size:22px} h2{font-size:17px;margin:28px 0 10px;color:#e6ae42}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  figure{margin:0;text-align:center;font-size:12px;color:#b9a58c}
+  .ring{display:inline-block;border-radius:50%;padding:2px;background:linear-gradient(180deg,#fff0b0,#c8902e 50%,#6a3e0a)}
+  .ring img{display:block;border-radius:50%;object-fit:cover}
+  .stage{position:relative;width:412px;aspect-ratio:1200/660;border-radius:16px;overflow:hidden;border:1px solid #5a3a2a}
+  .stage>img{width:100%;height:100%;object-fit:cover;display:block}
+  .foes{position:absolute;left:0;right:0;bottom:6%;display:flex;justify-content:center;align-items:flex-end;gap:2px}
+  .stage .effect{position:absolute;left:50%;top:50%;width:70%;transform:translate(-50%,-50%);mix-blend-mode:screen}
+  .board{display:grid;grid-template-columns:repeat(7,56px);gap:3px;padding:6px;background:#1c1018;border-radius:14px;width:max-content}
+  .board div{width:56px;height:56px;background:#2a1a24;border-radius:10px}
+  .board img{width:100%;height:100%}
+  .plain img{display:block;max-width:240px;max-height:300px;background:#2a1c14}
+</style>
+<h1>Emberfall art: every picture at game size</h1>
+<div id="out"></div>
+<script type="module">
+import { CHAPTERS, STAGES } from '../../js/data.js';
+import { stageURL } from '../../js/art.js';
+
+const ROOT = '../../';
+const manifest = await (await fetch('art.json')).json();
+const ofKind = (kind) => manifest.pictures.filter((picture) => picture.kind === kind);
+const fileOf = (picture) => `${ROOT}art/${picture.id}.${manifest.kinds[picture.kind].format}`;
+const nameOf = (picture) => picture.id.split('/')[1];
+const out = document.getElementById('out');
+const section = (title, html) => out.insertAdjacentHTML('beforeend', `<h2>${title}</h2>${html}`);
+
+const PORTRAIT_SIZES_PX = [130, 78, 64, 44];
+section(
+  'Heroes, in their ring at the sizes the game uses',
+  ofKind('hero')
+    .map(
+      (hero) => `<div class="row" style="margin-bottom:10px">${PORTRAIT_SIZES_PX.map(
+        (sizePx) => `<span class="ring"><img src="${fileOf(hero)}" width="${sizePx}" height="${sizePx}" alt=""></span>`,
+      ).join('')}<figure>${nameOf(hero)}</figure></div>`,
+    )
+    .join(''),
+);
+
+/* A foe is shown on the background of the first chapter that fields it, which is where a player meets it. */
+const stageScene = (chapter, foeKeys, boxPx) => `<figure><div class="stage">
+  <img src="${ROOT}${stageURL(chapter.bg)}" alt="">
+  <div class="foes">${foeKeys.map((key) => `<img src="${ROOT}art/foes/${key}.webp" width="${boxPx}" alt="">`).join('')}</div>
+  </div>${foeKeys.join(' · ')}</figure>`;
+const met = new Set();
+for (const chapter of CHAPTERS) {
+  const newcomers = [];
+  for (const stage of STAGES.slice(chapter.firstStage, chapter.endStage))
+    for (const key of stage.waves.flat())
+      if (!met.has(key)) {
+        met.add(key);
+        newcomers.push(key);
+      }
+  const trios = [];
+  for (let i = 0; i < newcomers.length; i += 3) trios.push(newcomers.slice(i, i + 3));
+  section(`${chapter.n}: three foes side by side`, `<div class="row">${trios.map((trio) => stageScene(chapter, trio, 130)).join('')}</div>`);
+  section(`${chapter.n}: each foe alone`, `<div class="row">${newcomers.map((key) => stageScene(chapter, [key], 196)).join('')}</div>`);
+}
+
+section(
+  'Gems on a board',
+  `<div class="board">${Array.from({ length: 42 }, (_, cell) => {
+    const gems = ofKind('gem');
+    return `<div><img src="${fileOf(gems[(cell * 7 + (cell >> 2)) % gems.length])}" alt=""></div>`;
+  }).join('')}</div>`,
+);
+
+section(
+  'Effects, blended onto a stage as the game does',
+  `<div class="row">${ofKind('effect')
+    .map(
+      (effect) => `<figure><div class="stage"><img src="${ROOT}${stageURL(0)}" alt="">
+      <img class="effect" src="${fileOf(effect)}" alt=""></div>${nameOf(effect)}</figure>`,
+    )
+    .join('')}</div>`,
+);
+
+const SHOWN_ABOVE = ['hero', 'foe', 'gem', 'effect'];
+for (const kind of Object.keys(manifest.kinds).filter((kind) => !SHOWN_ABOVE.includes(kind)))
+  section(
+    kind,
+    `<div class="row plain">${ofKind(kind)
+      .map((picture) => `<figure><img src="${fileOf(picture)}" alt="">${picture.id}</figure>`)
+      .join('')}</div>`,
+  );
+</script>
