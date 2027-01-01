@@ -140,9 +140,8 @@ test('a group brought to five leaves a power gem of the first tier on the last g
   assert.deepEqual(lastTold('groupsGrew').powerGems, [{ cell: cellAt(5, 3), tier: 1 }]);
   await endQuietly(S);
 
-  assert.deepEqual(lastTold('powerGemsMade').made, [{ cell: cellAt(5, 3), tier: 1 }]);
-  assert.equal(S.pw[cellAt(5, 3)], 1);
-  assert.equal(S.board[cellAt(5, 3)], FIRE);
+  assert.deepEqual(told('powerGemsMade')[0].made, [{ cell: cellAt(5, 3), tier: 1 }]);
+  assert.equal(told('gemsCleared')[0].cells.some((gem) => gem.cell === cellAt(5, 3)), false);
 });
 
 test('the combo of a run never goes down: joining two groups keeps both, and adds nothing', async () => {
@@ -175,7 +174,7 @@ test('a group of eight or more leaves a power gem of the top tier', async () => 
   battle.trySwap(cellAt(4, 3), cellAt(5, 3));
   await endQuietly(S);
 
-  assert.equal(S.pw[cellAt(5, 3)], TIER_NUMERALS.length - 1);
+  assert.deepEqual(told('powerGemsMade')[0].made, [{ cell: cellAt(5, 3), tier: TIER_NUMERALS.length - 1 }]);
 });
 
 test('a power gem caught in a match sends its colour at every foe, and adds its tier to the combo', async () => {

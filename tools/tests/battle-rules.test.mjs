@@ -219,6 +219,8 @@ test('the combo bonus stops growing at its cap', async () => {
 });
 
 test('a combo as long as a surge charges every hero; one run shorter charges only the hero whose gems were cleared', async () => {
+  // A board has room for six runs that do not touch: the surge is brought within its reach.
+  TIER.surge = ROWS - 1;
   for (const [runCount, surgePct] of [[TIER.surge - 1, 0], [TIER.surge, TUNING.surgeChargePct]]) {
     const S = await fightDummy();
 

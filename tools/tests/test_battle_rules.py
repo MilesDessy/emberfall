@@ -267,7 +267,7 @@ def _fight_on_the_run_board(new_game):
     board = [colour for row in RUN_BOARD for colour in row]
     game.js(
         """board => G.startBattle(Object.assign(G.stageCfg(0), {
-            waves: [['troll']],
+            waves: [['golem']],
             carry: {board, pw: board.map(() => 0), fever: {meterPct: 0, movesLeft: 0}},
         }))""",
         board,

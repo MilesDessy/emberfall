@@ -15,7 +15,7 @@ const TUNING={
   comboSecondsPerSwap:.5,
   strongHitMultiplier:1.5,
   weakHitMultiplier:.75,
-  foeHealthMultiplier:1.35,
+  foeHealthMultiplier:2,
   foeAttackMultiplier:1.1,
   gemDamageFraction:.45,
   comboDamageStepFraction:.1,
@@ -186,5 +186,5 @@ const ROLE={strike:'Damage',wave:'Damage',night:'Damage',reap:'Damage',heal:'Hea
 const RCOL={Damage:'#ff9a6a',Healer:'#7dffaa',Control:'#9fdcff',Support:'#ffd86b'};
 const TPOOL=['goblin','imp','wisp','golem','wolf','troll','shard','wraith','thorn','weaver','beetle'];
 /* The combo sizes that pay a reward. */
-const TIER={surge:6,bonus:10,shock:14};
+const TIER={surge:7,bonus:10,shock:14};
 export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,STAGE_IDS,TEAM_SIZE,TIER,TIER_NUMERALS,TPOOL,TUNING,asPct};
