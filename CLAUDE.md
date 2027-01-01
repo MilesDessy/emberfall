@@ -97,14 +97,17 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 - `js/save.js` — the save and its normaliser.
 - `js/battle.js` — a battle from first turn to last. After each change of state it calls one method of an injected *view* with plain data and waits for it. The methods are listed in `VIEW_EVENTS`; `setUpBattles` refuses a view that lacks one.
 - `js/ui/battle-view.js` — that view in the browser: what each event looks like and how long it takes, plus the player's input.
+- `js/ui/fx-recipes.js` — what every effect looks like, as data: `RECIPES` (painted textures from `art/effects/` in motion) and `MOTIONS` (how an element of the page moves). `js/ui/fx.js` plays them on one layer over the battle (`#fx`, styled in `css/fx.css`); `js/ui/pace.js` is the speed it all runs at.
 - `js/ui/screens.js` — map, heroes, tower, cards. `js/art.js` — every picture. `js/main.js` — wires it together and exposes `window.G`.
 
 ### Adding or changing an animation
 
 1. Find the event: a hero's gem attack is `heroAttacks`; a special is `heroCasts` (wind-up) then `heroSpecial` (what it did); a foe's move is `foeWindsUp` then `foeActs`. Payloads are plain data: slots, foe indexes, elements, damage.
-2. Play the animation inside that view method and return a promise that ends when it does. The battle waits for it and never sleeps itself. Take every duration the battle waits for through the view's `wait(ms)`, never a bare `setTimeout`: the tests run the game at twenty times speed.
-3. Do not edit `js/battle.js` for a visual. If the animation needs a fact the payload lacks, add the field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.
-4. Honour `prefers-reduced-motion`, then watch it at normal speed in a browser.
+2. To change how an effect looks, change its entry in `js/ui/fx-recipes.js`; the top of that file lists what a part can say. Tuning or adding an effect is a data change. A texture that is missing is painted with `tools/art/`, never drawn by hand in CSS or SVG.
+3. To show an effect, call `playEffect(name, places)` or `playMotion(element, name)` inside that view method, and return or await its promise for as long as the battle must wait: a recipe's `landsMs` is when the effect reaches what it hits, and the rest plays on by itself. Any other wait goes through `wait(ms)` of `js/ui/pace.js`, never a bare `setTimeout`: the tests run the game at twenty times speed.
+4. Do not edit `js/battle.js` for a visual. If the animation needs a fact the payload lacks, add the field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.
+5. Animate only `transform` and `opacity`. `playEffect` and `playMotion` already honour `prefers-reduced-motion` and the game speed; an animation made any other way must do both itself.
+6. Measure before and after: the length of a plain move at speed 1 must not grow, and `tools.dev.perf` must show no frame over 50 ms. Then watch it at normal speed in a browser.
 
 ## 9. Skills worth using, if your setup has them
 

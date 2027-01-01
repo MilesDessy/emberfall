@@ -13,7 +13,7 @@ Progress saves in your own browser, so each device keeps its own save.
 ## Files
 
 - `index.html`: the page's markup; it loads `css/game.css` and `js/main.js`
-- `css/game.css`: every style
+- `css/game.css`: every style but the battle's effects, which are in `css/fx.css`
 - `js/`: the game, as ES modules the browser loads directly (there is no build step). Listed from the bottom up: each one imports only from those above it:
   - `data.js`: heroes, foes, their moves, stages, chapters, and `TUNING`, the table of every number that sets how a fight or a reward plays out
   - `rules.js`: the rules that need no page (matching and what a match does to the board, elements, hero stats, unlocks, tower floors, rewards)
@@ -21,10 +21,13 @@ Progress saves in your own browser, so each device keeps its own save.
   - `battle.js`: a battle, from its first turn to its last. It never touches the page: it tells a *view* what has just happened (`VIEW_EVENTS`) and waits for it
   - `ui/dom.js`: element lookup
   - `art.js`: where the picture of each hero, foe, gem and stage background is found under `art/`, and the few icons drawn in the page
+  - `ui/pace.js`: the speed everything in a battle is played at
+  - `ui/fx-recipes.js`: what every effect of a battle looks like, as data: painted textures in motion, and how things on the page move
+  - `ui/fx.js`: plays those recipes on one layer laid over the battle
   - `ui/battle-view.js`: the view the battle is given in the browser (what each event looks like and how long it takes) and the player's input
   - `ui/screens.js`: the map, heroes and tower screens and the cards
   - `main.js`: wires the battle to its view, the clock and the dice, then starts the game
-- `art/`: the painted pictures, each named after what it shows: `heroes/<name>.webp`, `foes/<key>.webp`, `gems/<element>.webp`, `backgrounds/<stage look>.webp`
+- `art/`: the painted pictures, each named after what it shows: `heroes/<name>.webp`, `foes/<key>.webp`, `gems/<element>.webp`, `backgrounds/<stage look>.webp`, `effects/<texture>.webp`
 - `tools/`: the test suite and the development reports (see below)
 
 ## Development tools
