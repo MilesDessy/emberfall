@@ -11,7 +11,7 @@
      every code file of that load. Chosen one file at a time, a connection that drops in the middle of a load
      would leave a page running the server's new scripts beside the copy's old ones, without a word.
    - Writing. This worker never writes code into the copy. A page that has started does, in one piece, and
-     only the code it was itself given (keepCodeForOffline in js/ui/app-shell.js). The copy is one entry,
+     only the code it was itself given (takeCodeCopy in js/ui/app-shell.js). The copy is one entry,
      replaced by one put: it is the code of one page that started, or it is still the one before. */
 const KEPT_FILES = 'emberfall-files';
 const CODE_COPY = 'code-copy';

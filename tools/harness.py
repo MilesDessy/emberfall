@@ -69,7 +69,7 @@ FIND_SWAP_WITHOUT_MATCH = """() => {
 GAME_IS_KEPT_FOR_OFFLINE = """async ([timeoutMs, codeCopyEntry]) => {
     const shell = await import('./js/ui/app-shell.js');
     let hasPageDoneItsPart = false;
-    const watchThePage = () => Promise.all([shell.codeCopyTaken, shell.everyPictureKept]).then(() => { hasPageDoneItsPart = true; });
+    const watchThePage = () => Promise.all([shell.comparedAtLoad, shell.everyPictureKept]).then(() => { hasPageDoneItsPart = true; });
     const isKept = async () => {
         const loaded = performance.getEntriesByType('resource').map(entry => entry.name);
         const pictures = loaded.filter(url => url.startsWith(new URL('art/', location.href).href));
@@ -80,7 +80,7 @@ GAME_IS_KEPT_FOR_OFFLINE = """async ([timeoutMs, codeCopyEntry]) => {
     let isWatching = false;
     while (!(await isKept())) {
         if (performance.now() > deadlineMs) throw new Error('the game is not kept for offline play');
-        if (!isWatching && shell.codeCopyTaken !== null) isWatching = Boolean(watchThePage());
+        if (!isWatching && shell.comparedAtLoad !== null) isWatching = Boolean(watchThePage());
         await new Promise(resolve => setTimeout(resolve, 20));
     }
 }"""
@@ -94,8 +94,8 @@ BROWSER_IS_READY_TO_INSTALL = """() => {
     window.dispatchEvent(ready);
 }"""
 # What the page does each time the player comes back to the tab, called directly so that the caller
-# can wait for its end: when it finds nothing there is no change on the page to wait for.
-LOOK_FOR_NEWER_CODE = "import('./js/ui/app-shell.js').then(shell => shell.lookForNewerCode())"
+# can wait for its end: when it finds nothing new there is no change on the page to wait for.
+COMPARE_WITH_SERVER = "import('./js/ui/app-shell.js').then(shell => shell.compareWithServer())"
 # What iOS sets on a page opened from the home screen: the game then knows it runs installed.
 # Headless Chromium will not emulate the display mode an installed app has elsewhere.
 RUNS_AS_INSTALLED_APP = "Object.defineProperty(navigator, 'standalone', {value: true})"

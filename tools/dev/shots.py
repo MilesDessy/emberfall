@@ -10,7 +10,7 @@ from pathlib import Path
 
 from tools.harness import (
     BROWSER_IS_READY_TO_INSTALL,
-    LOOK_FOR_NEWER_CODE,
+    COMPARE_WITH_SERVER,
     SAFARI_ON_IPHONE,
     SERVER_ONLY_HEADER,
     game_session,
@@ -224,7 +224,7 @@ def _answer_with_a_newer_script(route) -> None:
 def shoot_new_version(shooter: Shooter) -> None:
     game = shooter.game
     game.page.route("**/js/data.js", _answer_with_a_newer_script)
-    game.js(LOOK_FOR_NEWER_CODE)
+    game.js(COMPARE_WITH_SERVER)
     shooter.shot("42-note-new-version")
 
 
