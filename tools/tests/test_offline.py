@@ -105,7 +105,7 @@ def test_a_connection_that_drops_for_one_script_stops_the_load_instead_of_mixing
     assert game.page.is_visible(LOADING_LINE)
     assert _new_scripts_running(game) == []
     # The script the server would not give: the failure this test is about.
-    game.problems.clear()
+    game.forgive("js/rules.js")
 
 
 def test_after_a_load_that_failed_half_way_the_game_opens_offline_on_the_version_before(new_game, site_copy):
@@ -123,7 +123,7 @@ def test_after_a_load_that_failed_half_way_the_game_opens_offline_on_the_version
     assert game.js(MAP_IS_DRAWN)
     assert _new_scripts_running(game) == []
     # The script the server would not give: the failure this test is about.
-    game.problems.clear()
+    game.forgive("js/rules.js")
 
 
 def test_after_a_deploy_and_a_good_load_the_game_opens_offline_on_the_new_version_whole(new_game, site_copy):
@@ -180,7 +180,7 @@ def test_a_worker_that_restarts_during_a_visit_with_no_network_gives_no_code_rat
 
     assert not game.js(SCRIPT_ARRIVES, "js/rules.js")
     # The script the restarted worker would not guess at: the failure this test is about.
-    game.problems.clear()
+    game.forgive("js/rules.js")
 
 
 def test_a_page_address_the_server_redirects_opens_the_servers_version_not_the_copy(new_game, site_copy):
@@ -235,7 +235,7 @@ def test_an_effects_stylesheet_the_server_cannot_give_is_done_without_not_taken_
     assert game.js(MAP_IS_DRAWN)
     assert game.js(EFFECTS_STYLESHEET_RULES) == 0
     # The stylesheet the server would not give: the failure this test is about.
-    game.problems.clear()
+    game.forgive("css/fx.css")
 
 
 def test_a_picture_the_server_cannot_give_is_drawn_from_the_copy(new_game, site_copy):
@@ -368,4 +368,4 @@ def test_a_game_in_a_browser_tab_keeps_only_the_pictures_it_has_shown(new_game, 
 
     assert not game.js(PICTURE_ARRIVES_AND_DECODES, never_shown)
     # The picture that was never fetched: the failure this test is about.
-    game.problems.clear()
+    game.forgive(never_shown)

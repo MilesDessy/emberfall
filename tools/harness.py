@@ -10,7 +10,7 @@ from __future__ import annotations
 import shutil
 import socket
 import threading
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass, field
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -63,18 +63,19 @@ FIND_SWAP_WITHOUT_MATCH = """() => {
 # and gives up after the time it is handed.
 GAME_IS_KEPT_FOR_OFFLINE = """async timeoutMs => {
     const shell = await import('./js/ui/app-shell.js');
-    const hasStarted = () => shell.codeCopyTaken !== null && shell.everyPictureKept !== null;
+    let hasPageDoneItsPart = false;
+    const watchThePage = () => Promise.all([shell.codeCopyTaken, shell.everyPictureKept]).then(() => { hasPageDoneItsPart = true; });
     const isKept = async () => {
-        if (!hasStarted()) return false;
-        await Promise.all([shell.codeCopyTaken, shell.everyPictureKept]);
         const loaded = performance.getEntriesByType('resource').map(entry => entry.name);
         const pictures = loaded.filter(url => url.startsWith(new URL('art/', location.href).href));
         const copies = await Promise.all(pictures.map(url => caches.match(url)));
-        return navigator.serviceWorker.controller !== null && copies.every(Boolean);
+        return hasPageDoneItsPart && navigator.serviceWorker.controller !== null && copies.every(Boolean);
     };
     const deadlineMs = performance.now() + timeoutMs;
+    let isWatching = false;
     while (!(await isKept())) {
         if (performance.now() > deadlineMs) throw new Error('the game is not kept for offline play');
+        if (!isWatching && shell.codeCopyTaken !== null) isWatching = Boolean(watchThePage());
         await new Promise(resolve => setTimeout(resolve, 20));
     }
 }"""
@@ -115,6 +116,7 @@ class _QuietHandler(SimpleHTTPRequestHandler):
 class _Faults:
     """What a test has asked the server of a copy to do wrong."""
 
+    asked_files: list[str] = field(default_factory=list)
     refused_files: set[str] = field(default_factory=set)
     redirects: dict[str, str] = field(default_factory=dict)
     held_file: str | None = None
@@ -134,6 +136,7 @@ class _PagesHandler(_QuietHandler):
 
     def do_GET(self):
         file = self.path.partition("?")[0].removeprefix(f"/{PAGES_FOLDER}/")
+        self.faults.asked_files.append(file)
         if file in self.faults.refused_files:
             # Hanging up without an answer is what a dropped connection looks like to the browser.
             self.close_connection = True
@@ -178,6 +181,10 @@ class SiteCopy:
     folder: Path
     base_url: str
     faults: _Faults
+
+    def pictures_asked_for(self) -> int:
+        """How many requests for a picture the server has had so far."""
+        return sum(file.startswith("art/") for file in self.faults.asked_files)
 
     def refuse(self, file: str) -> None:
         """Drop the connection on every later request for `file`, as a failing network does."""
@@ -265,24 +272,25 @@ class _OutsideWorld:
         self._listener.close()
 
 
-# The outside world of the browser a test is using. Tests run one at a time on one browser.
-_outside: _OutsideWorld | None = None
+# The outside world each launched browser was given. One that reaches the real one has no entry.
+_OUTSIDE_OF: dict[Browser, _OutsideWorld] = {}
 
 
 @contextmanager
 def launch_browser(reaches_outside_hosts: bool = False) -> Iterator[Browser]:
     """Chromium that finds no host but this machine, unless a report asks for the real web fonts."""
-    global _outside
-    _outside = None if reaches_outside_hosts else _OutsideWorld()
-    resolver = [f"--host-resolver-rules={_outside.resolver_rule}"] if _outside else []
-    with sync_playwright() as playwright:
+    with sync_playwright() as playwright, ExitStack() as cleanup:
+        resolver = []
+        if not reaches_outside_hosts:
+            outside = _OutsideWorld()
+            cleanup.callback(outside.close)
+            resolver = [f"--host-resolver-rules={outside.resolver_rule}"]
         browser = playwright.chromium.launch(args=resolver)
-        try:
-            yield browser
-        finally:
-            browser.close()
-            if _outside:
-                _outside.close()
+        cleanup.callback(browser.close)
+        if not reaches_outside_hosts:
+            _OUTSIDE_OF[browser] = outside
+            cleanup.callback(_OUTSIDE_OF.pop, browser)
+        yield browser
 
 
 def played(
@@ -322,6 +330,12 @@ class Game:
         page.on("pageerror", lambda error: self.problems.append(f"pageerror: {error}"))
         page.on("requestfailed", self._note_failed_request)
         page.on("response", self._note_error_response)
+
+    def forgive(self, file: str) -> None:
+        """Take off the list the failures to load `file`, which the test caused on purpose."""
+        expected = [problem for problem in self.problems if file in problem]
+        assert expected, f"{file} was expected not to load, and did"
+        self.problems = [problem for problem in self.problems if problem not in expected]
 
     def _is_file_the_game_needs(self, request: Request) -> bool:
         # What the page asks of the server itself (is there newer code? may I keep this?) it can do
@@ -445,6 +459,7 @@ def open_game(
 
     With `font_host_hangs` the font host takes the page's request and never answers. The page's
     load event then waits for ever, so the page counts as open as soon as it has been fetched.
+    Every outside host hangs, for every page of this browser, until this one is closed.
     """
     context_options.setdefault("service_workers", "block")
     context = browser.new_context(
@@ -455,7 +470,7 @@ def open_game(
     if before_load_js:
         context.add_init_script(before_load_js)
     if font_host_hangs:
-        _outside.holds_callers = True
+        _OUTSIDE_OF[browser].holds_callers = True
     try:
         game = Game(context.new_page(), base_url, loaded_when="commit" if font_host_hangs else "load")
         game.open(save)
@@ -463,7 +478,7 @@ def open_game(
     finally:
         context.close()
         if font_host_hangs:
-            _outside.let_go()
+            _OUTSIDE_OF[browser].let_go()
 
 
 @contextmanager
