@@ -2,10 +2,10 @@
 // turns a buff or a curse lasts. Every expected figure is worked out from the game's own tables.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COLS, DARK, ELEMENTS, FOES, HEROES, LIGHT, MOVES, TIER, TUNING } from '../../js/data.js';
+import { COLS, DARK, ELEMENTS, FOES, HEROES, LIGHT, MOVES, POWER, TIER, TUNING } from '../../js/data.js';
 import * as battle from '../../js/battle.js';
-import { findMatches } from '../../js/rules.js';
-import { STARTING_TEAM, cast, clock, dice, fight, holdFoes, lastTold, settled, slotOf } from './battle-kit.mjs';
+import { findMatches, hasMove } from '../../js/rules.js';
+import { STARTING_TEAM, cast, clock, dice, fight, holdFoes, lastTold, settled, slotOf, told } from './battle-kit.mjs';
 import { CELL_COUNT, cellAt, colOf, deadBoard } from './boards.mjs';
 
 const heroWith = (skill) => HEROES.findIndex((hero) => hero.skill === skill);
@@ -304,4 +304,39 @@ test('a fever multiplies what specials, gems and shockwaves do for its moves, th
   await clearRuns(S, darkRuns(2));
 
   await assertDamageMultipliedFor(S, TUNING.feverMoves, TUNING.feverDamageMultiplier);
+});
+
+// What leaves the player without a move: a board where no swap lines three up, or one whose every gem is held.
+const STUCK_BOARDS = {
+  'no swap matches': (S) => { S.board = deadBoard(); },
+  'every gem is rooted': (S) => S.vine.fill(1),
+};
+
+test('a board with no move left is dealt afresh as the turn starts, with nothing frozen, rooted or powered on it', async () => {
+  for (const [label, makeStuck] of Object.entries(STUCK_BOARDS)) {
+    const S = await fight(['goblin']);
+    holdFoes(S);
+    makeStuck(S);
+    // The frost outlasts the turn that is about to pass: only the new deal can lift it.
+    S.ice[cellAt(0, 0)] = TUNING.freezeTurns + 1;
+    S.pw[cellAt(1, 1)] = POWER.row;
+
+    await passTurn();
+
+    assert.ok(lastTold('boardShuffled'), label);
+    assert.ok(hasMove(S.board), label);
+    assert.equal(findMatches(S.board).cells.size, 0, label);
+    for (const layer of [S.ice, S.vine, S.pw]) assert.ok(layer.every((mark) => mark === 0), label);
+  }
+});
+
+test('a board that still has a move is left as it lies', async () => {
+  const S = await fight(['goblin']);
+  holdFoes(S);
+  const board = S.board.slice();
+
+  await passTurn();
+
+  assert.deepEqual(S.board, board);
+  assert.equal(told('boardShuffled').length, 0);
 });
