@@ -35,17 +35,17 @@ function runsAlong(board, line, direction) {
     const colour = board[line[start]];
     end = start + 1;
     while (end < line.length && board[line[end]] === colour) end++;
-    if (colour >= 0 && end - start >= MATCH_LENGTH) runs.push({ c: line.slice(start, end), d: direction });
+    if (colour >= 0 && end - start >= MATCH_LENGTH) runs.push({ cells: line.slice(start, end), direction });
   }
   return runs;
 }
 /* Every run of three or more, rows first. A gem in a row run and a column run belongs to both groups. */
 function findMatches(board) {
   const runs = [
-    ...ROW_LINES.flatMap((line) => runsAlong(board, line, 'h')),
-    ...COLUMN_LINES.flatMap((line) => runsAlong(board, line, 'v')),
+    ...ROW_LINES.flatMap((line) => runsAlong(board, line, 'row')),
+    ...COLUMN_LINES.flatMap((line) => runsAlong(board, line, 'column')),
   ];
-  return { cells: new Set(runs.flatMap((run) => run.c)), groups: runs.map((run) => run.c.length), runs };
+  return { cells: new Set(runs.flatMap((run) => run.cells)), groups: runs.map((run) => run.cells.length), runs };
 }
 /* The right, lower and two lower-diagonal neighbours: over the whole board, every touching pair once. */
 function laterNeighbours(cell) {
@@ -119,16 +119,16 @@ function sideNeighbours(cell) {
   return out;
 }
 function powerGemKind(run) {
-  if (run.c.length >= TUNING.prismRunLength) return POWER.prism;
-  return run.d === 'h' ? POWER.row : POWER.column;
+  if (run.cells.length >= TUNING.prismRunLength) return POWER.prism;
+  return run.direction === 'row' ? POWER.row : POWER.column;
 }
 /* A long run leaves a power gem behind: on the cell the player moved when the run holds one (`movedCells`),
    otherwise in the middle of the run. Returns a Map of cell -> kind. */
 function pickPowerGems(runs, powerGems, movedCells) {
   const made = new Map();
   for (const run of runs) {
-    if (run.c.length < TUNING.lineGemRunLength) continue;
-    const free = run.c.filter((cell) => !powerGems[cell] && !made.has(cell));
+    if (run.cells.length < TUNING.lineGemRunLength) continue;
+    const free = run.cells.filter((cell) => !powerGems[cell] && !made.has(cell));
     if (!free.length) continue;
     const moved = movedCells ? free.find((cell) => movedCells.includes(cell)) : undefined;
     made.set(moved ?? free[free.length >> 1], powerGemKind(run));

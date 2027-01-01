@@ -40,10 +40,10 @@ test('a row and a column sharing a gem are two groups', () => {
 test('a run reports its cells in order and its direction', () => {
   const { runs } = findMatches(boardWith(DARK, [[0, 2], [0, 3], [0, 4], [0, 5]]));
   assert.equal(runs.length, 1);
-  assert.deepEqual(runs[0].c, [cellAt(0, 2), cellAt(0, 3), cellAt(0, 4), cellAt(0, 5)]);
+  assert.deepEqual(runs[0].cells, [cellAt(0, 2), cellAt(0, 3), cellAt(0, 4), cellAt(0, 5)]);
 
   const vertical = findMatches(boardWith(DARK, [[0, 2], [1, 2], [2, 2]])).runs[0];
-  assert.notEqual(vertical.d, runs[0].d);
+  assert.notEqual(vertical.direction, runs[0].direction);
 });
 
 test('an emptied cell never counts towards a match', () => {
