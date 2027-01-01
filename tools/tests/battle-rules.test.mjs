@@ -36,12 +36,15 @@ test('a boss below its enrage threshold hits harder; at the threshold it does no
   // The Ashen Wyrm only ever attacks: what the team loses is the wyrm's attack.
   const S = await fight(['wyrm']);
   const boss = S.foes[0];
-  const lowestCalmHp = Math.ceil(boss.max * TUNING.enragedBelowHealthFraction);
+  // A health the threshold divides exactly, so that one value sits on it and the next one down is under it.
+  boss.max = 1000;
+  const thresholdHp = boss.max * TUNING.enragedBelowHealthFraction;
+  assert.ok(Number.isInteger(thresholdHp));
 
-  boss.hp = lowestCalmHp;
+  boss.hp = thresholdHp;
   assert.equal(await healthLostToFirstFoe(S), boss.atk);
 
-  boss.hp = lowestCalmHp - 1;
+  boss.hp = thresholdHp - 1;
   assert.equal(await healthLostToFirstFoe(S), Math.round(boss.atk * TUNING.enragedDamageMultiplier));
 });
 
@@ -353,4 +356,20 @@ test('the same foe is sturdier and hits harder on each tower floor than on the o
     assert.ok(goblin.max > below.max && goblin.atk > below.atk, `floor ${floor}`);
     below = goblin;
   }
+});
+
+// Not yet the rule: today a turn that runs out spends one move of each, though no gem was moved and the cards
+// say "for your next moves". Whether it should is the owner's to decide; this test waits for that answer.
+const TIMED_OUT_TURN = 'a timed-out turn uses up a Warcry move and a fever move: a rule change the owner has not decided';
+test('a turn that runs out uses up no move of a warcry or of a fever', { todo: TIMED_OUT_TURN }, async () => {
+  const S = await fight(['goblin'], { team: teamWithRecruit('rally') });
+  holdFoes(S);
+  await cast(S, 'rally');
+  S.fever = { meterPct: 0, movesLeft: TUNING.feverMoves, isFresh: false };
+
+  await passTurn();
+
+  assert.equal(S.turns, 0);
+  assert.equal(S.buffs.rallyMovesLeft, TUNING.rallyMoves);
+  assert.equal(S.fever.movesLeft, TUNING.feverMoves);
 });

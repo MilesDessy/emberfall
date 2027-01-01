@@ -1,0 +1,43 @@
+/* The battle's effects: the layer js/ui/fx.js plays its textures on, and what the board shows around them. */
+
+/* Every texture is painted on black, and `screen` leaves only its light. The textures' layer blends too, so
+   that one texture's black does not hide the texture under it. The numbers' layer lies over it, unblended. */
+#app{position:relative}
+#fx,#fx-numbers{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none}
+#fx{z-index:5;mix-blend-mode:screen}
+#fx-numbers{z-index:6}
+.fx{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen;will-change:transform,opacity;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.fx.soft-sides{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.fx.soft-ends{-webkit-mask-image:linear-gradient(transparent,#000 25%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 25%,#000 90%,transparent)}
+
+/* While a match shatters, the rest of the board steps back. The board keeps that shade to itself, so that it
+   does not fall over the combo called out above the board. */
+#board{isolation:isolate}
+#board::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;background:rgba(8,3,10,.62);opacity:0;transition:opacity .12s;pointer-events:none}
+#board.dim::after{opacity:1}
+.gem.lit{z-index:2}
+
+/* game.css still draws an arrow or a ring over a power gem, for a battle view from before the effects that a
+   phone may hold for a few minutes after a deploy. A gem that holds its energy the new way does without it.
+   Delete this rule with those: CLAUDE.md lists both under "Held for a later deploy". */
+.gem.holds::before{content:none}
+/* A power gem holds its energy inside the stone. The overlay is a second copy of the gem's picture, cut to
+   its shape, with the texture blended onto that copy alone: nothing behind the gem takes part. */
+.gem .held{position:absolute;left:2px;top:2px;right:2px;bottom:2px;z-index:1;pointer-events:none;background:center/100% 100% no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.gem .held::before{content:"";position:absolute;left:-20%;top:-20%;right:-20%;bottom:-20%;background:url(../art/effects/lightning.webp) center/100% 100% no-repeat;mix-blend-mode:screen;animation:held 1.1s ease-in-out 3}
+.gem.pw2 .held::before{transform:rotate(90deg)}
+.gem.pw3 .held::before{left:0;top:0;right:0;bottom:0;background-image:url(../art/effects/star-burst.webp)}
+.gem.pop .held{opacity:0}
+@keyframes held{50%{opacity:.35}}
+
+#combo b{display:block;font-size:34px;line-height:1.05;letter-spacing:.04em}
+#combo span{display:block;font-size:17px;letter-spacing:.08em}
+
+/* A damage or healing number, placed where the blow landed. */
+.fx-number{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:24px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-text-stroke:4px #120910;paint-order:stroke fill}
+.fx-number.big{font-size:32px}
+.fx-number small{display:block;font-size:11px;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
+
+/* A foe that falls dissolves where it stands, and its labels fade without closing in on the number of the
+   blow that felled it. */
+.foe.dead{transform:none}

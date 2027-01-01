@@ -30,14 +30,14 @@ def new_game(browser, base_url):
     """Open a game page: `new_game()` for a fresh profile, `new_game(played(...))` otherwise.
 
     `site_url` opens the game served somewhere else than the repository, and
-    `context_options` reach the browser context. The test fails if any page it opened threw a JS error or failed to load
+    `options` reach `open_game`: the font host that hangs, or what the browser context is given. The test fails if any page it opened threw a JS error or failed to load
     one of the game's own files.
     """
     with ExitStack() as pages:
         games = []
 
-        def _new_game(save=None, viewport=PHONE_VIEWPORT, site_url=base_url, **context_options):
-            game = pages.enter_context(open_game(browser, site_url, save, viewport, **context_options))
+        def _new_game(save=None, viewport=PHONE_VIEWPORT, site_url=base_url, **options):
+            game = pages.enter_context(open_game(browser, site_url, save, viewport, **options))
             games.append(game)
             return game
 

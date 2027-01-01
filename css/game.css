@@ -1,162 +1,426 @@
-:root{color-scheme:dark;--bg:#120910;--p1:#26131e;--p2:#160a11;--line:rgba(255,207,107,.2);--line2:#3b1d2a;--ink:#f7ece4;--mute:#b99aa6;--acc:#5fe0c8;--gold:#ffcf6b;--bad:#ff5a6a;--good:#4fe08a}
+/* Emberfall's interface is an old treasure chest: dark oak boards bound in iron, brass plates, gold lettering.
+   Every screen and card is built from the tokens and components of this first part; the parts after it only
+   place them. Build a new screen the same way, and add a colour or a surface here, never in a screen's rules.
+
+   Tokens, on :root
+     --night           the dark the chest stands in: the page, and what a fade runs into
+     --ink, --mute     text on oak and iron, and the quieter text beside it
+     --gold, --gilt    gold lettering, and the gradient a title is cast in
+     --on-brass        text on a brass plate
+     --edge, --line    the black line round every metal piece, and the brass hairline inside it
+     --acc             the keyboard focus ring
+     --good            what helps the team
+     --r-panel, --r-plate, --r-bar   corner radii: a chest is square-cut, nothing here is a pill
+     --band, --metal-lit, --metal-dark, --proud   a frame: a thin bevelled metal edge, lit from the top left like
+                       everything else here; --frame is the brass line inside it and the shadow it casts
+     --lift, --sunk    the shadow of a plate standing off the boards, and of a channel cut into metal
+     --rivet, --sheen, --tarnish     a brass rivet with its lit side, the light on a plate, the dark that ages it
+     --serif           titles and plates; everything else is set in Inter
+
+   Components
+     .panel            oak boards in a thin metal frame; add CORNERS (js/art.js) for its four painted brackets
+                       (.cnr), which are the frame's only ornament: no rows of rivets, one frame per thing
+     .btn, .btn.alt    a brass plate for the one thing to do next, an iron plate for anything else
+     iron plate        every small button: navigation, chapter tabs, counters, toggles (one shared rule)
+     .bar > b          a channel cut into metal, its coloured fill, a glint along the top
+     .ring             a round picture set in the painted medallion
+     .tag              a small brass label; .tag.iron for a quiet one
+     .well             a tray sunk into the boards, for what belongs together inside a panel
+     .ico              a painted coin or shard beside a number
+   The three surfaces are art/ui/wood.webp, iron.webp and brass.webp. A url() cannot sit in a token (older
+   Safari resolves it against the page, not this file), so each component names its own. The oak repeats
+   down a panel. The iron is painted as one calm forged plate, with a rim and a rivet in each
+   corner of the picture. A piece shows the middle of it, laid larger than the piece and centred, so that
+   neither that rim nor a seam is ever in sight, under a thin dark wash. What makes a plate read as metal
+   is its bevel, the lit edge above and the shade below, and its lettering; the picture only gives the
+   surface its grain. The brass is one sheet with a worked edge, laid larger than the plate and centred. */
+:root{color-scheme:dark;--night:#0b0605;--ink:#f8ecd8;--mute:#dcc7a8;--gold:#ffd36e;--on-brass:#2a1403;--edge:#050302;--line:rgba(222,172,80,.55);--acc:#fff1c4;--good:#6fe89c;--r-panel:4px;--r-plate:6px;--r-bar:5px;--band:3px;--proud:5px;--metal-lit:#5a534b;--metal-dark:#100e0c;--lift:0 4px 10px rgba(0,0,0,.6);--sunk:inset 0 2px 4px rgba(0,0,0,.85);--serif:Cinzel,Georgia,serif;
+--gilt:linear-gradient(180deg,#fff3c8,#f1bd55 58%,#c98a2a);
+--rivet:radial-gradient(5.5px circle at 44% 40%,#fff6d2 0,#dcae50 26%,#7c5416 56%,#2a1804 68%,rgba(0,0,0,.45) 76%,rgba(0,0,0,0) 100%);
+--frame:inset 0 0 0 1px var(--line),inset 0 0 0 2px rgba(0,0,0,.55),inset 0 5px 12px rgba(0,0,0,.6);
+--sheen:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 48%,rgba(0,0,0,.3));
+--tarnish:linear-gradient(rgba(16,13,12,.38),rgba(16,13,12,.38))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#3a1426 0%,#120910 62%) no-repeat,#120910;background-size:100% 100vh;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2b160c 0%,var(--night) 62%) no-repeat,var(--night);background-size:100% 100vh;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margin:0;letter-spacing:.01em}
-.panel{background:linear-gradient(180deg,var(--p1),var(--p2));border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.35)}
-.btn{min-height:46px;border-radius:12px;border:0;background:linear-gradient(180deg,#ffe29a,#f0b445 55%,#d4932a);color:#3a1a05;font-weight:800;padding:8px 14px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 16px rgba(240,180,69,.22)}
-.btn:active{transform:translateY(1px)}
-.btn:disabled{background:linear-gradient(180deg,#3a2230,#2a1520);color:var(--mute);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);cursor:default}
-.btn.alt{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink);box-shadow:none}
-.ico{width:18px;height:18px;flex:none;display:inline-block;vertical-align:-3px}
-@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,207,107,.25),0 0 18px rgba(255,207,107,.45)}}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.05;margin:0;letter-spacing:.02em}
+h2{font-size:22px;background:var(--gilt);-webkit-background-clip:text;background-clip:text;color:transparent}
+h3{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#home{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
-#hbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px}
-#hbar h1{font-size:24px;background:linear-gradient(180deg,#fff1c2,#e6ae42);-webkit-background-clip:text;background-clip:text;color:transparent}
-.cur{display:flex;gap:8px;font-weight:800;font-size:14px}
-.cur button{color:inherit;font:inherit;cursor:pointer;min-height:36px;display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 6px}
-#main{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 14px;background:rgba(18,9,16,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
-#nav button{min-height:46px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid transparent;font-weight:700;color:var(--mute)}
-#nav button[aria-pressed=true]{border-color:var(--line);color:var(--gold);background:rgba(255,207,107,.08)}
-.chap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 2px 12px}
-.chap h2{font-size:22px;color:var(--gold)}
-.chap p{margin:3px 0 0;color:var(--mute);font-size:13px}
-.chap .btn{width:auto;flex:none;min-height:40px;padding:6px 12px;font-size:13px}
-#mapwrap{position:relative;overflow:hidden;contain:layout paint;background:radial-gradient(90% 40% at 50% 0%,rgba(255,120,60,.16),transparent),linear-gradient(180deg,#2a1020,#150a11)}
-#mapwrap>svg{position:absolute;inset:0;width:100%;height:100%}
-.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;width:124px}
-.node .disc{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3a1a2a,#140a10);display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 2px #120910,0 0 0 4px #4a2636,0 8px 18px rgba(0,0,0,.5)}
-.node.boss .disc{width:92px;height:92px}
-.node .disc svg{width:86%;height:86%}
-.node .disc img{width:100%;height:100%;transform:translateY(-4%)}
-.node.done .disc{box-shadow:0 0 0 2px #120910,0 0 0 4px #c48a3a,0 8px 18px rgba(0,0,0,.5)}
-.node.next .disc{box-shadow:0 0 0 2px #120910,0 0 0 4px var(--gold)}.node .halo{position:absolute;top:0;left:50%;width:70px;height:70px;margin-left:-35px;border-radius:50%;box-shadow:0 0 24px 6px rgba(255,207,107,.55);opacity:.75;pointer-events:none;will-change:opacity;animation:gp3 1.4s ease-in-out 3}@keyframes gp3{50%{opacity:.25}}.node.boss .halo{width:92px;height:92px;margin-left:-46px}
-.node.lock{cursor:default}.node.lock .disc svg,.node.lock .disc img,.node.lock .lbl,.node.lock .stars{opacity:.4}
-.node .lbl{font-size:12px;font-weight:700;text-align:center;line-height:1.15;background:rgba(10,5,8,.75);border-radius:8px;padding:2px 8px}
-.stars{display:flex;gap:1px;justify-content:center}
-.node .stars{background:rgba(10,5,8,.7);border-radius:8px;padding:1px 5px;margin-top:2px}.stars svg{width:14px;height:14px}
-.hhead{padding:6px 2px 12px;color:var(--mute);font-size:13px}
-.hhead h2{font-size:22px;color:var(--gold);margin-bottom:6px}
-.hc{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;padding:14px;margin-bottom:12px}
-.hc.ev{border-color:rgba(255,207,107,.5)}
-.ring{position:relative;aspect-ratio:1;border-radius:50%;padding:2px;background:linear-gradient(180deg,#6a4656,#24121c);display:block}
-.ring.ev{background:linear-gradient(180deg,#fff0b0,#c8902e 50%,#6a3e0a)}
-.ring img{width:100%;height:100%;display:block;border-radius:50%}
-.ring .evo{position:absolute;z-index:2;right:-6%;top:-6%;width:34%;height:34%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+
+/* ---------- components ---------- */
+.panel{position:relative;border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);background:linear-gradient(180deg,rgba(20,10,5,.5),rgba(10,5,3,.7)),url(../art/ui/wood.webp) 50% 0/100% auto #3a2417;box-shadow:var(--frame),0 0 0 1px var(--edge),0 8px 20px rgba(0,0,0,.55)}
+/* The bracket is painted with its corner at the top left, a little inside its square; the other three are
+   that one turned over. Each sits proud of the frame by two pixels, as a cap nailed over it would: --proud is how far its painted
+   edge stands outside the panel's inner edge, the frame's width and those two pixels. */
+.cnr{position:absolute;z-index:1;width:var(--cnr,42px);height:var(--cnr,42px);background:url(../art/ui/corner.webp) 0 0/100% 100% no-repeat;filter:brightness(1.2);pointer-events:none}
+.cnr.tl,.cnr.bl{left:calc(0px - var(--proud) - var(--cnr,42px)*.0625)}
+.cnr.tr,.cnr.br{right:calc(0px - var(--proud) - var(--cnr,42px)*.0625)}
+.cnr.tl,.cnr.tr{top:calc(0px - var(--proud) - var(--cnr,42px)*.034)}
+.cnr.bl,.cnr.br{bottom:calc(0px - var(--proud) - var(--cnr,42px)*.034)}
+.cnr.tr{transform:scaleX(-1)}
+.cnr.bl{transform:scaleY(-1)}
+.cnr.br{transform:scale(-1)}
+/* A label is runs of words and icons side by side. When a plate is too narrow for them, a whole run moves
+   to a second line before any run is squeezed and broken word by word. */
+.btn{position:relative;min-height:46px;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;padding:8px 18px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2) 48%,rgba(96,52,6,.3)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.6),inset 0 0 0 3px rgba(96,54,8,.3),inset 0 -3px 0 rgba(66,34,2,.28),var(--lift)}
+.btn:active{transform:translateY(1px);filter:brightness(.9)}
+.btn:disabled{color:#bfae93;text-shadow:none;cursor:default;background:var(--rivet) 5px 50%/12px 12px no-repeat,var(--rivet) calc(100% - 5px) 50%/12px 12px no-repeat,linear-gradient(rgba(26,17,10,.82),rgba(14,9,6,.9)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -3px 0 rgba(0,0,0,.3)}
+.btn.alt,#nav button,.chtabs button,.cur button,.mini,.tgl,#retreat,#elh{border:1px solid var(--edge);border-radius:var(--r-plate);color:var(--ink);text-shadow:0 1px 0 rgba(0,0,0,.8);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(222,172,80,.3),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.55)}
+#nav button[aria-pressed=true],.chtabs button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1px rgba(255,211,110,.9),inset 0 0 14px rgba(255,170,60,.32),0 2px 5px rgba(0,0,0,.5)}
+.bar,.hero .ch,#timer,#clr .cbar{position:relative;overflow:hidden;border:1px solid var(--edge);border-radius:var(--r-bar);background:#0a0706;box-shadow:var(--sunk),0 0 0 1px var(--line),0 1px 0 1px rgba(255,235,190,.14)}
+.bar::after,.hero .ch::after,#timer::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.05));pointer-events:none}
+.bar b{display:block;height:100%;transform-origin:left;transition:transform .35s;background:linear-gradient(180deg,#ff8f86,#d3283b 55%,#8e1224)}
+/* The picture fills the round box; the painted ring is laid over its rim and stands a little outside it. */
+.ring{position:relative;display:block;aspect-ratio:1;border-radius:50%;background:#140c08}
+.ring img{display:block;width:100%;height:100%;border-radius:50%}
+.ring::after{content:"";position:absolute;z-index:2;left:-7.8%;top:-7.8%;width:115.6%;height:115.6%;background:url(../art/ui/ring.webp) 50% 50%/100% 100% no-repeat;pointer-events:none}
+.ring.ev::after{filter:sepia(.6) saturate(2.2) brightness(1.32)}
+.ring .evo{position:absolute;z-index:3;right:-8%;top:-8%;width:36%;height:36%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 .ring .evo svg{width:100%;height:100%;display:block}
-.hc .ring{width:78px;height:78px}
-.hc h3{font-size:18px}
-.hc .sub{font-size:12px;color:var(--mute);margin-top:2px}
-.hc .stats{display:flex;gap:6px;margin:8px 0 6px;flex-wrap:wrap}
-.hc .stats span{font-size:12px;font-weight:700;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:2px 8px}
-.hc .spd{font-size:12px;color:var(--mute);margin-bottom:8px}
-.hc .spd b{color:var(--ink)}
-.hc .need{font-size:12px;color:var(--mute);text-align:center;margin-top:5px}
-.allbox{padding:12px;margin-bottom:12px}
-.badge{display:inline-block;font:800 10px Inter,sans-serif;background:linear-gradient(180deg,#ffe29a,#e6ae42);color:#3a1a05;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px;letter-spacing:.02em}
-#nav{grid-template-columns:repeat(3,1fr)}
-.chtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 6px}
-.chtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-height:48px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-size:12px;font-weight:700;color:var(--mute);padding:4px 8px;line-height:1.2}
-.chtabs small{font-size:11px;font-weight:600;color:var(--mute)}.chtabs b{font-size:13px;font-weight:800}
-.chtabs button[aria-pressed=true]{border-color:var(--line);color:var(--gold);background:rgba(255,207,107,.08)}
-.chtabs button:disabled{opacity:.5;cursor:default}
-#mapwrap.frost .node .disc{background:radial-gradient(circle at 50% 35%,#24345a,#0c1020);box-shadow:0 0 0 2px #0b0d18,0 0 0 4px #2a3a5a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.frost .node.done .disc{box-shadow:0 0 0 2px #0b0d18,0 0 0 4px #7ab8e8,0 8px 18px rgba(0,0,0,.5)}#mapwrap.frost .node.next .disc{box-shadow:0 0 0 2px #0b0d18,0 0 0 4px var(--gold)}
- #mapwrap.jungle{background:radial-gradient(90% 40% at 50% 0%,rgba(150,230,90,.14),transparent),linear-gradient(180deg,#10201a,#07100c)}
-#mapwrap.jungle .node .disc{background:radial-gradient(circle at 50% 35%,#24422a,#0a160e);box-shadow:0 0 0 2px #07100c,0 0 0 4px #2a4a2a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.jungle .node.done .disc{box-shadow:0 0 0 2px #07100c,0 0 0 4px #8ad13a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.jungle .node.next .disc{box-shadow:0 0 0 2px #07100c,0 0 0 4px var(--gold)}
-#stage.thornwild .ember{background:#e4ff8a;box-shadow:0 0 6px #b8ff4a}
-.chest{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 2px;font-weight:800;font-size:16px}
-.chest svg{width:46px;height:40px;animation:chp .6s ease-out 1}
-@keyframes chp{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.tag{display:inline-block;font:800 10px/1 Inter,sans-serif;letter-spacing:.05em;color:var(--on-brass);border:1px solid var(--edge);border-radius:4px;padding:3px 6px;margin-left:6px;vertical-align:3px;background:linear-gradient(180deg,rgba(255,246,206,.62),rgba(255,222,130,.2)),url(../art/ui/brass.webp) 50% 25%/300px 300px #c9a552;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5)}
+/* Letters this small need the iron darker under them than a plate's hammering is. */
+.tag.iron{color:var(--mute);background:var(--sheen),linear-gradient(rgba(14,11,10,.5),rgba(14,11,10,.5)),url(../art/ui/iron.webp) 50% 50%/640px 640px #1c1918;box-shadow:inset 0 0 0 1px rgba(222,172,80,.3)}
+.well{border:1px solid var(--edge);border-radius:var(--r-plate);background:rgba(6,3,2,.5);box-shadow:var(--sunk),0 1px 0 rgba(255,225,170,.1)}
+.ico{width:20px;height:20px;flex:none;display:inline-block;margin:0 1px;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+/* The shard is half as wide as its square picture: the icon shows the middle of it, so that a number sits
+   as close to the shard as it does to the coin. */
+.ico.shard{width:11px;height:22px;object-fit:cover;vertical-align:-6px}
+
+/* ---------- the home screens: top bar, the screen itself, navigation ---------- */
+#home{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
+/* The bands are darker and flatter than the plates that stand on them. */
+#hbar,#nav{position:relative;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.22)),linear-gradient(rgba(10,8,7,.62),rgba(10,8,7,.62)),url(../art/ui/iron.webp) 50% 50%/860px 860px #151312}
+#hbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px 9px;border-bottom:1px solid var(--edge);box-shadow:inset 0 -1px 0 var(--line),inset 0 -4px 0 rgba(0,0,0,.35)}
+#nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 10px 12px;border-top:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--line),inset 0 4px 0 rgba(0,0,0,.3)}
+/* What scrolls under either band runs into the dark instead of being cut by its edge. */
+#hbar::after,#nav::before{content:"";position:absolute;left:0;right:0;height:26px;pointer-events:none}
+#hbar::after{top:100%;background:linear-gradient(180deg,rgba(11,6,5,.92),rgba(11,6,5,0))}
+#nav::before{bottom:100%;background:linear-gradient(0deg,rgba(11,6,5,.92),rgba(11,6,5,0))}
+/* The title is a picture of the word with empty canvas above it; only the band holding the letters shows. */
+#hbar h1{flex:0 1 172px;line-height:0}
+#hbar h1 img{display:block;width:100%;height:40px;object-fit:cover;object-position:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+.cur{display:flex;gap:6px;flex:none;font-weight:800;font-size:14px}
+.cur button{position:relative;min-height:38px;display:flex;align-items:center;gap:5px;padding:3px 10px 3px 7px;color:var(--gold);font-variant-numeric:tabular-nums}
+/* The plate is 38 px high and its tap area 44: the offsets count from inside the 1 px border. */
+.cur button::after{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+.cur .ico{width:24px;height:24px}
+.cur .ico.shard{width:13px;height:26px}
+/* Rings and brackets are raised inside their own cards; isolating <main> keeps them under the two bands. */
+#main{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;isolation:isolate}
+#nav button{min-height:46px;font:700 15px/1 var(--serif);letter-spacing:.05em;color:var(--mute)}
+
+/* ---------- the map ---------- */
+/* The chapter's painting stands still behind the screen; the chapter's sign, the road and its stages scroll
+   over it. Nothing boxes the road in, so there is no edge for the top bar to cut. The map's template names
+   the painting (--map-art) and the battlefield shown inside every bubble (--bubble-art): the stylesheet
+   knows no chapter by name. */
+#main.map{--map-shade:linear-gradient(180deg,rgba(11,6,5,.55),rgba(11,6,5,.2) 36%,rgba(11,6,5,.5));background:var(--map-shade),var(--map-art,none) 50% 0/cover no-repeat var(--night)}
+.chtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 8px}
+.chtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-height:50px;padding:4px 6px;line-height:1.2;color:var(--mute)}
+.chtabs small{font-size:11px;font-weight:600}
+.chtabs b{font:700 13px/1.15 var(--serif);letter-spacing:.02em}
+.chtabs button:disabled{cursor:default;filter:brightness(.68)}
+.chap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px}
+.chap p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.chap .btn{width:auto;flex:none;min-height:44px;padding:6px 14px;font-size:13px}
+/* The name and the stars of the first stage hang below the foot of the road. */
+#mapwrap{position:relative;margin-bottom:26px}
+#mapwrap>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#mapwrap polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#mapwrap .bed{stroke:rgba(6,3,2,.55);stroke-width:14}
+#mapwrap .road,#mapwrap .walked{stroke-width:5;stroke-dasharray:1 10}
+#mapwrap .road{stroke:rgba(248,236,216,.6)}
+#mapwrap .walked{stroke:var(--gold)}
+/* A stage is a bubble of diameter --d whose centre sits on the road, with its name and stars hung below. */
+.node{--d:70px;position:absolute;transform:translate(-50%,calc(var(--d)*-.5));display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;width:128px}
+.node.boss{--d:94px}
+.node.lock{cursor:default}
+.node .disc{position:relative;width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--bubble-art,none) 50% 60%/auto 125% no-repeat #140c08;box-shadow:0 6px 14px rgba(0,0,0,.65)}
+/* A foe's picture is a square it stands at the bottom of, small or large. --w is how wide that square is
+   drawn, in percent of the bubble, so that the figure itself fills the bubble down to the knees. */
+.node .disc img{--w:100;position:absolute;left:50%;bottom:calc(7% - var(--w)*.037%);width:calc(var(--w)*1%);max-width:none;margin-left:calc(var(--w)*-.5%)}
+.node .disc svg{position:relative;width:48%;height:48%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
+.node.lock .disc::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(8,5,4,.74)}
+/* The ring is laid over the bubble from the stage's button, because the bubble clips what is inside it. */
+.node::after{content:"";position:absolute;left:50%;top:calc(var(--d)*-.078);width:calc(var(--d)*1.156);height:calc(var(--d)*1.156);margin-left:calc(var(--d)*-.578);background:url(../art/ui/ring.webp) 50% 50%/100% 100% no-repeat;pointer-events:none}
+.node.lock::after{filter:grayscale(.5) brightness(.7)}
+.node.done::after{filter:saturate(1.25) brightness(1.12)}
+.node.next::after{filter:saturate(1.4) brightness(1.3)}
+.node .halo{position:absolute;top:0;left:50%;width:var(--d);height:var(--d);margin-left:calc(var(--d)*-.5);border-radius:50%;box-shadow:0 0 20px 12px rgba(255,200,90,.62);opacity:.85;pointer-events:none;will-change:opacity;animation:gp3 1.4s ease-in-out 3}
+@keyframes gp3{50%{opacity:.3}}
+.node .lbl{margin:0;padding:4px 8px;font-size:12px;font-weight:700;line-height:1.15;letter-spacing:0;text-align:center;vertical-align:baseline;color:var(--ink)}
+.node.next .lbl{color:var(--on-brass)}
+.node.lock .lbl{color:var(--mute);filter:brightness(.8)}
+.stars{display:flex;gap:1px;justify-content:center}
+.stars svg{width:14px;height:14px}
+.node .stars{margin-top:-2px;padding:1px 5px;border-radius:4px;background:rgba(6,3,2,.72)}
+.node.lock .stars{visibility:hidden}
+
+/* ---------- cards: every pop-in is a panel with its four brackets, over the darkened game ---------- */
+#ov{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;display:flex;align-items:flex-start;justify-content:center;padding:20px 16px;overflow-y:auto;background:rgba(6,3,2,.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#card{--cnr:66px;max-width:420px;width:100%;margin:auto;padding:22px 16px 18px;text-align:center;display:flex;flex-direction:column;gap:10px}
+#card h2{font-size:30px}
+/* Under a card's title: a brass hairline with one rivet in the middle. */
+#card h2::after{content:"";display:block;height:12px;margin-top:8px;background:var(--rivet) 50% 50%/12px 12px no-repeat,linear-gradient(90deg,rgba(222,172,80,0),var(--line) 30%,var(--line) 70%,rgba(222,172,80,0)) 50% 50%/76% 1px no-repeat}
+#card h3{font-size:14px;letter-spacing:.1em;text-transform:uppercase}
+#card p{margin:0;color:var(--mute)}
+#card ul{text-align:left;padding-left:20px;margin:2px 0;font-size:14px}
+#card li{margin:4px 0}
+#card li::marker{color:var(--gold)}
+#card b{color:var(--ink)}
+.note{font-size:12px}
+.bigstars{display:flex;justify-content:center;gap:6px}
+.bigstars svg{width:46px;height:46px;filter:drop-shadow(0 0 8px rgba(255,200,90,.4))}
+.rw{display:flex;justify-content:center;gap:10px;font-size:20px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.rw span{display:flex;align-items:center;gap:7px;padding:5px 14px 5px 9px}
+.rw .ico{width:30px;height:30px}
+.rw .ico.shard{width:16px;height:32px}
+.chest{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 16px 4px 8px;font-weight:800;font-size:17px;text-align:left;color:var(--gold)}
+.chest .loot{width:78px;height:78px;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6));animation:chp .6s ease-out 1}
 .chest small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
-#mapwrap.frost{background:radial-gradient(90% 40% at 50% 0%,rgba(120,200,255,.16),transparent),linear-gradient(180deg,#141a2e,#0b0d18)}
-.hc.lockd .ring{opacity:.4}
-.hc.lockd h3{color:var(--mute)}
-.hc.rec{border-color:var(--gold)}
-.hc.rec .ring{opacity:.75}
-.role{font-weight:800}
-.recb{display:inline-block;font:800 10px Inter,sans-serif;background:linear-gradient(180deg,#ffe29a,#e6ae42);color:#3a1a05;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px}
-.why{font-size:12px;color:#ffe6a8;margin:6px 0 8px;line-height:1.4}
-.advp{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:center;padding:12px;margin-bottom:12px;border-color:var(--gold)}
-.advp .ring{width:60px;height:60px}
-.advp h3{font-size:12px;color:var(--gold);margin:0 0 2px;font-family:Inter,sans-serif;font-weight:800;letter-spacing:.02em}
-.advp p{margin:0;font-size:13px;line-height:1.4}
-.advp .need{font-size:12px;color:var(--mute);margin-top:4px}
+@keyframes chp{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.roster{display:grid;gap:10px;margin:4px 0;text-align:left}
+.roster div{display:flex;gap:14px;align-items:center;padding:0 4px;font-size:13px}
+.roster .ring{width:48px;flex:none}
+.roster b{color:var(--gold)}
+.preview{display:flex;justify-content:center;align-items:flex-end;gap:4px}
+/* The foes of a battle line up in front of the place they are fought in, seen through a metal frame. The
+   card's template names the place's picture (--scene-art). */
+.preview.scene{--scene-shade:linear-gradient(180deg,rgba(6,3,2,.1),rgba(6,3,2,.1) 55%,rgba(6,3,2,.6));border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);padding:12px 4px 4px;background:var(--scene-shade),var(--scene-art,none) 50% 48%/cover #140c08;box-shadow:var(--frame),0 0 0 1px var(--edge),var(--lift)}
+.preview.scene>img{flex:0 1 96px;width:96px}
+/* the team picker */
+.pick{text-align:left;padding:10px}
+.pickh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.pickh b{flex:1;font:700 14px/1.1 var(--serif);letter-spacing:.03em;color:var(--gold)}
+.pickh .cnt{font-weight:800;color:var(--gold)}
+.mini{position:relative;min-height:34px;padding:2px 12px;font-size:12px;font-weight:700}
+.mini::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+.pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ph{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px 4px;border:1px solid transparent;border-radius:var(--r-plate);background:none;font-size:10px;font-weight:700;color:var(--mute)}
+.ph .ring{width:100%;filter:grayscale(.7) brightness(.55)}
+.ph.on{color:var(--ink);border-color:var(--edge);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 0 0 1px rgba(255,211,110,.85),inset 0 0 12px rgba(255,170,60,.25)}
+.ph.on .ring{filter:none}
+.ph i{position:absolute;z-index:3;top:4px;right:4px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px var(--edge)}
+.ph .no{position:absolute;z-index:3;top:1px;left:5px;font-size:12px;font-weight:800;color:var(--gold);text-shadow:0 1px 2px #000,0 0 3px #000}
 .tsum{margin-top:8px;font-size:12px;line-height:1.35}
 .tcov{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-bottom:4px}
 .tcov span{display:flex;align-items:center;gap:3px;font-weight:800}
-.tcov span.off{opacity:.35}
+.tcov span.off{opacity:.4}
 .tcov i{width:9px;height:9px;border-radius:50%}
 .tcov .troles{margin-left:auto;color:var(--mute);font-weight:700}
 .tsum p{margin:3px 0;padding-left:15px;position:relative}
 .tsum p::before{position:absolute;left:0;top:0;font-weight:800}
 .tsum p.warn::before{content:"!";color:#ffb070}
-.tsum p.good::before{content:"✓";color:#7dffaa}
-.lk{font-size:10px;font-weight:800;color:var(--mute);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px}
-.pick{text-align:left;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px}
-.pickh{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
-.pickh b{flex:1}
-.pickh .cnt{font-weight:800;color:var(--gold)}
-.mini{min-height:32px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12px;font-weight:700;padding:2px 10px}
-.pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.ph{position:relative;background:rgba(255,255,255,.03);border:2px solid transparent;border-radius:12px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:700;color:var(--mute)}
-.ph .ring{width:100%;opacity:.55}
-.ph i{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%}
-.ph.on{border-color:var(--gold);background:rgba(255,207,107,.1);color:var(--ink)}
-.ph.on .ring{opacity:1}
-.ph .no{position:absolute;top:2px;left:4px;font-size:10px;font-weight:800;color:var(--gold)}
-.tw{padding:16px;margin-bottom:12px;text-align:center}
-.tw h3{font-size:20px;color:var(--gold);margin-bottom:4px}
+.tsum p.good::before{content:"✓";color:var(--good)}
+/* the welcome card */
+#card .wordmark{line-height:0}
+#card .wordmark img{display:block;width:88%;max-width:330px;height:72px;margin:0 auto;object-fit:cover;object-position:50% 100%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.7))}
+.rules{padding:10px 12px 8px;text-align:left}
+/* the element chart: each medallion beats the one its arrow points at */
+.ech{display:grid;gap:12px;padding:12px 8px 10px}
+.ech>div{display:flex;align-items:flex-start;justify-content:center;gap:2px}
+.egem{flex:1 1 0;max-width:58px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink)}
+.egem .ring{width:100%}
+.egem .ring img{transform:scale(.7)}
+.ebeat{flex:0 0 30px;padding-top:4px;text-align:center;font-size:11px;font-weight:800;color:var(--gold)}
+.ebeat i{position:relative;display:block;height:2px;margin:4px 6px 0 2px;background:var(--gold)}
+.ebeat i::after,.ebeat.both i::before{content:"";position:absolute;top:-4px;border:5px solid transparent}
+.ebeat i::after{right:-6px;border-left-color:var(--gold);border-right-width:0}
+.ebeat.both{flex-basis:64px}
+.ebeat.both i{margin-left:6px}
+.ebeat.both i::before{left:-6px;border-right-color:var(--gold);border-left-width:0}
+
+/* ---------- the heroes screen ---------- */
+.boot{text-align:center;color:var(--mute);padding:40px 16px}
+.hhead{padding:14px 2px 12px;color:var(--mute);font-size:13px}
+.hhead h2{margin-bottom:6px}
+/* An element is named in the text's own colour beside a dot of the element's: several of those colours are
+   too dark to read as small letters on oak. */
+.el{white-space:nowrap}
+.el i{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:50%;box-shadow:0 0 0 1px var(--edge)}
+.role{font-weight:800}
+.need{margin-top:6px;font-size:12px;color:var(--mute);text-align:center}
+.advp{display:grid;grid-template-columns:60px minmax(0,1fr);gap:16px;align-items:center;padding:12px 12px 12px 16px;margin-bottom:14px}
+.advp .ring{width:60px}
+.advp h3{margin-bottom:3px;font-size:12px;letter-spacing:.1em}
+.advp p{margin:0;font-size:13px;line-height:1.4}
+.advp .need{text-align:left}
+.allbox{padding:12px;margin-bottom:14px}
+.hc{--cnr:46px;display:grid;grid-template-columns:78px minmax(0,1fr);gap:16px;padding:14px 12px 14px 16px;margin-bottom:16px}
+.hc .ring{width:78px}
+.hc h3{font-size:19px}
+.hc .sub{margin-top:4px;font-size:12px;color:var(--mute)}
+.hc .stats{display:flex;gap:6px;margin:8px 0 6px;flex-wrap:wrap}
+.hc .stats span{padding:3px 9px;font-size:12px;font-weight:700}
+.hc .spd{margin-bottom:10px;font-size:12px;color:var(--mute)}
+.hc .spd b{color:var(--ink)}
+.hc .btn.mx{margin-top:8px;min-height:44px;font-size:14px}
+/* On the narrowest phones the portrait gives the plates beside it the width their two prices need. */
+@media (max-width:380px){.hc{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 10px 12px 12px}.hc .ring{width:64px}}
+/* An evolved hero's card is framed in brass instead of dark metal. */
+.hc.ev{border-color:#f3d588 #6e4f16 #5a3f10 #dcb861}
+.hc.lockd .ring{filter:grayscale(.85) brightness(.5)}
+.hc.lockd h3{color:var(--mute)}
+.hc.rec{box-shadow:var(--frame),0 0 0 1px var(--edge),0 0 0 3px var(--gold),0 0 18px rgba(255,180,70,.4)}
+.hc.rec .ring{filter:grayscale(.3) brightness(.85)}
+
+/* ---------- the tower screen ---------- */
+.tw{--cnr:46px;padding:14px;margin-bottom:16px;text-align:center}
+.tw h3{font-size:20px;margin-bottom:4px}
 .tw p{margin:4px 0;color:var(--mute);font-size:13px}
-.tw .btn{margin-top:8px}
-.hc .btn.mx{margin-top:8px;min-height:42px;font-size:14px}
-.tbig{font:800 40px/1 Cinzel,serif;color:#fff1c2;margin:6px 0 2px}
-.mls{display:grid;gap:6px;text-align:left;margin-top:6px}
-.mls div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:6px 10px}
-.mls div.got{opacity:.5}
-.mls span{display:flex;align-items:center;gap:4px;font-weight:800}
-.tart{height:120px;margin:-4px -4px 6px;border-radius:12px;background:linear-gradient(180deg,#24123a,#120910);overflow:hidden}
-.tart img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 38%}
-#app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px 8px 14px}
+.tw .btn{margin-top:10px}
+/* The tower's own battlefield, framed at the head of the panel. The frame's shadow falls on the picture. */
+.tart{position:relative;height:132px;margin:-4px -4px 10px;border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);overflow:hidden;box-shadow:0 0 0 1px var(--edge),var(--lift)}
+.tart img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 38%}
+.tart::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-shadow:var(--frame);pointer-events:none}
+.tbig{margin:6px 0 2px;font:700 46px/1 var(--serif);background:var(--gilt);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mls{display:grid;gap:6px;margin-top:8px;text-align:left}
+.mls div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;font-size:13px}
+.mls div.got{opacity:.6}
+.mls span{display:flex;align-items:center;gap:4px;font-weight:800;color:var(--gold)}
+.tgl{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:54px;margin-top:10px;padding:8px 12px;text-align:left;font-size:14px}
+.tgl small{color:var(--mute);font-size:12px}
+.tgl .tag{flex:none;margin:0;padding:7px 14px;font-size:12px;font-style:normal;vertical-align:baseline}
+
+/* ---------- the battle screen: everything that stands still around a fight ---------- */
+#app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px 8px 12px}
+/* A short phone gives the stage what the gaps can spare. */
+@media (max-height:740px){#app{gap:6px;padding:6px 8px 10px}}
 #top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px}
-#retreat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;min-height:36px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--mute)}
-#sname{font-family:Cinzel,serif;font-size:17px;color:var(--gold);text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#elh{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid var(--line);font-weight:800;color:var(--gold);font-size:15px}
-.foe .nm{max-width:100%}
+/* Both plates are lower than a fingertip so that the stage keeps the height; their tap area is not. */
+#retreat,#elh{position:relative;flex:none;min-height:38px;font-size:12px;font-weight:700}
+#retreat::after,#elh::after{content:"";position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}
+#retreat{padding:2px 12px}
+#elh{width:38px;font-size:16px;font-weight:800;color:var(--gold)}
+/* A stage's name has what the row leaves between the plates: 127 px on a 360 px phone, where "Smoldering
+   Bridge" needs 190. It is set a little smaller there and takes two lines when one is too short; cut with
+   an ellipsis, half the names lost their end. Two lines are no taller than the plates beside them. */
+#sname{flex:1;max-height:38px;overflow:hidden;font:700 16px/1.12 var(--serif);letter-spacing:.02em;color:var(--gold);text-align:center}
+@media (max-width:400px){#sname{font-size:14px}}
+#wave{margin:0;padding:6px 9px;font-size:11px;white-space:nowrap;vertical-align:baseline}
+/* The stage is the battlefield's painting in a thin metal frame whose shadow falls on the scene; the four
+   brackets sit inside it, against the bevel, because the stage clips what leaves it. */
+#stage{--proud:0px;--cnr:38px;position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;border:var(--band) solid;border-color:var(--metal-lit) var(--metal-dark) var(--metal-dark) var(--metal-lit);border-radius:var(--r-panel);background:var(--night);box-shadow:0 0 0 1px var(--edge),0 6px 16px rgba(0,0,0,.5)}
+#bgart{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+#stage::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-shadow:var(--frame),inset 0 0 24px rgba(0,0,0,.45);pointer-events:none}
+#foes{position:relative;display:flex;gap:4px;justify-content:center;align-items:flex-end;width:100%;padding:4px 4px 6px}
+/* A foe is its picture over one plate: the health bar, with the name written on it. The cooldown hangs on a
+   corner of the picture and the weakness on another. Three stacked labels took 66 px of a 146 px stage. */
+.foe{position:relative;flex:0 1 auto;width:max(var(--fs,120px),104px);display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;transition:opacity .4s,transform .25s;will-change:transform,opacity}
+.foe .spr{width:var(--fs,120px);height:var(--fs,120px);max-width:100%;position:relative}
+.foe .spr::before{content:"";position:absolute;left:14%;right:14%;bottom:-1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
+.foe img{width:100%;height:100%;display:block;position:relative}
+/* The targeted foe stands in the painted ring, laid flat on the ground and lit. */
+.foe.tgt .spr::before{left:6%;right:6%;bottom:-4%;height:17%;border-radius:0;background:url(../art/ui/ring.webp) 50% 50%/100% 100% no-repeat,radial-gradient(closest-side,rgba(0,0,0,.7),rgba(0,0,0,0));filter:brightness(1.5) saturate(1.5) drop-shadow(0 0 5px rgba(255,200,90,.9))}
+.foe .spr .wk{position:absolute;right:-2px;bottom:2px;z-index:2;width:clamp(22px,28%,30px);aspect-ratio:1;border-radius:50%;background:rgba(8,5,4,.82);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center}
+.foe .spr .wk img{width:82%;height:82%}
+/* The cooldown hangs where the figure begins (--top, from the foe's picture), its foot on the figure's head:
+   at the corner of a small foe's picture it floated in the air, fifty pixels above a goblin. */
+.foe .cd{position:absolute;left:0;top:max(0px,calc(var(--top,0%) - 14px));z-index:2;margin:0;padding:3px 7px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;color:var(--gold)}
+.foe .cd.now{color:#fff;background:linear-gradient(180deg,#c92f3f,#8e1224);box-shadow:inset 0 0 0 1px rgba(255,200,200,.4),0 0 10px rgba(255,90,106,.6)}
+/* A fallen foe gives up its place once the turn is over (the battle view says when), and the others slide
+   together: the negative margin takes back the gap that an empty place would still hold. */
+.foe.gone,.foe.boss.gone{width:0;min-width:0;margin-right:-4px;overflow:hidden;pointer-events:none;transition:width .3s ease,margin .3s ease}
+/* White letters have to read on the fill and on the empty channel alike: the fill is a deep red, and the
+   glint is kept to the top edge, clear of the letters. */
+.foe .bar{width:100%;max-width:150px;height:19px}
+/* A boss's name is the longest there is: its plate is never narrower than that name, however short the stage makes its picture. */
+.foe.boss{min-width:128px}
+.foe .bar b{background:linear-gradient(180deg,#c92f3f,#a3172a 50%,#7a0f1f)}
+.foe .bar::after{height:2px;background:rgba(255,255,255,.2)}
+.foe .nm{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 3px;font-size:11px;line-height:1;font-weight:700;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.85)}
 .foe .nm .nt{overflow:hidden;text-overflow:ellipsis}
-.foe .spr .wk{position:absolute;right:-2px;bottom:2px;z-index:2;width:clamp(22px,28%,30px);aspect-ratio:1;border-radius:50%;background:rgba(14,7,16,.78);border:1px solid rgba(255,207,107,.55);display:flex;align-items:center;justify-content:center}
-.foe .spr .wk img{width:86%;height:86%}
-.ech{display:block;width:100%;max-width:300px;margin:4px auto 6px}
-.ech text{font:800 12px Inter,sans-serif;fill:#ffe39a}
-.ech .nmx{font:700 12px Inter,sans-serif;fill:#e8dde6}
-#wave{font-size:12px;color:var(--mute);font-weight:700;white-space:nowrap;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-#stage{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding:0}
-#bgart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.foe .nm i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.75)}
+/* GUARD or ENRAGED hangs on the picture's bottom left corner, across from the weakness: on the plate it
+   pushed a boss's name out, and beside the cooldown it covered a long move's name. */
+.foe .rage:not(:empty){position:absolute;left:0;bottom:2px;z-index:2;padding:3px 5px;border:1px solid var(--edge);border-radius:4px;background:linear-gradient(180deg,#c92f3f,#8e1224);font-size:9px;font-weight:800;letter-spacing:.04em;color:#fff}
+/* the team: five medallions, each over the bar of its special's charge */
+#team{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:3px 4% 0;border:0;background:none;transition:transform .2s;will-change:transform}
+.hero .ring{width:100%}
+.hero .ch{width:100%;height:9px}
+.hero .ch b{display:block;height:100%;transition:width .3s}
+.hero::after{content:"";position:absolute;left:4%;right:4%;top:3px;height:0;padding-top:92%;border-radius:50%;box-shadow:0 0 0 3px rgba(255,211,110,.35),0 0 18px 4px rgba(255,200,90,.6);opacity:0;pointer-events:none;will-change:opacity}
+.hero.ready::after{opacity:1;animation:gp2 1.4s ease-in-out 3}
+@keyframes gp2{50%{opacity:.35}}
+.hero.ready .ring::after{filter:saturate(1.4) brightness(1.3)}
+/* A glint runs round the ring of a hero whose special is ready. */
+.hero.ready .ring::before{content:"";position:absolute;z-index:3;left:-7.8%;top:-7.8%;width:115.6%;height:115.6%;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,246,200,0) 0 58%,rgba(255,246,200,.95) 78%,rgba(255,246,200,0) 92%);-webkit-mask:radial-gradient(closest-side,rgba(0,0,0,0) 66%,#000 69%);mask:radial-gradient(closest-side,rgba(0,0,0,0) 66%,#000 69%);animation:spin 1.5s linear 3;will-change:transform;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero.ready .ch{box-shadow:var(--sunk),0 0 0 1px var(--gold),0 0 8px rgba(255,207,107,.6)}
+.hero.ready .ch b{box-shadow:0 0 8px currentColor}
+.hero .rdy{position:absolute;top:-7px;left:50%;z-index:4;margin:0;transform:translateX(-50%);font-size:9px;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:inset 0 0 0 1px rgba(255,244,200,.5),0 2px 6px rgba(0,0,0,.5),0 0 10px rgba(255,207,107,.6)}
+.hero.ready .rdy{opacity:1;animation:bob 1s ease-in-out 4}
+@keyframes bob{50%{transform:translate(-50%,-3px) scale(1.06)}}
+/* The first time a special is ready, a brass strip under the team says which hero to tap, with an arrow up
+   to that hero. It lies over the info line, which at that moment says the same thing: above the team it
+   covered the foes' names and health. */
+#coach{position:absolute;left:0;right:0;top:calc(100% + 9px);z-index:4;padding:7px 10px;border:1px solid var(--edge);border-radius:6px;background:linear-gradient(180deg,#fff0b0,#f0b445);color:var(--on-brass);font-weight:800;font-size:12px;text-align:center;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.5);pointer-events:none;animation:bob2 1s ease-in-out 6}
+#coach::after{content:"";position:absolute;bottom:100%;left:var(--ax,50%);margin-left:-6px;border:6px solid transparent;border-bottom-color:#fff0b0}
+@keyframes bob2{50%{transform:translateY(-3px)}}
+#info{height:32px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 4px;text-align:center;font-size:12px;line-height:1.3;color:var(--mute)}
+#info b{color:var(--ink)}
+#info.hot{color:var(--gold)}
+#info.hot b{color:#fff1c2}
+/* the team's health, with the fever meter and the buffs beside it */
+.hpwrap{position:relative;display:flex;align-items:center;gap:8px}
+/* With the fever meter and three buffs beside it on a 360 px phone, the bar still has room for its text. */
+.hpwrap .bar{flex:1;min-width:80px;height:20px}
+/* As on a foe's plate: a fill deep enough for white letters, and the glint kept to the top edge. */
+.hpwrap .bar b{background:linear-gradient(180deg,#1f7d45,#176a3a 50%,#0d4a25)}
+.hpwrap .bar::after{height:2px;background:rgba(255,255,255,.2)}
+#hptxt{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+#buffs{display:flex;gap:3px;flex:none}
+#buffs span{padding:5px 5px;border:1px solid var(--edge);border-radius:4px;font:800 10px/1 Inter,sans-serif;letter-spacing:.03em;white-space:nowrap}
+#buffs .ag{background:linear-gradient(180deg,#fff6c8,#e6c25a);color:#3a2a05}
+#buffs .rl{background:linear-gradient(180deg,#c92f3f,#8e1224);color:#fff}
+#buffs .ps{background:linear-gradient(180deg,#c8ff6a,#4a9a1a);color:#102a04}
+#buffs .fv{position:relative;width:54px;overflow:hidden;padding:5px 0;text-align:center;color:#ffd9a0;background:rgba(0,0,0,.6);box-shadow:var(--sunk),0 0 0 1px var(--line)}
+#buffs .fv b{position:absolute;left:0;top:0;right:0;bottom:0;transform-origin:left;background:linear-gradient(90deg,#ff7a3d,#ffcf6b);opacity:.42}
+#buffs .fv em{position:relative;font-style:normal}
+#buffs .fv.on{background:linear-gradient(180deg,#ffd27a,#ff6a2a);color:#2a0c02}
+#buffs .fv.on b{display:none}
+#timer{height:7px}
+#timer b{display:block;height:100%;width:100%;transform-origin:left;will-change:transform;background:linear-gradient(90deg,#2bb8a5,#8ff5e4);box-shadow:0 0 8px rgba(95,224,200,.7)}
+#timer.low b{background:linear-gradient(90deg,#c41d33,#ff8a8a);box-shadow:0 0 8px rgba(255,90,106,.7)}
+/* The board is a tray of dark iron with a sunk cell for each gem. Its padding and border stay 4 px and 1 px:
+   the view's sizing and the player's touches count on them, so the bevelled frame around it is drawn as shadows. */
+#wrap{position:relative;display:flex;justify-content:center}
+#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:content-box;overflow:hidden;padding:4px;border:1px solid var(--edge);border-radius:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.4' y='.4' width='9.2' height='9.2' rx='1.6' fill='%23000' fill-opacity='.42' stroke='%23e0ac50' stroke-opacity='.13' stroke-width='.2'/%3E%3C/svg%3E") 4px 4px/var(--cell,50px) var(--cell,50px),linear-gradient(180deg,rgba(10,7,6,.7),rgba(6,4,3,.82)),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 12px rgba(0,0,0,.8),0 0 0 3px #2b2724,-1px -1px 0 3px var(--metal-lit),1px 1px 0 3px var(--metal-dark),0 8px 22px rgba(0,0,0,.5)}
+#wrap.fever #board{outline:2px solid #ffb347;outline-offset:4px}
+/* between two floors of the tower: the countdown over the board */
+#clr{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:8px;text-align:center;background:rgba(10,6,4,.9)}
+#clr h3{font-size:26px;line-height:1.1}
+#clr p{margin:0;font-size:14px}
+#clr .rw{font-size:17px}
+#clr .cbar{width:min(70%,260px);height:8px}
+#clr .cbar b{display:block;height:100%;background:var(--gold);transform-origin:left;animation:cdown 3s linear forwards}
+@keyframes cdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#clr .btn{width:auto;min-height:44px;padding:8px 28px}
+#clr .note{color:var(--mute)}
+
+/* ---------- what an event of the battle looks like ----------
+   These rules belong to the battle's animations (js/ui/battle-view.js and its effects), not to the theme: a
+   number flying off a blow, a gem popping, a foe lunging, the sparks drifting over the stage. The theme
+   leaves them as they were. */
+#stage.thornwild .ember{background:#e4ff8a;box-shadow:0 0 6px #b8ff4a}
 .ember{position:absolute;bottom:-6px;width:3px;height:3px;border-radius:50%;background:#ffb070;box-shadow:0 0 6px #ff7a3a;opacity:0;display:none;animation:rise 6s linear 1 both}
 #stage.amb .ember{display:block}
 @keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(20px,-190px);opacity:0}}
-#foes{position:relative;display:flex;gap:4px;justify-content:center;align-items:flex-end;width:100%;padding:4px 4px 6px}
-.foe{position:relative;flex:0 1 auto;width:max(var(--fs,120px),124px);display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;transition:opacity .4s,transform .25s;will-change:transform,opacity}
-.foe .spr{width:var(--fs,120px);height:var(--fs,120px);max-width:100%;position:relative}.foe .spr::before{content:"";position:absolute;left:14%;right:14%;bottom:-1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
-.foe img{width:100%;height:100%;display:block;position:relative}
-.foe.tgt .spr::after{content:"";position:absolute;left:12%;right:12%;bottom:-1%;height:9%;border:2px solid var(--gold);border-radius:50%;box-shadow:0 0 12px rgba(255,207,107,.6)}
-.foe .nm{font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;white-space:nowrap}
-.foe .nm i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
-.foe .rage{color:var(--bad);font-size:10px;font-weight:800;letter-spacing:.04em}
-.bar{position:relative;width:100%;max-width:124px;height:8px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
-.bar b{display:block;height:100%;background:linear-gradient(180deg,#ff8a8a,#d8263a);transform-origin:left;transition:transform .35s}
-.bar::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:rgba(255,255,255,.18)}
-.foe .cd{position:relative;z-index:2;white-space:nowrap;font-size:11px;font-weight:700;color:var(--gold);background:rgba(10,5,8,.75);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
-.foe .cd.now{color:#fff;background:linear-gradient(180deg,#ff6a7a,#c41d33);border-color:transparent;box-shadow:0 0 10px rgba(255,90,106,.6)}
 .foe.dead{opacity:0;transform:scale(.6)}
 .foe.atk{transform:translateY(14px) scale(1.08)}
 .fl{position:absolute;left:50%;top:28%;font-weight:800;font-size:24px;pointer-events:none;animation:fl .9s ease-out forwards;-webkit-text-stroke:4px #120910;paint-order:stroke fill;white-space:nowrap;font-variant-numeric:tabular-nums}
 .fl small{display:block;font-size:11px;text-align:center;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
 @keyframes fl{from{transform:translate(-50%,6px) scale(.8);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}to{transform:translate(-50%,-46px) scale(1);opacity:0}}
-#banner{position:absolute;left:0;right:0;top:32%;text-align:center;font-family:Cinzel,serif;font-size:32px;-webkit-text-stroke:5px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;padding:0 8px;letter-spacing:.03em}
+/* What is announced over the stage (a wave, a boss's move, a hero's special) is written on a dark ribbon
+   across the foes' legs, just above their name plates. Measured from the top of the stage, the words landed
+   on the cooldowns of a short stage's foes and tangled with them. A cooldown hangs at its figure's head,
+   and the smallest figure still stands half a picture high, so a ribbon this low lies under every one of
+   them, whatever the stage's height. */
+#banner{position:absolute;left:0;right:0;bottom:27px;z-index:3;padding:7px 8px 8px;text-align:center;font-family:Cinzel,serif;font-size:30px;line-height:1.1;letter-spacing:.03em;-webkit-text-stroke:4px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;background:linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 0/100% 1px no-repeat,linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 100%/100% 1px no-repeat,linear-gradient(90deg,rgba(6,3,2,0),rgba(6,3,2,.86) 18%,rgba(6,3,2,.86) 82%,rgba(6,3,2,0))}
 #banner.go{animation:ban 1.2s ease forwards}
 @keyframes ban{0%{opacity:0;transform:scale(.85);letter-spacing:.2em}15%{opacity:1;transform:scale(1);letter-spacing:.03em}80%{opacity:1}100%{opacity:0}}
 #stage.frostfang-peaks .ember{bottom:auto;top:-6px;background:#e8f6ff;box-shadow:0 0 6px #9fdcff;animation-name:fall}
@@ -164,47 +428,12 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 @keyframes fall{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(-18px,190px);opacity:0}}
 #app.shake{animation:sh .35s}
 @keyframes sh{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,40,60,.55);opacity:0;transition:opacity .3s}
+#hurt{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,40,60,.55);opacity:0;transition:opacity .3s}
 #hurt.on{opacity:1;transition:none}
-#team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.hero{position:relative;padding:5px 5px 7px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:44px;transition:transform .2s;border-radius:14px;will-change:transform}
-.hero .ring{width:100%}
-.hero .ch{position:relative;width:100%;height:6px;background:rgba(0,0,0,.55);border-radius:3px;overflow:hidden}
-.hero .ch b{display:block;height:100%;transition:width .3s;border-radius:3px}
-.hero.ready{border-color:var(--gold)}.hero::after{content:"";position:absolute;inset:-1px;border-radius:14px;box-shadow:0 0 0 3px rgba(255,207,107,.3),0 0 18px rgba(255,207,107,.55);opacity:0;pointer-events:none;will-change:opacity}.hero.ready::after{opacity:1;animation:gp2 1.4s ease-in-out 3}@keyframes gp2{50%{opacity:.35}}@keyframes gp{50%{opacity:1}}
-.hero.ready .ch b{box-shadow:0 0 8px currentColor}
 .hero.atk{transform:translateY(-10px)}
-#info{font-size:12px;line-height:1.3;color:var(--mute);height:32px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 4px}
-#info.hot{color:var(--gold)}#info.hot b{color:#fff1c2}
-#team{position:relative}
-.hero .rdy{position:absolute;top:-9px;left:50%;z-index:3;transform:translateX(-50%);font:800 9px/1 Inter,sans-serif;letter-spacing:.06em;color:#3a1a05;background:linear-gradient(180deg,#fff0b0,#f0b445);border-radius:999px;padding:3px 6px;box-shadow:0 2px 6px rgba(0,0,0,.5),0 0 10px rgba(255,207,107,.6);opacity:0;pointer-events:none;transition:opacity .2s}
-.hero.ready .rdy{opacity:1;animation:bob 1s ease-in-out 4}
-@keyframes bob{50%{transform:translate(-50%,-3px) scale(1.06)}}
-.hero .ring img{position:relative;z-index:1}
-.hero.ready .ring{padding:3px}
-.hero.ready .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#6a3e0a 0 55%,#fff6c8 75%,#ffcf6b 85%,#6a3e0a 100%);animation:spin 1.5s linear 3;will-change:transform}
-@keyframes spin{to{transform:rotate(360deg)}}
-.hero.ready .ch{box-shadow:0 0 8px rgba(255,207,107,.6)}
-#coach{position:absolute;bottom:calc(100% + 10px);transform:translateX(-50%);background:linear-gradient(180deg,#fff0b0,#f0b445);color:#3a1a05;font-weight:800;font-size:12px;padding:6px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.5);z-index:4;pointer-events:none;animation:bob2 1s ease-in-out 6}
-#coach::after{content:"";position:absolute;top:100%;left:var(--ax,50%);margin-left:-6px;border:6px solid transparent;border-top-color:#f0b445}
-@keyframes bob2{50%{transform:translate(-50%,-4px)}}
-#info b{color:var(--ink)}
-.hpwrap{position:relative;display:flex;align-items:center;gap:8px}
-.hpwrap .bar{max-width:none;height:18px;border-radius:9px;flex:1;min-width:110px}
-.hpwrap .bar b{background:linear-gradient(180deg,#9dffbe,#2fbf6a 60%,#1a8a48)}
-#hptxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9);font-variant-numeric:tabular-nums}
-.hpwrap .fl{top:-8px}
-#buffs{display:flex;gap:4px;flex:none}
-#buffs span{font:800 10px/1 Inter,sans-serif;letter-spacing:.04em;border-radius:999px;padding:4px 7px;white-space:nowrap}
-#buffs .ag{background:linear-gradient(180deg,#fff6c8,#e6c25a);color:#3a2a05}
-#buffs .rl{background:linear-gradient(180deg,#ffb08a,#d8402a);color:#fff}
-#buffs .fv{position:relative;width:54px;overflow:hidden;text-align:center;background:rgba(255,255,255,.07);color:#ffd9a0;padding:4px 0}
-#buffs .fv b{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#ff7a3d,#ffcf6b);opacity:.45}
-#buffs .fv em{position:relative;font-style:normal}
-#buffs .fv.on{background:linear-gradient(180deg,#ffd27a,#ff6a2a);color:#2a0c02}
-#buffs .fv.on b{display:none}
-#wrap.fever #board{outline:2px solid #ffb347;outline-offset:1px}
-.gem.pw1::before,.gem.pw2::before,.gem.pw3::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:center/100% 100% no-repeat}
+/* A number for the whole team starts over the team's portraits: at the health bar it covered the health text. */
+.hpwrap .fl{top:auto;bottom:calc(100% + 46px)}
+.gem.pw1::before,.gem.pw2::before,.gem.pw3::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;pointer-events:none;background:center/100% 100% no-repeat}
 .gem.pw1::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='17' width='40' height='6' rx='3' fill='url(%23a)' opacity='.95'/%3E%3Cpath d='M3 20 L8 16 L8 24Z M37 20 L32 16 L32 24Z' fill='%23fff'/%3E%3C/svg%3E")}
 .gem.pw2::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='17' y='0' width='6' height='40' rx='3' fill='url(%23a)' opacity='.95'/%3E%3Cpath d='M20 3 L16 8 L24 8Z M20 37 L16 32 L24 32Z' fill='%23fff'/%3E%3C/svg%3E")}
 .gem.pw3::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3CradialGradient id='a'%3E%3Cstop offset='.55' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.8' stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='20' cy='20' r='19' fill='url(%23a)'/%3E%3Cpath d='M20 1 L22 8 L20 6 L18 8Z M20 39 L22 32 L20 34 L18 32Z M1 20 L8 22 L6 20 L8 18Z M39 20 L32 22 L34 20 L32 18Z' fill='%23fff'/%3E%3C/svg%3E")}
@@ -213,30 +442,10 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 @keyframes beam{0%{opacity:1;transform:var(--t) scale(.2,1)}100%{opacity:0;transform:var(--t) scale(1,1)}}
 .beam.v{animation-name:beamv}
 @keyframes beamv{0%{opacity:1;transform:var(--t) scale(1,.2)}100%{opacity:0;transform:var(--t) scale(1,1)}}
-.gem.ice::after{content:"";position:absolute;inset:3px;border-radius:9px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1' y='1' width='38' height='38' rx='8' fill='%23bfe8ff' fill-opacity='.42' stroke='%23eaf8ff' stroke-width='1.6'/%3E%3Cpath d='M6 8 L14 4 M5 30 L12 22 L10 14 M34 6 L28 15 L33 22 M24 36 L27 28' stroke='%23fff' stroke-opacity='.85' stroke-width='1.1' fill='none'/%3E%3Cpath d='M4 4 L18 4 L4 18Z' fill='%23fff' fill-opacity='.35'/%3E%3C/svg%3E") 0 0/100% 100%;pointer-events:none}
-.gem.vine::after{content:"";position:absolute;inset:1px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M2 30 Q12 22 20 26 Q30 30 38 18 M4 8 Q14 16 22 12 Q30 8 36 14 M10 38 Q14 28 24 30' stroke='%23183a0c' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2 30 Q12 22 20 26 Q30 30 38 18 M4 8 Q14 16 22 12 Q30 8 36 14 M10 38 Q14 28 24 30' stroke='%236fbf3a' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M12 24 l-2 -4 l4 2Z M28 28 l2 4 l-4 -1Z M16 14 l-1 -4 l3 3Z M31 10 l3 -3 l0 4Z' fill='%23e8e0b0'/%3E%3C/svg%3E") 0 0/100% 100%}
+.gem.ice::after{content:"";position:absolute;left:3px;top:3px;right:3px;bottom:3px;border-radius:9px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1' y='1' width='38' height='38' rx='8' fill='%23bfe8ff' fill-opacity='.42' stroke='%23eaf8ff' stroke-width='1.6'/%3E%3Cpath d='M6 8 L14 4 M5 30 L12 22 L10 14 M34 6 L28 15 L33 22 M24 36 L27 28' stroke='%23fff' stroke-opacity='.85' stroke-width='1.1' fill='none'/%3E%3Cpath d='M4 4 L18 4 L4 18Z' fill='%23fff' fill-opacity='.35'/%3E%3C/svg%3E") 0 0/100% 100%;pointer-events:none}
+.gem.vine::after{content:"";position:absolute;left:1px;top:1px;right:1px;bottom:1px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M2 30 Q12 22 20 26 Q30 30 38 18 M4 8 Q14 16 22 12 Q30 8 36 14 M10 38 Q14 28 24 30' stroke='%23183a0c' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2 30 Q12 22 20 26 Q30 30 38 18 M4 8 Q14 16 22 12 Q30 8 36 14 M10 38 Q14 28 24 30' stroke='%236fbf3a' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M12 24 l-2 -4 l4 2Z M28 28 l2 4 l-4 -1Z M16 14 l-1 -4 l3 3Z M31 10 l3 -3 l0 4Z' fill='%23e8e0b0'/%3E%3C/svg%3E") 0 0/100% 100%}
 .gem.nope img{animation:np .25s}
-#buffs .ps{background:linear-gradient(180deg,#c8ff6a,#4a9a1a);color:#102a04}
 @keyframes np{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-#timer{height:5px;background:rgba(0,0,0,.55);border-radius:3px;overflow:hidden}
-#timer b{display:block;height:100%;width:100%;transform-origin:left;will-change:transform;background:linear-gradient(90deg,#2bb8a5,#8ff5e4);box-shadow:0 0 8px rgba(95,224,200,.7)}
-#timer.low b{background:linear-gradient(90deg,#c41d33,#ff8a8a);box-shadow:0 0 8px rgba(255,90,106,.7)}
-#wrap{position:relative;display:flex;justify-content:center}
-#clr{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center;background:rgba(14,7,16,.82);border-radius:14px}
-#clr[hidden]{display:none}
-#clr h3{font:700 26px/1.1 Cinzel,serif;color:var(--gold);margin:0}
-#clr p{margin:0;font-size:14px}
-#clr .rw{font-size:17px}
-#clr .cbar{width:min(70%,260px);height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden}
-#clr .cbar b{display:block;height:100%;background:var(--gold);transform-origin:left;animation:cdown 3s linear forwards}
-@keyframes cdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-#clr .btn{width:auto;min-height:44px;padding:8px 24px}
-#clr .note{color:var(--mute)}
-.tgl{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);text-align:left;font-size:14px;color:var(--ink)}
-.tgl small{color:var(--mute);font-size:12px}
-.tgl i{font-style:normal;font-weight:800;border-radius:999px;padding:5px 14px;background:rgba(255,255,255,.08);color:var(--mute);flex:none}
-.tgl[aria-pressed=true] i{background:linear-gradient(180deg,#ffe29a,#e6ae42);color:#3a1a05}
-#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:16px;box-sizing:content-box;overflow:hidden;padding:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.4' y='.4' width='9.2' height='9.2' rx='1.8' fill='%23ffffff' fill-opacity='.045'/%3E%3C/svg%3E") 4px 4px/var(--cell,50px) var(--cell,50px),linear-gradient(180deg,#1a0c14,#0c050a);border:1px solid var(--line);box-shadow:inset 0 2px 12px rgba(0,0,0,.7),0 10px 30px rgba(0,0,0,.4)}
 .gem{position:absolute;left:4px;top:4px;width:var(--cell,50px);height:var(--cell,50px);padding:2px;transition:transform .2s ease-in;will-change:transform}
 .gem.mv{z-index:2}
 .nt .gem{transition:none}
@@ -249,18 +458,3 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 @keyframes bu{from{transform:var(--p) scale(.3);opacity:1}to{transform:var(--p) scale(1.25);opacity:0}}
 #combo{position:absolute;top:30%;left:0;right:0;text-align:center;font-family:Cinzel,serif;font-size:30px;color:#ffe39a;text-shadow:0 3px 0 #120910,0 0 10px rgba(255,170,60,.55);pointer-events:none;opacity:0;transition:opacity .2s}
 #combo.on{opacity:1}
-#ov{position:fixed;inset:0;background:rgba(10,4,8,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding:16px;z-index:9;overflow-y:auto}
-#card{max-width:420px;width:100%;margin:auto;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;border-radius:20px}
-#card h2{font-size:32px;background:linear-gradient(180deg,#fff1c2,#e6ae42);-webkit-background-clip:text;background-clip:text;color:transparent}
-#card p{margin:0;color:var(--mute)}
-#card ul{text-align:left;padding-left:20px;margin:2px 0;font-size:14px}
-#card li{margin:4px 0}
-.roster{display:grid;gap:8px;margin:4px 0;text-align:left}
-.roster div{display:flex;gap:10px;align-items:center;font-size:13px}
-.roster .ring{width:44px;height:44px;flex:none}
-.bigstars{display:flex;justify-content:center;gap:6px}.bigstars svg{width:44px;height:44px;filter:drop-shadow(0 0 8px rgba(255,207,107,.35))}
-.rw{display:flex;justify-content:center;gap:12px;font-size:20px;font-weight:800}
-.rw span{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 8px}.rw .ico{width:24px;height:24px}
-.preview{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}.preview>img{width:76px;height:76px}
-.note{font-size:12px}
-.boot{text-align:center;color:var(--mute);padding:40px 16px}

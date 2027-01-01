@@ -25,10 +25,35 @@ FOE_PICTURES = """() => {
 }"""
 
 # The element chart draws one gem of every colour.
-GEM_PICTURES = "[...document.querySelectorAll('.ech image')].map(gem => gem.href.baseVal)"
+GEM_PICTURES = "[...document.querySelectorAll('.ech img')].map(gem => gem.src)"
 
 # One battle in each chapter, and one in the tower.
 BATTLES_IN_EVERY_LOOK = "[...new Set(G.STAGES.map((stage, index) => stage.chapter | 0))].map(chapter => G.STAGES.findIndex(stage => (stage.chapter | 0) === chapter))"
+
+
+# The pictures an element is painted on, as the page resolved them.
+BACKDROPS_OF = """selector => {
+    const painted = getComputedStyle(document.querySelector(selector)).backgroundImage;
+    return [...painted.matchAll(/url\\("([^"]+)"\\)/g)].map(found => found[1]);
+}"""
+FIRST_STAGE_OF = "chapter => G.STAGES.findIndex(stage => (stage.chapter | 0) === chapter)"
+
+
+# How solid a glyph is at one point (0 clear, 255 solid) when it is drawn on its own, away from the page:
+# what it looks like on a page that lacks the gradients the glyphs are filled with.
+GLYPH_ALPHA_AT = """async ([selector, xShare, yShare]) => {
+    const picture = new Image(), sidePx = 80;
+    picture.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(document.querySelector(selector)));
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = sidePx;
+    const context = canvas.getContext('2d');
+    context.drawImage(picture, 0, 0, sidePx, sidePx);
+    return context.getImageData(Math.round(xShare * sidePx), Math.round(yShare * sidePx), 1, 1).data[3];
+}"""
+MIDDLE = (0.5, 0.5)
+# The padlock's body, clear of its keyhole.
+LOWER_LEFT = (0.35, 0.72)
 
 
 def _assert_all_decode(game, urls):
@@ -91,3 +116,28 @@ def test_a_new_recruit_is_shown_in_a_round_portrait_that_fills_its_frame(new_gam
     assert frame["width"] == frame["height"]
     assert picture["width"] == picture["height"]
     assert frame["width"] - picture["width"] < 10
+
+
+def test_an_earned_star_and_a_padlock_stay_solid_on_a_page_without_their_gradients(new_game):
+    game = new_game(played(cleared_stages=3))
+
+    assert game.js(GLYPH_ALPHA_AT, [".node.done .stars svg", *MIDDLE]) == 255
+    assert game.js(GLYPH_ALPHA_AT, [".node.lock .disc svg", *LOWER_LEFT]) == 255
+
+
+def test_every_chapter_has_its_own_painting_behind_its_map_its_bubbles_and_its_foes(new_game):
+    game = new_game(played(cleared_stages=1_000))
+    chapters = range(game.page.locator("[data-ch]").count())
+    maps, bubbles, scenes = [], [], []
+
+    for chapter in chapters:
+        game.page.click(f'[data-ch="{chapter}"]')
+        maps += game.js(BACKDROPS_OF, "#main")
+        bubbles += game.js(BACKDROPS_OF, ".node .disc")
+        game.js("stage => G.preCard({mode: 'stage', stage})", game.js(FIRST_STAGE_OF, chapter))
+        scenes += game.js(BACKDROPS_OF, ".preview.scene")
+        game.page.click("#close")
+
+    for pictures in (maps, bubbles, scenes):
+        assert len(set(pictures)) == len(chapters)
+        _assert_all_decode(game, pictures)

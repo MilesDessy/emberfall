@@ -8,6 +8,7 @@ A test that has to change a file of the game asks for `serve_site_copy`.
 from __future__ import annotations
 
 import shutil
+import socket
 import threading
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
@@ -23,6 +24,8 @@ BOT_JS = Path(__file__).with_name("bot.js")
 PHONE_VIEWPORT = {"width": 412, "height": 915}
 # Nothing in the game takes this long, except the waits that name their own limit.
 WAIT_TIMEOUT_MS = 10_000
+# A page that waits for the font host takes as long to load as that host takes to answer.
+WEB_FONT_TIMEOUT_MS = 90_000
 # Battle animations sleep for `ms * speed`; 1 is what a player sees.
 FAST_SPEED = 0.05
 # The turn timer redraws its bar every 100 ms, so a running timer has moved within this.
@@ -34,10 +37,6 @@ PAGES_MAX_AGE_S = 600
 # The header the page puts on a request meant for the server itself, which the service worker
 # leaves alone (ASK_SERVER_ONLY in js/ui/app-shell.js, SERVER_ONLY in sw.js).
 SERVER_ONLY_HEADER = "X-Server-Only"
-# No test reaches an outside host: the browser is told none of them exists. The page must work
-# without its web font, which is decoration. This is done at launch and not with a Playwright route
-# because a route switches the browser's HTTP cache off, and a real player's browser has one.
-ONLY_THIS_MACHINE = "MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
 TIMER_BAR = "document.getElementById('timer').firstElementChild.style.transform"
 
 SET_TAB_HIDDEN = """hidden => {
@@ -204,14 +203,64 @@ def serve_site_copy(parent: Path) -> Iterator[SiteCopy]:
             faults.is_released.set()
 
 
+class _OutsideWorld:
+    """Every host but this machine, as a test's browser finds it: one local port.
+
+    The browser is launched with a resolver rule that sends every other host here, so no test
+    reaches an outside service, and the page must do without its web font, which is decoration.
+    Each caller is hung up on at once; while `holds_callers` is set it is let in and never
+    answered, which is a network that takes a request and gives nothing back. This is the one
+    place that decides what outside hosts a test can reach. It is done at launch and not with a
+    Playwright route because a route switches the browser's HTTP cache off, and a player's
+    browser has one.
+    """
+
+    def __init__(self):
+        self.holds_callers = False
+        self._held: list[socket.socket] = []
+        self._listener = socket.create_server(("127.0.0.1", 0))
+        self.resolver_rule = f"MAP * 127.0.0.1:{self._listener.getsockname()[1]}, EXCLUDE 127.0.0.1"
+        threading.Thread(target=self._receive_callers, daemon=True).start()
+
+    def _receive_callers(self) -> None:
+        # Ends when the listener is closed, which makes accept() raise.
+        with suppress(OSError):
+            while True:
+                caller, _ = self._listener.accept()
+                if self.holds_callers:
+                    self._held.append(caller)
+                else:
+                    caller.close()
+
+    def let_go(self) -> None:
+        """Hang up on every caller being held, and on the ones to come."""
+        self.holds_callers = False
+        while self._held:
+            self._held.pop().close()
+
+    def close(self) -> None:
+        self.let_go()
+        self._listener.close()
+
+
+# The outside world of the browser a test is using. Tests run one at a time on one browser.
+_outside: _OutsideWorld | None = None
+
+
 @contextmanager
-def launch_browser() -> Iterator[Browser]:
+def launch_browser(reaches_outside_hosts: bool = False) -> Iterator[Browser]:
+    """Chromium that finds no host but this machine, unless a report asks for the real web fonts."""
+    global _outside
+    _outside = None if reaches_outside_hosts else _OutsideWorld()
+    resolver = [f"--host-resolver-rules={_outside.resolver_rule}"] if _outside else []
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(args=[f"--host-resolver-rules={ONLY_THIS_MACHINE}"])
+        browser = playwright.chromium.launch(args=resolver)
         try:
             yield browser
         finally:
             browser.close()
+            if _outside:
+                _outside.close()
 
 
 def played(
@@ -243,9 +292,10 @@ def played(
 class Game:
     """One open game page, plus every problem the page reported."""
 
-    def __init__(self, page: Page, base_url: str):
+    def __init__(self, page: Page, base_url: str, loaded_when: str = "load"):
         self.page = page
         self.base_url = base_url
+        self.loaded_when = loaded_when
         self.problems: list[str] = []
         page.on("pageerror", lambda error: self.problems.append(f"pageerror: {error}"))
         page.on("requestfailed", self._note_failed_request)
@@ -270,7 +320,7 @@ class Game:
 
     def open(self, save: SaveEdit | None = None) -> None:
         """Boot the game, on a fresh profile or on `save` laid over one."""
-        self.page.goto(f"{self.base_url}/index.html")
+        self.page.goto(f"{self.base_url}/index.html", wait_until=self.loaded_when)
         self._wait_ready()
         if save:
             self._boot_from(save)
@@ -358,6 +408,8 @@ def open_game(
     base_url: str,
     save: SaveEdit | None = None,
     viewport: dict = PHONE_VIEWPORT,
+    font_host_hangs: bool = False,
+    page_load_timeout_ms: int = WAIT_TIMEOUT_MS,
     **context_options,
 ) -> Iterator[Game]:
     """`context_options` go to Playwright's `new_context`, e.g. `user_agent`.
@@ -365,22 +417,35 @@ def open_game(
     The game's service worker (sw.js) is blocked unless a test asks for it with
     `service_workers="allow"`: it answers for the server, so a test that is not
     about it should not have it between the page and the files.
+
+    With `font_host_hangs` the font host takes the page's request and never answers. The page's
+    load event then waits for ever, so the page counts as open as soon as it has been fetched.
     """
     context_options.setdefault("service_workers", "block")
     context = browser.new_context(
         viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True, **context_options
     )
     context.set_default_timeout(WAIT_TIMEOUT_MS)
+    context.set_default_navigation_timeout(page_load_timeout_ms)
+    if font_host_hangs:
+        _outside.holds_callers = True
     try:
-        game = Game(context.new_page(), base_url)
+        game = Game(context.new_page(), base_url, loaded_when="commit" if font_host_hangs else "load")
         game.open(save)
         yield game
     finally:
         context.close()
+        if font_host_hangs:
+            _outside.let_go()
 
 
 @contextmanager
-def game_session() -> Iterator[Callable]:
-    """For dev reports: yields `open_game` bound to a live server and browser."""
-    with serve_repo() as base_url, launch_browser() as browser:
-        yield partial(open_game, browser, base_url)
+def game_session(web_fonts: bool = False) -> Iterator[Callable]:
+    """For dev reports: yields `open_game` bound to a live server and browser.
+
+    Only a screenshot meant to show the real lettering asks for `web_fonts`: the browser then
+    reaches the font host, and a page is given as long to load as that host may take.
+    """
+    page_load_timeout_ms = WEB_FONT_TIMEOUT_MS if web_fonts else WAIT_TIMEOUT_MS
+    with serve_repo() as base_url, launch_browser(reaches_outside_hosts=web_fonts) as browser:
+        yield partial(open_game, browser, base_url, page_load_timeout_ms=page_load_timeout_ms)

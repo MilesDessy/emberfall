@@ -9,12 +9,20 @@ You are working on a single-player match-3 hero RPG that ships as static files o
 | Never commit or push to `main`. Branch, open a pull request, wait for CI, and leave the merge to a human. | Pages serves the root of `main` at https://milesdessy.github.io/emberfall/: **a merge is the production deploy**, with nothing in between. |
 | The game stays standalone: progress lives in the browser's `localStorage` only. Add no call to any outside service, no account, no analytics. | Owner's decision (2027-01-01). If sync is ever wanted it is a third-party service chosen on purpose, never the Claude artifact runtime (`window.claude`), which was removed. |
 | No build step. The browser loads `js/*.js` as ES modules; relative URLs only. | The site lives under `/emberfall/`, and anyone must be able to serve the folder and play. Dev tools (tests, lint) may need `npm` and `pip`; the game may not. |
-| Do not raise the browser floor by accident. The game runs on ES2020 browsers (Safari 13.1, Chrome 80: modules, `?.`, `??`); check a newer API (`Array.prototype.at`, `replaceChildren`, …) on caniuse before using it. | With no build step nothing downlevels the code, and an unsupported call leaves an older phone with a dead page and no message. |
+| Do not raise the browser floor by accident. The code is ES2020 (modules, `?.`, `??`), but every picture is WebP, which Safari shows only from version 14: the real floor is Safari 14 and Chrome 80. Check a newer API (`Array.prototype.at`, `replaceChildren`, …) or CSS feature (the `inset` shorthand, `aspect-ratio` with nothing to fall back on) on caniuse before using it. | With no build step nothing downlevels the code, and an unsupported call leaves an older phone with a dead page and no message. Known soft spots on Safari 14.0, where the page works but looks worse: flex `gap`, `aspect-ratio` on the weakness badge, `:focus-visible`. |
 | Never reorder or remove an entry of `HEROES` or `STAGES`, and never rename a stored save field without a migration. | The save (documented at the top of `js/save.js`) stores heroes and stages by position. Breaking it wipes every player's progress. |
 | Change `window.G` or an element id only together with the tests that use it. | `tools/harness.py`, `tools/bot.js` and the page tests drive the game through them. |
 | Within one deploy, add exports and data keys; do not rename or remove one that an older copy of another file still reads. | Pages caches each file for ten minutes, so a phone can briefly hold old and new modules together. A renamed `TUNING` key read by a stale module turns a cost into `NaN` and a player's gold into 0. Rename in a later deploy, once the old name has no reader. |
 
 Stop and ask the owner before: anything that changes the save format, removes something a player can see or do, adds a dependency the game itself loads, or touches deploy settings. Everything else, decide and proceed.
+
+### Held for a later deploy
+
+The last rule above means some clean-ups cannot ride with the change that made them possible. They wait here; do one when its condition holds, and delete its line.
+
+- **Once the painted-effects change has been live for a day:** delete from `css/game.css` the rules only a battle view from before it still reads — the four `.gem.pw1::before` … `.gem.pw3::before` rules, `.fl`, `.fl small`, `.hpwrap .fl`, `.burst`, `.beam`, `.beam.v`, `.gem.flash img`, `.foe.atk`, `.hero.atk`, `#app.shake`, and the keyframes `fl`, `bu`, `beam`, `beamv`, `gf`, `sh` — and from `css/fx.css` the rule `.gem.holds::before{content:none}` that switches the old arrows off.
+- **Once the painted-art and chest-interface deploy is a day old:** delete `art/bg.jpg`, `art/gem0.webp` … `art/gem4.webp`, `art/golem.webp` and `art/wyrm.webp`. Nothing in the game loads them any more; the scripts deployed before it do, and a tab left open across the deploy, or a phone still holding those scripts, draws a board of 42 broken gems on a blank stage without them.
+- **Once the service worker of the installable-app change is live** (a worker that revalidates every file removes the window in which old and new modules meet): collapse the battle's start and end hooks. Drop `onStart` and `onOver` from `js/battle.js`; let `js/main.js` hand over a view whose `battleStarts` shows the battle screen and whose `battleOver` receives the whole result and gives it to the screens. Commit `801d832` did exactly this and was reverted: with an older `js/battle.js` and the new `js/main.js` a battle was won with no card and no reward.
 
 ## 2. Commands
 
@@ -97,16 +105,47 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 - `js/save.js` — the save and its normaliser.
 - `js/battle.js` — a battle from first turn to last. After each change of state it calls one method of an injected *view* with plain data and waits for it. The methods are listed in `VIEW_EVENTS`; `setUpBattles` refuses a view that lacks one.
 - `js/ui/battle-view.js` — that view in the browser: what each event looks like and how long it takes, plus the player's input.
+- `js/ui/fx-recipes.js` — what every effect looks like, as data: `RECIPES` (painted textures from `art/effects/` in motion) and `MOTIONS` (how an element of the page moves). `js/ui/fx.js` plays them on a layer it lays over the battle (`#fx`, with `css/fx.css`, which it loads itself); `js/ui/pace.js` is the speed it all runs at.
 - `js/ui/screens.js` — map, heroes, tower, cards. `js/art.js` — every picture. `js/main.js` — wires it together and exposes `window.G`.
 
 ### Adding or changing an animation
 
 1. Find the event: a hero's gem attack is `heroAttacks`; a special is `heroCasts` (wind-up) then `heroSpecial` (what it did); a foe's move is `foeWindsUp` then `foeActs`. Payloads are plain data: slots, foe indexes, elements, damage.
-2. Play the animation inside that view method and return a promise that ends when it does. The battle waits for it and never sleeps itself. Take every duration the battle waits for through the view's `wait(ms)`, never a bare `setTimeout`: the tests run the game at twenty times speed.
-3. Do not edit `js/battle.js` for a visual. If the animation needs a fact the payload lacks, add the field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.
-4. Honour `prefers-reduced-motion`, then watch it at normal speed in a browser.
+2. To change how an effect looks, change its entry in `js/ui/fx-recipes.js`; the top of that file lists what a part can say. Tuning or adding an effect is a data change. A texture that is missing is painted with `tools/art/`, never drawn by hand in CSS or SVG.
+3. To show an effect, call `playEffect(name, places)` or `playMotion(element, name)` inside that view method, and return or await its promise for as long as the battle must wait: a recipe's `landsMs` is when the effect reaches what it hits, and the rest plays on by itself. Any other wait goes through `wait(ms)` of `js/ui/pace.js`, never a bare `setTimeout`: the tests run the game at twenty times speed.
+4. Do not edit `js/battle.js` for a visual. If the animation needs a fact the payload lacks, add the field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.
+5. Animate only `transform` and `opacity`. `playEffect` and `playMotion` already honour `prefers-reduced-motion` and the game speed; an animation made any other way must do both itself.
+6. Measure before and after: the length of a plain move at speed 1 must not grow, and `tools.dev.perf` must show no frame over 50 ms. Then watch it at normal speed in a browser.
 
-## 9. Skills worth using, if your setup has them
+## 9. The look: one theme, and how to stay inside it
+
+The game has one visual language and every screen speaks it. If you add a hero, a foe, a stage, a chapter, a card or a screen, it must look as if it had always been there. These are rules, with the check that proves each.
+
+**Pictures are painted, never drawn.** Every picture comes from `tools/art/`: a written description in `tools/art/art.json`, painted by an image model with the one shared style sentence, cut and sized by `tools/art/generate.py`. Read `tools/art/README.md` before you add or change one: it has the loop, how to write a description that works, and **the acceptance checks a picture must pass at game size before it is committed**. Do not hand-write SVG art, do not edit a picture in an editor, do not bring in a picture from anywhere else, and do not introduce a second style.
+
+**The interface is an old treasure chest.** Oak boards for surfaces, a thin bevelled metal frame, painted corner brackets as the only ornament, brass plates for the one thing to do next and iron plates for everything else, bars as channels cut into metal, gold lettering for titles. The tokens and components are listed at the top of `css/game.css`; build from them.
+
+| If you add… | You must also… | Check |
+|---|---|---|
+| a hero | add its entry at the END of `HEROES` (`js/data.js`); paint `heroes/<name in lower case>` with a background in its element's colour; give it a skill with a recipe in `js/ui/fx-recipes.js` | the portrait passes the hero checks in the gallery; `test_pictures.py` and the effects tests pass |
+| a foe | add it to `FOES`; paint `foes/<key>` with a `figureScale` between its neighbours'; copy that scale into `FOE_FIGURE_SCALE` in `js/art.js`, which frames the foe in its map bubble; give each of its moves a recipe | it stands beside its chapter's foes in the gallery at the right relative size, on the ground line |
+| a stage | add it at the END of `STAGES`; use foes that already exist or add them as above | the map shows its bubble with the foe readable; `tools.dev.sim` shows it is winnable at the level a player reaches it |
+| a chapter | add it to `CHAPTERS` with its `bg`; name its look at that index of `STAGE_LOOKS` (`js/art.js`); paint `backgrounds/<look>` (calm dark ground in the bottom third) and `maps/<look>` (a road winding up to a landmark). The stage, the map's painting, its bubbles and the scene on the card before a battle all take their picture from those two files: nothing in `css/game.css` names a chapter. Only if its drifting sparks should not be ember-orange, add a `#stage.<look> .ember` rule beside the three in the stylesheet's last section | a battle and the map in that chapter, at 412×915 and 360×640, in the gallery and in `tools.dev.shots`; `test_pictures.py` asks that every chapter has its own painting behind its map, its bubbles and its foes |
+| an element effect or a special | paint an `effects/<name>` on pure black; add ONE recipe entry; never a new animation mechanism | it plays over a bright part of a stage without a glowing rectangle; the turn is not slower |
+| a card or a screen | build it from `card()` / `fillMain()` and the components (`.panel`, `.btn`, `.btn.alt`, `.well`, `.tag`, `.bar`, `.ring`); add it to `tools/dev/shots.py` | `tools.dev.layout` reports no overflow; contrast at least 4.5:1; every button at least 44 px; look at both phone sizes |
+
+**Rules of the eye** (each was a mistake made once; the long form is in `tools/art/README.md`):
+- Judge at the size the game draws it, next to its neighbours. Never at full size, never alone.
+- One frame per thing. A portrait in a ring needs no box around the ring.
+- An ornament must look like a made object lit from one side. If it reads as a CSS border, a row of dots or a blurred texture, remove it. When in doubt, use less.
+- A surface must still read as its material at the size it is used.
+- The board and the text are the most readable things on screen. Decoration never wins against them.
+- A colour or a surface is added to the tokens, never inside one screen's rules.
+- Never name a real game, film or living artist in a prompt, and never copy another game's look, names or wording. Mechanics are fair to learn from; the look is ours.
+
+**Before you call a visual change done:** run `python -m tools.dev.shots` and `python -m tools.dev.layout`, open `tools/art/gallery.html`, and attach what you looked at to the pull request. Say which checks you ran. "It looks good" is not a check.
+
+## 10. Skills worth using, if your setup has them
 
 | When you are about to… | Use |
 |---|---|
@@ -118,12 +157,14 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 | say a task is finished | `superpowers:verification-before-completion` |
 | ask for, or answer, a review | `superpowers:requesting-code-review`, `superpowers:receiving-code-review`; `/code-review` on the diff |
 | tidy a finished change | `/simplify` |
-| restyle a screen | `frontend-design` |
+| restyle a screen | `frontend-design`, inside the theme of section 9 |
 | see the page for real | a browser-automation tool (Claude in Chrome, or Playwright through `tools/harness.py`) |
 | use a library API you are not sure of | a documentation lookup (Context7) before guessing |
 
 None of these is required. Each one is a faster way to do something section 3 already asks for.
 
-## 10. History worth knowing
+## 11. History worth knowing
 
 The game began as one 187 KB `index.html` written in a Claude artifact. On 2027-01-01 it was reviewed by two independent agents and restructured in this order, which is the order to copy for any large change: a test suite first; then six bug fixes, each behind a failing test; then deletion of the cloud-save and legacy-save code; then the split into modules as pure moves; then the separation of battle rules from the page — the suite green after every commit, and win rates and screenshots compared before and after. Pull request #1 carries the details.
+
+The first art was SVG drawn path by path inside the code: about a third of the game's size, and stiff. Pull request #2 replaced the technique, not the drawings: every picture is now painted from a description by `tools/art/`, the interface was rebuilt as one treasure-chest theme from tokens and components, and battle events play painted effects from a table of recipes. What was learned while doing it is written where you will need it: the acceptance checks in `tools/art/README.md`, the theme rules in section 9, the animation steps in section 8.

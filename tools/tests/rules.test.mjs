@@ -2,11 +2,11 @@
 // level-up plans, stage rewards and what a cleared stage unlocks.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHAPTERS, COLS, FOES, HEROES, ROWS, TUNING } from '../../js/data.js';
+import { CHAPTERS, COLS, FOES, HEROES, ROWS, TEAM_SIZE, TUNING } from '../../js/data.js';
 import {
   adv, canEvolve, chUnlocked, drawCells, evolve, findMatches, foeMoveKey, hasMove, levelUp, levelUpAll,
-  maxLv, maxOut, newBoard, planAll, prng, recruit, reward, rollChest, starsFor, towerCheckpoint, towerFoes,
-  towerOpen, towerReward, unlocked, upCost,
+  maxLv, maxOut, newBoard, planAll, prng, recruit, reward, rollChest, starsFor, suggest, towerCfg, towerCheckpoint,
+  towerFoes, towerOpen, towerReward, unlocked, upCost,
 } from '../../js/rules.js';
 import { freshSave } from '../../js/save.js';
 import { boardWith, cellAt, deadBoard } from './boards.mjs';
@@ -414,7 +414,6 @@ test('cells are drawn without repeats, from the candidates only, the same way fo
   assert.deepEqual(candidates, [3, 8, 13, 21, 34, 40]);
 });
 
-import { towerCfg } from '../../js/rules.js';
 
 test('the tower starts at its first-floor difficulty, and every floor is harder than the one below', () => {
   assert.equal(towerCfg(1).difficulty, TUNING.towerFirstFloorDifficulty);
@@ -423,8 +422,6 @@ test('the tower starts at its first-floor difficulty, and every floor is harder 
   }
 });
 
-import { TEAM_SIZE } from '../../js/data.js';
-import { suggest } from '../../js/rules.js';
 
 const foeOf = (element) => Object.keys(FOES).find((foe) => FOES[foe].e === element);
 const [FIRST_FIRE_HERO, SECOND_FIRE_HERO] = HEROES.flatMap((hero, index) => (hero.e === FIRE ? [index] : []));
