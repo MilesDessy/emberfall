@@ -1141,7 +1141,7 @@ function curHint(kind){
     if(firsts.length)wait.push(`<li><b>${firsts.reduce((a,i)=>a+stageShards(i),0)}</b> for the first clear of ${names(firsts.slice(0,3).map(i=>STAGES[i].n))}${firsts.length>3?' and more':''}</li>`);
     if(stars.length)wait.push(`<li><b>${stars.length}</b> for 3 stars on ${names(stars.slice(0,3).map(i=>STAGES[i].n))}${stars.length>3?` and ${stars.length-3} more`:''}</li>`);
     if(towerOpen())wait.push(`<li><b>${msShards(nf)}</b> for reaching tower floor ${nf}</li>`);
-    card(`<h2>Shards</h2><p>You have ${SHARD}${save.shards}</p><ul><li><b>First clears</b> of stages: 1 in Chapter 1, 2 in Chapter 2, more for bosses.</li><li><b>3 stars</b> (finish with 60% health or more): +1 the first time.</li><li><b>Treasure chests:</b> every win opens one. It often holds a shard, and you're guaranteed one after 6 wins without.</li><li><b>Endless Tower:</b> every 5th floor, the first time you reach it, plus a chest every time.</li></ul>${wait.length?`<p><b>Waiting for you:</b></p><ul>${wait.join('')}</ul>`:''}<p class="note">Spend shards on the Heroes screen: recruiting heroes and evolving (${EVO_SHARDS} shards).</p><button class="btn" id="ok">Got it</button>`);
+    card(`<h2>Shards</h2><p>You have ${SHARD}${save.shards}</p><ul><li><b>First clears</b> of stages: 1 in Chapter 1, 2 in Chapter 2, more for bosses.</li><li><b>3 stars</b> (finish with 60% health or more): +1 the first time.</li><li><b>Treasure chests:</b> every win opens one. It often holds a shard, and you're guaranteed one after 5 wins without.</li><li><b>Endless Tower:</b> every 5th floor, the first time you reach it, plus a chest every time.</li></ul>${wait.length?`<p><b>Waiting for you:</b></p><ul>${wait.join('')}</ul>`:''}<p class="note">Spend shards on the Heroes screen: recruiting heroes and evolving (${EVO_SHARDS} shards).</p><button class="btn" id="ok">Got it</button>`);
   }
   $('ok').onclick=hideOv;
 }
@@ -1696,7 +1696,7 @@ function card(html){$('card').innerHTML=html;$('ov').hidden=false;$('ov').scroll
 function hideOv(){$('ov').hidden=true;}
 function closeAndResume(){hideOv();if(S.phase==='player')startTimer();}
 const CHEST_SVG='<svg viewBox="0 0 46 40" aria-hidden="true"><path d="M4 18 H42 V36 Q42 38 40 38 H6 Q4 38 4 36Z" fill="#8a4a1c" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 Q4 4 23 4 Q42 4 42 18Z" fill="#b0642a" stroke="#3a1a06" stroke-width="1.4"/><path d="M4 18 H42 M13 5 V38 M33 5 V38" stroke="#ffcf6b" stroke-width="2.4"/><rect x="19" y="15" width="8" height="9" rx="1.5" fill="#ffcf6b" stroke="#6a3e0a"/><path d="M9 10 Q14 7 18 8" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/></svg>';
-/* Treasure chest: usually bonus gold, sometimes shards. Bad-luck protection: a shard is guaranteed after 6 wins without one. */
+/* Treasure chest: usually bonus gold, sometimes shards. Bad-luck protection: a shard is guaranteed after 5 wins without one. */
 function rollChest(stars,goldBase){
   const c=save.chest||(save.chest={dry:0});
   const p=.2+.05*Math.max(0,stars-1);let sh=0,gold=0,lucky=false;
