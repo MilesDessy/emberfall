@@ -116,9 +116,7 @@ function size() {
   setBoardSize();
   shrinkBoardFor(stage, 200, 48);
   shrinkBoardFor(stage, 140, 30);
-  const room = stage.clientHeight - 78;
-  stage.style.setProperty('--bs', Math.round(Math.max(90, Math.min(196, room / 0.82))) + 'px');
-  stage.style.setProperty('--fs', Math.round(Math.max(52, Math.min(92, room - 6))) + 'px');
+  fitFoes();
   document.documentElement.style.setProperty('--cell', cell + 'px');
   boardEl.classList.add('nt');
   gemEl.forEach(place);
@@ -174,16 +172,31 @@ function setSel(i) {
 }
 
 /* ---------- foes, team and bars ---------- */
+const FOE_GAP_PX = 4,
+  FOES_SIDE_PADDING_PX = 8;
+/* Every foe is drawn in the same square box, as large as the stage allows: as tall as what the labels around
+   a picture leave, and no wider than its share of the row. How big a foe looks inside its box is painted
+   into its picture. */
+function fitFoes() {
+  const stage = $('stage'),
+    picture = foesEl.querySelector('.spr');
+  if (!picture) return;
+  const count = foesEl.children.length,
+    labelsPx = foesEl.offsetHeight - picture.offsetHeight,
+    rowPx = stage.clientWidth - FOES_SIDE_PADDING_PX - FOE_GAP_PX * (count - 1);
+  stage.style.setProperty('--fs', Math.floor(Math.min(stage.clientHeight - labelsPx, rowPx / count)) + 'px');
+}
 function buildFoes() {
   foesEl.innerHTML = S.foes
     .map((f, i) => {
       const F = FOES[f.key];
-      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${F.isBoss ? ' boss' : ''}${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;
+      return `<button aria-label="${F.n}, ${NAME[F.e]}, weak to ${NAME[beatBy(F.e)]}" class="foe${f.hp <= 0 ? ' dead' : ''}" data-i="${i}"><span class="cd"></span><span class="spr"><img src="${foeURL(f.key)}" alt=""><span class="wk"><img src="${gemURL(beatBy(F.e))}" alt=""></span></span><span class="nm"><i style="background:${COL[F.e]};color:${COL[F.e]}"></i><span class="nt">${F.n}</span><span class="rage"></span></span><span class="bar"><b></b></span></button>`;
     })
     .join('');
   $('wave').textContent = S.mode === 'tower' ? `Floor ${S.floor}` : `Wave ${S.wave + 1} of ${S.waves.length}`;
   $('sname').textContent = S.name;
   updFoes();
+  fitFoes();
 }
 function cooldownLabel(f) {
   const moveName = MOVES[foeMoveKey(f)].name || 'Attacks';

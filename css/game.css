@@ -127,8 +127,7 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .foe .nm{max-width:100%}
 .foe .nm .nt{overflow:hidden;text-overflow:ellipsis}
 .foe .spr .wk{position:absolute;right:-2px;bottom:2px;z-index:2;width:clamp(22px,28%,30px);aspect-ratio:1;border-radius:50%;background:rgba(14,7,16,.78);border:1px solid rgba(255,207,107,.55);display:flex;align-items:center;justify-content:center}
-.foe .spr .wk img{width:120%;height:120%;max-width:none}
-.foe.boss .spr .wk{right:6%;bottom:10%}
+.foe .spr .wk img{width:86%;height:86%}
 .ech{display:block;width:100%;max-width:300px;margin:4px auto 6px}
 .ech text{font:800 12px Inter,sans-serif;fill:#ffe39a}
 .ech .nmx{font:700 12px Inter,sans-serif;fill:#e8dde6}
@@ -138,19 +137,18 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margi
 .ember{position:absolute;bottom:-6px;width:3px;height:3px;border-radius:50%;background:#ffb070;box-shadow:0 0 6px #ff7a3a;opacity:0;display:none;animation:rise 6s linear 1 both}
 #stage.amb .ember{display:block}
 @keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(20px,-190px);opacity:0}}
-#foes{position:relative;display:flex;gap:4px;justify-content:center;align-items:flex-end;width:100%;padding:8px 6px 12px}
-.foe{position:relative;flex:0 1 124px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;transition:opacity .4s,transform .25s;will-change:transform,opacity}
-.foe .spr{width:var(--fs,92px);height:var(--fs,92px);position:relative}.foe .spr::before{content:"";position:absolute;left:14%;right:14%;bottom:-3px;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
-.foe.boss{flex-basis:calc(var(--bs,196px) + 44px);min-width:min(100%,260px)}.foe.boss .spr{width:var(--bs,196px);height:var(--bs,196px);margin-top:calc(var(--bs,196px) * -.18)}
+#foes{position:relative;display:flex;gap:4px;justify-content:center;align-items:flex-end;width:100%;padding:4px 4px 6px}
+.foe{position:relative;flex:0 1 auto;width:max(var(--fs,120px),124px);display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;transition:opacity .4s,transform .25s;will-change:transform,opacity}
+.foe .spr{width:var(--fs,120px);height:var(--fs,120px);max-width:100%;position:relative}.foe .spr::before{content:"";position:absolute;left:14%;right:14%;bottom:-1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
 .foe img{width:100%;height:100%;display:block;position:relative}
-.foe.tgt .spr::after{content:"";position:absolute;left:12%;right:12%;bottom:-2px;height:12px;border:2px solid var(--gold);border-radius:50%;box-shadow:0 0 12px rgba(255,207,107,.6)}
+.foe.tgt .spr::after{content:"";position:absolute;left:12%;right:12%;bottom:-1%;height:9%;border:2px solid var(--gold);border-radius:50%;box-shadow:0 0 12px rgba(255,207,107,.6)}
 .foe .nm{font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .foe .nm i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
 .foe .rage{color:var(--bad);font-size:10px;font-weight:800;letter-spacing:.04em}
 .bar{position:relative;width:100%;max-width:124px;height:8px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
 .bar b{display:block;height:100%;background:linear-gradient(180deg,#ff8a8a,#d8263a);transform-origin:left;transition:transform .35s}
 .bar::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:rgba(255,255,255,.18)}
-.foe .cd{position:relative;z-index:2;font-size:11px;font-weight:700;color:var(--gold);background:rgba(10,5,8,.75);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.foe .cd{position:relative;z-index:2;white-space:nowrap;font-size:11px;font-weight:700;color:var(--gold);background:rgba(10,5,8,.75);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 .foe .cd.now{color:#fff;background:linear-gradient(180deg,#ff6a7a,#c41d33);border-color:transparent;box-shadow:0 0 10px rgba(255,90,106,.6)}
 .foe.dead{opacity:0;transform:scale(.6)}
 .foe.atk{transform:translateY(14px) scale(1.08)}
