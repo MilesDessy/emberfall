@@ -116,6 +116,7 @@ GitHub Actions runs the checks and both test suites on every push. `CLAUDE.md` h
 .venv/bin/python -m tools.dev.layout                        # overflow and foe fit on five phone sizes
 .venv/bin/python -m tools.dev.shots shots/ui                # every screen and card on two phone sizes, as PNG (--web-fonts to show the real lettering)
 .venv/bin/python -m tools.dev.perf                          # frame pacing and idle drawing
+.venv/bin/python -m tools.dev.mixed                         # old and new files together: no mix may freeze a battle
 ```
 
 The code under `js/` is laid out by [Prettier](https://prettier.io) with the settings in `.prettierrc.json` (`npx prettier --write js`); `data.js` is a table kept one entry to a line by hand and is left alone.
