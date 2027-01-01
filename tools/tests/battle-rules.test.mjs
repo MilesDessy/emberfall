@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLS, DARK, ELEMENTS, FOES, HEROES, LIGHT, MOVES, POWER, TIER, TUNING } from '../../js/data.js';
 import * as battle from '../../js/battle.js';
-import { findMatches, hasMove } from '../../js/rules.js';
+import { findMatches, hasMove, towerCfg } from '../../js/rules.js';
 import { STARTING_TEAM, cast, clock, dice, fight, holdFoes, lastTold, settled, slotOf, told } from './battle-kit.mjs';
 import { CELL_COUNT, cellAt, colOf, deadBoard } from './boards.mjs';
 
@@ -339,4 +339,18 @@ test('a board that still has a move is left as it lies', async () => {
 
   assert.deepEqual(S.board, board);
   assert.equal(told('boardShuffled').length, 0);
+});
+
+test('the same foe is sturdier and hits harder on each tower floor than on the one below', async () => {
+  const goblinOnFloor = async (floor) => {
+    battle.startBattle({ ...towerCfg(floor), waves: [['goblin']] });
+    await settled();
+    return battle.S.foes[0];
+  };
+
+  for (let floor = 2, below = await goblinOnFloor(1); floor <= 20; floor++) {
+    const goblin = await goblinOnFloor(floor);
+    assert.ok(goblin.max > below.max && goblin.atk > below.atk, `floor ${floor}`);
+    below = goblin;
+  }
 });

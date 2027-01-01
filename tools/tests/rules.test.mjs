@@ -413,3 +413,12 @@ test('cells are drawn without repeats, from the candidates only, the same way fo
   assert.equal(drawCells(candidates, 99, prng(5)).length, candidates.length);
   assert.deepEqual(candidates, [3, 8, 13, 21, 34, 40]);
 });
+
+import { towerCfg } from '../../js/rules.js';
+
+test('the tower starts at its first-floor difficulty, and every floor is harder than the one below', () => {
+  assert.equal(towerCfg(1).difficulty, TUNING.towerFirstFloorDifficulty);
+  for (let floor = 2; floor <= 60; floor++) {
+    assert.ok(towerCfg(floor).difficulty > towerCfg(floor - 1).difficulty, `floor ${floor}`);
+  }
+});
