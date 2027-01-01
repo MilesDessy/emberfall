@@ -102,13 +102,17 @@ function loadLocal() {
   try {
     const stored = normaliseSave(JSON.parse(localStorage.getItem(KEY)));
     if (stored) save = stored;
-  } catch (_) {}
+  } catch {
+    // Storage blocked or holding something unreadable: the player starts a fresh game.
+  }
 }
 function persist() {
   save.t = Date.now();
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
-  } catch (_) {}
+  } catch {
+    // Storage full or blocked (private browsing): the game goes on, unsaved.
+  }
 }
 function setSave(newSave) {
   save = newSave;

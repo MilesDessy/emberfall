@@ -2,6 +2,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tools/tests/*.test.mjs"
+    "test": "node --test tools/tests/*.test.mjs",
+    "lint": "eslint js tools && prettier --check js",
+    "complexity": "lizard js tools --CCN 10 --warnings_only --exclude \"js/art.js\"",
+    "format": "prettier --write js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3"
   }
 }

@@ -11,7 +11,6 @@ import { cellAt } from './boards.mjs';
 const STARTING_TEAM = [0, 1, 2, 3, 4];
 const FIRST_STAGE = 0, LAST_STAGE = 44;
 const HELD_COOLDOWN = 9;
-const FIRE = 0, WATER = 1;
 
 let seen, clock, dice;
 const COMBO_REWARDS = { ...TIER };
@@ -124,7 +123,7 @@ test('a whole stage is fought and won with no page', async () => {
 
 test('the same dice give the same battle', async () => {
   const events = [];
-  for (const round of [1, 2]) {
+  for (let run = 0; run < 2; run++) {
     seen = [];
     dice = seededDice(99);
     battle.setUpBattles({ random: dice });
@@ -294,6 +293,24 @@ const movesOfEveryFoe = Object.entries(FOES).flatMap(([foe, spec]) =>
   (spec.pattern ?? ['attack']).map((move, position) => ({ foe, move, position })),
 );
 
+function assertTeamHurtAsShown(S, shown, before, label) {
+  const poisonTick = told('poisonHurts').reduce((sum, tick) => sum + tick.damage, 0);
+  assert.equal(before.teamHp - S.hp, (shown.hurt ? shown.hurt.damage : 0) + poisonTick, label);
+  assert.equal(!!shown.hurt, MOVES[shown.move].damageMultiplier > 0, label);
+}
+
+function assertBoardMarkedAsShown(S, shown, label) {
+  for (const cell of shown.frozenCells ?? []) assert.ok(S.ice[cell] > 0, label);
+  for (const cell of shown.rootedCells ?? []) assert.ok(S.vine[cell] > 0, label);
+}
+
+function assertStatusAsShown(S, shown, before, label) {
+  if (shown.poison) assert.ok(S.poison.turnsLeft > 0 && S.poison.damagePerTurn === shown.poison.damagePerTurn, label);
+  if (shown.guardTurns) assert.ok(S.foes[0].guardTurnsLeft > 0, label);
+  if (shown.drained) assert.equal(S.foes[0].hp, before.foeHp + shown.drained, label);
+  for (const heal of shown.mended) assert.equal(S.foes[heal.foeIndex].hp, before.allyHp + heal.amount, label);
+}
+
 test('every move of every foe lands and is shown as what it did', async () => {
   noBonusMoves();
   for (const { foe, move, position } of movesOfEveryFoe) {
@@ -314,15 +331,9 @@ test('every move of every foe lands and is shown as what it did', async () => {
     assert.ok(S.foes[0].turnsUntilMove > 1, label);
     const pattern = FOES[foe].pattern ?? ['attack'];
     assert.equal(foeMoveKey(S.foes[0]), pattern[(position + 1) % pattern.length], label);
-    const poisonTick = told('poisonHurts').reduce((sum, tick) => sum + tick.damage, 0);
-    assert.equal(before.teamHp - S.hp, (shown.hurt ? shown.hurt.damage : 0) + poisonTick, label);
-    assert.equal(!!shown.hurt, MOVES[move].damageMultiplier > 0, label);
-    for (const cell of shown.frozenCells ?? []) assert.ok(S.ice[cell] > 0, label);
-    for (const cell of shown.rootedCells ?? []) assert.ok(S.vine[cell] > 0, label);
-    if (shown.poison) assert.ok(S.poison.turnsLeft > 0 && S.poison.damagePerTurn === shown.poison.damagePerTurn, label);
-    if (shown.guardTurns) assert.ok(S.foes[0].guardTurnsLeft > 0, label);
-    if (shown.drained) assert.equal(S.foes[0].hp, before.foeHp + shown.drained, label);
-    for (const heal of shown.mended) assert.equal(S.foes[heal.foeIndex].hp, before.allyHp + heal.amount, label);
+    assertTeamHurtAsShown(S, shown, before, label);
+    assertBoardMarkedAsShown(S, shown, label);
+    assertStatusAsShown(S, shown, before, label);
   }
 });
 

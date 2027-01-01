@@ -1,40 +1,128 @@
-# Emberfall — notes for whoever changes this repo next (person or agent)
+# Emberfall — instructions for AI agents working in this repo
 
-A single-player match-3 hero RPG. Static files, no build step, no server. Read `README.md` for the file list and the commands; this file holds the rules and the reasons.
+You are working on a single-player match-3 hero RPG that ships as static files on GitHub Pages: no build step, no server, no account. These are standing instructions, not background reading. Where one gives a reason, the reason is what lets you judge a case it does not name. `README.md` lists the files and the commands in full.
 
-## What must stay true
+## 1. Rules you do not break
 
-- **A merge to `main` is the deploy.** GitHub Pages serves the root of `main` at https://milesdessy.github.io/emberfall/. Work on a branch, open a pull request, let CI go green, then merge. Never commit to `main` directly.
-- **The game is standalone.** Progress lives in the browser's `localStorage` and nowhere else. No cloud save, no account, no call to any outside service. If sync is ever wanted it is a third-party service chosen on purpose, never the Claude artifact runtime (`window.claude`), which was removed on 2027-01-01.
-- **No build step.** The browser loads `js/*.js` as ES modules. Relative URLs only: the site lives under `/emberfall/`. Pages caches each file for ten minutes, so for that long after a deploy a phone can hold a mix of old and new modules; keep a change to an export and its callers in one merge.
-- **The save is a contract with every player.** Its key and shape are documented at the top of `js/save.js`. Heroes and stages are stored by position, so `HEROES` and `STAGES` in `js/data.js` are append-only: never reorder or remove an entry. Renaming a stored field needs a migration.
-- **`window.G` is the test contract.** `js/main.js` exposes it; `tools/harness.py`, `tools/bot.js` and the page tests drive the game through it and through the element ids. Change it only together with the tests.
+| Rule | Why |
+|---|---|
+| Never commit or push to `main`. Branch, open a pull request, wait for CI, and leave the merge to a human. | Pages serves the root of `main` at https://milesdessy.github.io/emberfall/: **a merge is the production deploy**, with nothing in between. |
+| The game stays standalone: progress lives in the browser's `localStorage` only. Add no call to any outside service, no account, no analytics. | Owner's decision (2027-01-01). If sync is ever wanted it is a third-party service chosen on purpose, never the Claude artifact runtime (`window.claude`), which was removed. |
+| No build step. The browser loads `js/*.js` as ES modules; relative URLs only. | The site lives under `/emberfall/`, and anyone must be able to serve the folder and play. Dev tools (tests, lint) may need `npm` and `pip`; the game may not. |
+| Never reorder or remove an entry of `HEROES` or `STAGES`, and never rename a stored save field without a migration. | The save (documented at the top of `js/save.js`) stores heroes and stages by position. Breaking it wipes every player's progress. |
+| Change `window.G` or an element id only together with the tests that use it. | `tools/harness.py`, `tools/bot.js` and the page tests drive the game through them. |
+| Keep an export and every caller of it in the same merge. | Pages caches each file for ten minutes, so a phone can briefly hold old and new modules together. |
 
-## How the code is laid out
+Stop and ask the owner before: anything that changes the save format, removes something a player can see or do, adds a dependency the game itself loads, or touches deploy settings. Everything else, decide and proceed.
+
+## 2. Commands
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
+.venv/bin/playwright install --only-shell chromium
+npm ci
+
+npm test                 # rules, save and whole battles in Node, under a second
+.venv/bin/pytest         # the game in headless Chromium, about a minute
+npm run lint             # ESLint, then Prettier --check
+npm run complexity       # lizard: no function above cyclomatic complexity 10 (needs .venv/bin on PATH)
+npm run format           # Prettier --write js
+python3 -m http.server   # play a local copy; modules do not load from file://
+```
+
+CI (`.github/workflows/ci.yml`) runs lint, complexity and both test suites on every push. A red check is yours to fix before you ask for review.
+
+## 3. How to work on a task
+
+1. **Step back before you write code.** State, in the pull request or to the user: what caused the problem at the highest level that explains it, the simplest solution, and what that solution lets you delete. "This function is failing, I'll patch it" is the wrong level; "this happened because X, and X should not happen" is the right one. If an answer you are waiting for could change the design, wait.
+2. **Read the real code, never guess it.** Open the module, the payload, the test. An API you assumed is a bug you have not found yet.
+3. **Work in a branch, ideally a git worktree,** so `main` stays playable and two tasks never share a tree.
+4. **A bug gets a failing test first.** Write the test, run it, see it fail for the right reason, then fix.
+5. **Commit small.** One idea per commit. A commit that moves code only moves it — no rename, no reformat, no "while I'm here" — so its diff reads as cut and paste.
+6. **Verify before you say done.** Run the four checks in section 2 and look at the real page in a browser at phone size (412×915). Report what you ran and what it printed. If something failed or was skipped, say so; never describe unverified work as finished.
+7. **Parallelise independent work.** Separate investigations, reviews and long runs go to subagents or background commands in one dispatch; keep the main thread for deciding.
+
+## 4. Code quality rules
+
+- **One function, one thing, named for it.** If you need a comment to say what a block does, extract and name it.
+- **Nothing above cyclomatic complexity 10.** Refactor first, then change. A branch-per-case chain becomes a table (`MOVES`, the skills, the click dispatch are the examples to copy).
+- **No duplication.** A block that appears twice becomes one function.
+- **Prefer deleting a branch to adding a guard.** A case that cannot happen is removed, not handled. One mechanism per concern: no fallback path "just in case". Every piece must be easy to delete.
+- **Names carry their unit and their kind.** `turnsLeft`, `damagePerTurn`, `widthPx`, `timeoutMs`; a boolean reads as a question (`isEvolved`, `hasStarted`). Never a bare `size`, `t` or `m` across a function boundary.
+- **Comments say why, never what.** An empty `catch` states what failing there means for the player.
+- **Numbers that tune the game live in `TUNING`** (`js/data.js`), and the text the player reads is derived from them, so the two cannot drift.
+- **Rules stay pure.** `js/rules.js` has no page, no clock and no `Math.random` (the dice are passed in). `js/battle.js` never touches the page. Code that decides an outcome goes there and gets a Node test.
+
+## 5. Measurements and what enforces them
+
+| What | Tool | Threshold | Enforced |
+|---|---|---|---|
+| Cyclomatic complexity per function | `lizard` | ≤ 10 | CI |
+| Unused or undefined names, empty blocks | ESLint recommended | 0 findings | CI |
+| Formatting of `js/` | Prettier (`.prettierrc.json`) | clean | CI |
+| Rules, save, battles | `node --test` | all pass | CI |
+| The game in a browser; any JS error or 404 fails the test | pytest + Playwright | all pass | CI |
+| A refactor changed nothing | `tools.dev.sim` win rates and a screenshot comparison, before vs after | same within noise; pixels identical | you, in the PR description |
+| A test can fail | break the behaviour in a scratch copy, watch the test go red | every new test | you, in the PR description |
+| Layout on five phone sizes, frame pacing | `tools.dev.layout`, `tools.dev.perf` | no overflow; no frame over 50 ms | you, when you touch layout or drawing |
+
+Recommended next, not yet done: type-checking the modules with `tsc --checkJs` through JSDoc types on the view payloads and the save; a coverage figure from `node --test --experimental-test-coverage` on `rules.js` and `battle.js`.
+
+## 6. Tests
+
+- **A test locks behaviour.** Never assert on the wording of a message, a count, a config value, a URL or a string format. Assert the state the player would notice.
+- **Pick the cheapest kind that can see the bug.** A rule or a whole battle: `tools/tests/*.test.mjs` (no browser; a recording view, a hand-moved clock, seeded dice). Something only a page can show — layout, input, saved progress across a reload: `tools/tests/test_*.py` through `tools/harness.py`.
+- **Wait on state, not on time.** Use the harness's waits; a fixed sleep is the last resort and says why.
+- `tools/dev/` holds reports to read, never tests.
+
+## 7. Reviews
+
+A review is a logic review first. Before any correctness finding, answer: is this the right, simplest solution for the actual requirement? Name the simplest mechanism that would meet it and what the change builds above that. If the design is wrong, say "rewrite to the simpler one" and write no findings about machinery that should not exist. Correct code for the wrong design is a failed review.
+
+**Dispatch independent reviewers; do not review your own work from your own context.** You wrote it, so you will read what you meant. Before asking a human:
+
+1. Spawn one fresh subagent on the logic and architecture of the diff, and a second on what you touched beside the code (tests, tools, docs, CI). For a change that touches the save, the turn loop or the deploy path, add one briefed only on that risk.
+2. Give each the diff and the rules (this file), never your conclusion. Ask for findings it can demonstrate — an input and the wrong result — ranked, with `file:line`.
+3. Treat the reports as evidence to check, not orders: reproduce each finding, fix the real ones, and say which you rejected and why.
+
+When you receive a review, verify before you agree. A finding you cannot reproduce gets a question back, not a change.
+
+## 8. Where things are
 
 Imports point one way: `data` → `rules` → `save` → `battle` → `art` → `ui/*` → `main`.
 
-- `js/rules.js` is pure: no page, no clock, no `Math.random` (the dice are passed in). Anything that decides an outcome belongs here and gets a Node test.
-- `js/battle.js` runs a battle without touching the page. After each change of state it calls one method of an injected *view* with plain data and waits for it. The list of methods is `VIEW_EVENTS`; `setUpBattles` refuses a view that lacks one.
-- `js/ui/battle-view.js` is that view in the browser: what each event looks like and how long it takes.
-- Numbers that tune a fight or a reward live in `TUNING`, foe moves in `MOVES` (`js/data.js`); the text the player reads is derived from them.
+- `js/data.js` — tables: heroes, foes, `MOVES`, stages, chapters, `TUNING`.
+- `js/rules.js` — pure rules: matching, what a match does to the board, elements, purchases, rewards, tower floors.
+- `js/save.js` — the save and its normaliser.
+- `js/battle.js` — a battle from first turn to last. After each change of state it calls one method of an injected *view* with plain data and waits for it. The methods are listed in `VIEW_EVENTS`; `setUpBattles` refuses a view that lacks one.
+- `js/ui/battle-view.js` — that view in the browser: what each event looks like and how long it takes, plus the player's input.
+- `js/ui/screens.js` — map, heroes, tower, cards. `js/art.js` — every picture. `js/main.js` — wires it together and exposes `window.G`.
 
-## How to add or change an animation
+### Adding or changing an animation
 
-1. Find the event. A hero's gem attack is `heroAttacks`, a special is `heroCasts` (the wind-up) then `heroSpecial` (what it did), a foe's move is `foeWindsUp` then `foeActs`. The payloads are plain data: slots, foe indexes, elements, damage.
+1. Find the event: a hero's gem attack is `heroAttacks`; a special is `heroCasts` (wind-up) then `heroSpecial` (what it did); a foe's move is `foeWindsUp` then `foeActs`. Payloads are plain data: slots, foe indexes, elements, damage.
 2. Play the animation inside that view method and return a promise that ends when it does. The battle waits for it and never sleeps itself. Take every duration through the view's `wait(ms)`, never a bare `setTimeout`: the tests run the game at twenty times speed.
-3. Do not edit `js/battle.js` for a visual. If an animation needs a fact the payload lacks, add that field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.
+3. Do not edit `js/battle.js` for a visual. If the animation needs a fact the payload lacks, add the field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.
 4. Honour `prefers-reduced-motion`, then watch it at normal speed in a browser.
 
-## How to work here
+## 9. Skills worth using, if your setup has them
 
-- **Step back before writing code.** Say what caused the problem at the highest level that explains it, what the simplest fix is and what it lets you delete. Code comes last.
-- **A bug gets a test first.** Write the test, see it fail, then fix. A test locks behaviour: never assert on the wording of a message, a count, a config value or a string format.
-- **Prove a test can fail.** Break the behaviour in a scratch copy and watch the test go red. A test that cannot fail is worse than none: `tools/tests/` once held 48 scripts with no assertion.
-- **A refactor proves it changed nothing.** Run `tools.dev.sim` before and after and compare win rates, and compare screenshots. A commit that moves code only moves it: no rename, no reformat in the same commit.
-- **Code shape.** One function does one thing and says so in its name. Nothing above cyclomatic complexity 10 (`lizard js tools`). A block that appears twice becomes one function. Prefer deleting a branch to adding a guard, and keep one mechanism per concern: no fallback "just in case". A name says its unit (`turnsLeft`, `damagePerTurn`, `widthPx`); a boolean reads as a question (`isEvolved`). A comment says why, never what.
-- **Before a pull request:** `node --test tools/tests/*.test.mjs`, `.venv/bin/pytest`, and a look at the real page in a browser at phone size.
+| When you are about to… | Use |
+|---|---|
+| design a feature or change behaviour | `superpowers:brainstorming`, then `superpowers:writing-plans` |
+| fix a bug or a failing test | `superpowers:systematic-debugging` — evidence before a fix |
+| write any fix or feature | `superpowers:test-driven-development` |
+| start work that should not disturb `main` | `superpowers:using-git-worktrees` |
+| split a task into independent parts | `superpowers:dispatching-parallel-agents` |
+| say a task is finished | `superpowers:verification-before-completion` |
+| ask for, or answer, a review | `superpowers:requesting-code-review`, `superpowers:receiving-code-review`; `/code-review` on the diff |
+| tidy a finished change | `/simplify` |
+| restyle a screen | `frontend-design` |
+| see the page for real | a browser-automation tool (Claude in Chrome, or Playwright through `tools/harness.py`) |
+| use a library API you are not sure of | a documentation lookup (Context7) before guessing |
 
-## History worth knowing
+None of these is required. Each one is a faster way to do something section 3 already asks for.
 
-The game began as one 187 KB `index.html`, written in a Claude artifact. On 2027-01-01 it was reviewed and restructured: a test suite first, then six bug fixes each behind a failing test, then deletion of the cloud-save and legacy-save code, then the split into modules as pure moves, then the separation of battle rules from the page. The pull request that did it carries the details.
+## 10. History worth knowing
+
+The game began as one 187 KB `index.html` written in a Claude artifact. On 2027-01-01 it was reviewed by two independent agents and restructured in this order, which is the order to copy for any large change: a test suite first; then six bug fixes, each behind a failing test; then deletion of the cloud-save and legacy-save code; then the split into modules as pure moves; then the separation of battle rules from the page — the suite green after every commit, and win rates and screenshots compared before and after. Pull request #1 carries the details.

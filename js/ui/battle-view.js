@@ -70,7 +70,9 @@ function skillReady(slot) {
   sayReady(slot);
   try {
     navigator.vibrate && navigator.vibrate([25, 40, 25]);
-  } catch (_) {}
+  } catch {
+    // Some browsers throw when the page has not been touched yet; the buzz is a nicety.
+  }
   if (!save.tipSkill) pointAtHero(slot);
 }
 
@@ -621,7 +623,9 @@ function onBoardPress(e) {
   dragStart = { i, x: e.clientX, y: e.clientY };
   try {
     boardEl.setPointerCapture(e.pointerId);
-  } catch (_) {}
+  } catch {
+    // The pointer can already be gone (a synthetic or cancelled touch); the swipe still works without capture.
+  }
 }
 function onBoardDrag(e) {
   if (!dragStart) return;
