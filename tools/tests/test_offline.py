@@ -23,8 +23,14 @@ BATTLE_BACKGROUND = "new URL(document.getElementById('bgart').src).pathname.spli
 # Asked for by a script, because a picture the page has already drawn is redrawn from the browser's
 # memory without any request, and the test would then say nothing about the worker.
 PICTURE_ARRIVES_AND_DECODES = (
-    "file => fetch(file).then(response => response.blob()).then(createImageBitmap).then(bitmap => bitmap.width > 0)"
+    "file => fetch(file).then(response => response.blob()).then(createImageBitmap)"
+    ".then(bitmap => bitmap.width > 0, () => false)"
 )
+# How many rules of css/fx.css, which js/ui/fx.js adds to the page itself, the page has: none if it did not arrive.
+EFFECTS_STYLESHEET_RULES = """() => {
+    const sheet = [...document.styleSheets].find(sheet => sheet.href && sheet.href.endsWith('css/fx.css'));
+    try { return sheet.cssRules.length; } catch { return 0; }
+}"""
 
 
 def _first_visit(new_game, site_copy):
@@ -208,6 +214,28 @@ def test_a_deploy_that_lands_while_a_page_is_starting_is_told_and_is_not_taken_a
     assert _new_scripts_running(game) == []
 
 
+def test_the_effects_stylesheet_a_script_asks_for_is_in_the_copy_with_the_rest_of_the_code(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(EFFECTS_STYLESHEET_RULES) > 0
+
+
+def test_an_effects_stylesheet_the_server_cannot_give_is_done_without_not_taken_from_the_copy(new_game, site_copy):
+    game = _first_visit(new_game, site_copy)
+    site_copy.refuse("css/fx.css")
+
+    with game.page.expect_event("requestfailed", lambda request: request.url.endswith("css/fx.css")):
+        game.reload()
+
+    assert game.js(MAP_IS_DRAWN)
+    assert game.js(EFFECTS_STYLESHEET_RULES) == 0
+    # The stylesheet the server would not give: the failure this test is about.
+    game.problems.clear()
+
+
 def test_a_picture_the_server_cannot_give_is_drawn_from_the_copy(new_game, site_copy):
     game = _first_visit(new_game, site_copy)
     game.enter_next_stage()
@@ -313,3 +341,4 @@ def test_a_new_version_told_but_not_yet_loaded_leaves_the_old_one_whole_for_offl
 
     assert game.js(MAP_IS_DRAWN)
     assert not game.js(NEW_VERSION_RUNS)
+
