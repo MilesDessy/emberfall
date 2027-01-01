@@ -69,11 +69,13 @@ const LOGO = '<img src="art/ui/logo.webp" alt="Emberfall" draggable="false">';
 /* The four brackets that cap a panel's corners: put them first inside a .panel. */
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((corner) => `<i class="cnr ${corner}"></i>`).join('');
 
-/* ---------- glyphs drawn in the page; the gold and metal gradients they fill with are in index.html ---------- */
+/* ---------- glyphs drawn in the page. The gold and metal gradients they fill with are in index.html; each
+   names a plain colour after its gradient, for a page from before the gradients moved there, which a phone
+   can hold for a few minutes beside these scripts: without it an earned star is drawn hollow. ---------- */
 const star = (on) =>
-  `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="${on ? 'url(#gold)' : '#1d1511'}" stroke="${on ? '#6a3e0a' : '#6b5a48'}" stroke-width=".8"/></svg>`;
+  `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="${on ? 'url(#gold) #e6ae42' : '#1d1511'}" stroke="${on ? '#6a3e0a' : '#6b5a48'}" stroke-width=".8"/></svg>`;
 const LOCK =
-  '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="18" width="18" height="14" rx="3" fill="url(#metal)"/><path d="M14.5 18v-4a5.5 5.5 0 0 1 11 0v4" stroke="#a6b0c0" stroke-width="2.6" fill="none"/><circle cx="20" cy="24.5" r="1.8" fill="#2e3542"/></svg>';
+  '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="18" width="18" height="14" rx="3" fill="url(#metal) #a6b0c0"/><path d="M14.5 18v-4a5.5 5.5 0 0 1 11 0v4" stroke="#a6b0c0" stroke-width="2.6" fill="none"/><circle cx="20" cy="24.5" r="1.8" fill="#2e3542"/></svg>';
 export {
   CHEST,
   CHEST_SVG,
