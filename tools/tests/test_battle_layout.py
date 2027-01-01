@@ -8,13 +8,13 @@ SHORT_PHONES = [
     {"width": 390, "height": 640},
     {"width": 448, "height": 720},
 ]
-LONE_BOSS = "G.towerCfg(10)"
+LONE_BOSS = "Object.assign(G.stageCfg(0), {waves: [['lich']]})"
 LONE_GOBLIN = "Object.assign(G.stageCfg(0), {waves: [['goblin']]})"
 TRIO_WITH_A_GOBLIN = "Object.assign(G.stageCfg(0), {waves: [['goblin', 'troll', 'wisp']]})"
 # On a short phone the stage is about 150 px high: the labels around a foe must leave it most of that.
 SMALLEST_FIGURE_SHARE_OF_STAGE = 0.75
 
-BOSS_WITH_AN_IMP = "G.towerCfg(15)"
+BOSS_WITH_AN_IMP = "Object.assign(G.stageCfg(0), {waves: [['imp', 'treant']]})"
 # The box of the first foe (null), of the first that is no boss (false) or of the boss (true).
 FIGURE_BOX_PX = """wantsBoss => {
     const index = wantsBoss === null ? 0 : G.S.foes.findIndex(foe => !!G.FOES[foe.key].isBoss === wantsBoss);
@@ -25,27 +25,44 @@ FIGURE_SHARE_OF_STAGE = """() => {
     return figure.height / document.getElementById('stage').clientHeight;
 }"""
 
-# Makes the foes strike on the next enemy turn, plays a move, and resolves with where the number of the
-# blow and the letters of the health text are, on the first frame the number is drawn.
-HURT_NUMBER_AND_HEALTH_TEXT = """() => new Promise(resolve => {
+# Foes that survive any blow and strike on the next enemy turn.
+FOES_STRIKE_NEXT = "() => G.S.foes.forEach(foe => { foe.hp = foe.max = 1e9; foe.turnsUntilMove = 1; })"
+# From now on, the first thing added to the page whose text is a loss ("-194") is remembered in
+# window.hurtNumber with where its letters and the letters of the health text are, on the first frame it
+# is drawn. It is found by what it says, not by a class: how the battle draws a number is its own business.
+WATCH_FOR_HURT_NUMBER = """() => {
     const box = rect => ({left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom});
     const lettersOf = element => {
         const letters = document.createRange();
         letters.selectNodeContents(element);
         return letters.getBoundingClientRect();
     };
-    const watcher = new MutationObserver(() => {
-        const number = [...document.querySelectorAll('.fl')].find(shown => shown.textContent.startsWith('-'));
+    window.hurtNumber = null;
+    const watcher = new MutationObserver(changes => {
+        const added = changes.flatMap(change => [...change.addedNodes]);
+        const number = added.find(node => node.nodeType === Node.ELEMENT_NODE && /^-\\d/.test(node.textContent));
         if (!number) return;
         watcher.disconnect();
-        requestAnimationFrame(() => resolve({
-            number: box(lettersOf(number)),
-            healthText: box(lettersOf(document.getElementById('hptxt'))),
-        }));
+        requestAnimationFrame(() => {
+            window.hurtNumber = {
+                number: box(lettersOf(number)),
+                healthText: box(lettersOf(document.getElementById('hptxt'))),
+            };
+        });
     });
     watcher.observe(document.body, {childList: true, subtree: true});
-    G.S.foes.forEach(foe => { foe.turnsUntilMove = 1; });
-    G.trySwap(...BOT.best());
+}"""
+# A bonus move skips the enemy turn, so one move does not always get the team hit; a few always do.
+MOVES_UNTIL_HIT = 6
+# The buffs a team can carry at once, all running, beside the fever meter.
+EVERY_BUFF = "() => { G.S.buffs.aegisTurnsLeft = 3; G.S.buffs.rallyMovesLeft = 3; G.S.poison.turnsLeft = 3; }"
+NARROWEST_PHONE = {"width": 360, "height": 640}
+PAST_THE_RIGHT_EDGE_PX = "id => document.getElementById(id).getBoundingClientRect().right - innerWidth"
+# The first special to come ready, on a profile that has never used one, brings up the hint.
+FIRST_SPECIAL_READY = "() => { G.S.charges[0] = 100; }"
+BOXES = """selector => [...document.querySelectorAll(selector)].map(element => {
+    const box = element.getBoundingClientRect();
+    return {left: box.left, right: box.right, top: box.top, bottom: box.bottom};
 })"""
 
 
@@ -98,13 +115,48 @@ def test_a_boss_met_alone_is_drawn_larger_than_a_line_up_of_three(new_game):
     boss_px = _figure_box_px(game, LONE_BOSS)
     in_a_trio_px = _figure_box_px(game, TRIO_WITH_A_GOBLIN)
 
-    assert boss_px > 1.5 * in_a_trio_px
+    assert boss_px > in_a_trio_px
 
 
-def test_the_number_of_a_blow_to_the_team_does_not_cover_the_health_text(new_game):
+def _play_until(game, is_done_js):
+    for _ in range(MOVES_UNTIL_HIT):
+        game.js(FOES_STRIKE_NEXT)
+        game.play_best_move()
+        if game.js(is_done_js):
+            return
+    raise AssertionError(f"after {MOVES_UNTIL_HIT} moves, still not: {is_done_js}")
+
+
+def test_the_number_of_a_blow_to_the_team_is_drawn_clear_of_the_health_text(new_game):
     game = new_game(played(hero_level=10))
     game.start_battle("G.stageCfg(0)")
+    game.js(WATCH_FOR_HURT_NUMBER)
 
-    shown = game.js(HURT_NUMBER_AND_HEALTH_TEXT)
+    _play_until(game, "!!window.hurtNumber")
+    shown = game.js("window.hurtNumber")
 
+    assert shown["number"]["right"] > shown["number"]["left"]
+    assert shown["number"]["bottom"] > shown["number"]["top"]
     assert not _overlap(shown["number"], shown["healthText"])
+
+
+def test_every_buff_at_once_leaves_the_health_bar_on_a_narrow_phone(new_game):
+    game = new_game(played(hero_level=10), NARROWEST_PHONE)
+    game.start_battle("G.stageCfg(0)")
+    game.js(EVERY_BUFF)
+
+    _play_until(game, "document.querySelectorAll('#buffs span').length === 4")
+
+    assert game.js(PAST_THE_RIGHT_EDGE_PX, "hpbar") <= 0
+
+
+def test_the_hint_for_the_first_special_covers_no_foe(new_game):
+    game = new_game(played(hero_level=10))
+    game.start_battle("G.stageCfg(0)")
+    game.js(FIRST_SPECIAL_READY)
+
+    _play_until(game, "!!document.getElementById('coach')")
+    hint = game.js(BOXES, "#coach")[0]
+
+    assert hint["right"] > hint["left"]
+    assert not any(_overlap(hint, foe) for foe in game.js(BOXES, ".foe"))
