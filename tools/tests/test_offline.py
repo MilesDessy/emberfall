@@ -1,5 +1,7 @@
 """The service worker (sw.js): the game with no network, never an old file when there is one, and the
 note that tells a player whose page is still open that a new version is out."""
+import pytest
+
 from tools.harness import FAST_SPEED, LOOK_FOR_NEWER_CODE, RUNS_AS_INSTALLED_APP, played
 
 
@@ -350,6 +352,44 @@ def test_a_new_version_told_but_not_yet_loaded_leaves_the_old_one_whole_for_offl
 
     assert game.js(MAP_IS_DRAWN)
     assert not game.js(NEW_VERSION_RUNS)
+
+
+OUT_OF_SIGHT = "Object.defineProperty(document, 'hidden', {configurable: true, get: () => true})"
+
+
+def _one_visit_of_a_returning_player(new_game, site_copy, **options):
+    """A player who last came before the worker shipped, and comes back once, more than ten minutes later."""
+    site_copy.let_nothing_be_reused()
+    site_copy.roll_back_to_before_the_app_shell()
+    game = new_game(played(), site_url=site_copy.base_url, service_workers="allow", **options)
+    site_copy.deploy_the_app_shell()
+    game.reload()
+    game.wait_until_kept_offline()
+    return game
+
+
+def _one_visit_of_a_new_player(new_game, site_copy, **options):
+    game = new_game(site_url=site_copy.base_url, service_workers="allow", **options)
+    game.wait_until_kept_offline()
+    return game
+
+
+@pytest.mark.parametrize(
+    "one_visit, page",
+    [
+        (_one_visit_of_a_returning_player, {}),
+        (_one_visit_of_a_new_player, {"before_load_js": OUT_OF_SIGHT}),
+        (_one_visit_of_a_returning_player, {"before_load_js": OUT_OF_SIGHT}),
+    ],
+    ids=["a returning player", "a page out of sight", "a returning player, page out of sight"],
+)
+def test_one_visit_is_enough_to_open_the_game_with_no_network(new_game, site_copy, one_visit, page):
+    game = one_visit(new_game, site_copy, **page)
+
+    game.page.context.set_offline(True)
+    game.reload()
+
+    assert game.js(MAP_IS_DRAWN) or game.page.is_visible("#go")
 
 
 def test_the_installed_game_fetches_every_picture_ahead_and_plays_its_last_stage_with_no_network(new_game, site_copy):
