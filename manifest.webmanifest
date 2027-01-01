@@ -1,0 +1,16 @@
+{
+  "name": "Emberfall",
+  "short_name": "Emberfall",
+  "description": "A single-player match-3 hero RPG. Progress stays on this device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1e090c",
+  "theme_color": "#1e090c",
+  "icons": [
+    { "src": "art/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "art/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "art/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
