@@ -145,6 +145,30 @@ const RECIPES = {
   sweep: {
     parts: [{ texture: BURST, size: 1.15, ms: 560, from: { scale: 0.4 }, to: { scale: 1.15 }, fade: [0.1, 0.5] }],
   },
+  /* Played only by a battle view from before power gems had tiers, which a phone may still hold: they wait
+     under "Held for a later deploy" in CLAUDE.md. */
+  lineBlast: {
+    landsMs: 120,
+    parts: [
+      { texture: 'lightning', size: [1.04, 1.5], ms: 360, from: {}, to: { scale: 1.04 }, fade: [0, 0.55] },
+      { texture: 'star-burst', over: 'source', size: 2, ms: 300, ...SWELLS },
+    ],
+  },
+  prismBlast: {
+    landsMs: 140,
+    parts: [
+      {
+        texture: 'star-burst',
+        over: 'source',
+        size: 5,
+        ms: 440,
+        from: { scale: 0.15 },
+        to: { turns: 0.12 },
+        fade: [0, 0.55],
+      },
+      { texture: 'impact', size: 1.4, ms: 300, delayMs: 80, eachMs: 15, most: 10, ...SWELLS },
+    ],
+  },
 
   /* ---------- specials: `source` the caster, `target` the foes it hits, and the places named below ---------- */
   cast: {

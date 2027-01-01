@@ -139,11 +139,8 @@ function showPart(part, boxesOf, element) {
 }
 /* Plays a recipe on `places`: what each place name of the recipe is on the page, as one element or box or
    a list of them. `places.element` picks the texture of a part that has one for each element. */
-/* A table from before an effect existed, which a phone can hold for a few minutes after a deploy, has no recipe
-   for it: the effect is then not played, and the battle goes on. */
-const NO_EFFECT = { parts: [], landsMs: 0 };
 function playEffect(name, places) {
-  const { parts, landsMs } = RECIPES[name] || NO_EFFECT,
+  const { parts, landsMs } = RECIPES[name],
     origin = layer.getBoundingClientRect(),
     measured = {},
     boxesOf = (place) =>

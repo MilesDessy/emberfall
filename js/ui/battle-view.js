@@ -5,6 +5,7 @@ import { foeFigureTopPct, foeURL, gemImg, gemURL, heroPortrait, stageLook } from
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
 import { $ } from './dom.js';
 import { playEffect, playMotion, showNumber } from './fx.js';
+import { RECIPES } from './fx-recipes.js';
 import { setSpeed, wait } from './pace.js';
 
 const boardEl = $('board'),
@@ -145,6 +146,9 @@ function setPw(gem, tier, colour) {
     `<i class="held" style="background-image:${stone};-webkit-mask-image:${stone};mask-image:${stone}"></i><b class="tier">${TIER_NUMERALS[tier]}</b>`,
   );
 }
+/* The effects that came with the tiers. A phone can hold, for a few minutes after a deploy, a table of recipes
+   from before them: such an effect is then not played, and the battle goes on. */
+const playIfKnown = (name, places) => (RECIPES[name] ? playEffect(name, places) : undefined);
 /* While a run is on, a group large enough shows the numeral of the power gem it will leave, on the gem it
    will leave it on. */
 function showTiersToCome(powerGems) {
@@ -535,8 +539,8 @@ const battleView = {
   },
   async powerGemsSpent({ spent, pair }) {
     playMotion($('app'), 'quake');
-    if (pair) await playEffect('powerPair', { source: cellBoxes(pair), target: boardEl });
-    else await playEffect('powerSpent', { source: cellBoxes(spent.map((gem) => gem.cell)) });
+    if (pair) await playIfKnown('powerPair', { source: cellBoxes(pair), target: boardEl });
+    else await playIfKnown('powerSpent', { source: cellBoxes(spent.map((gem) => gem.cell)) });
   },
   comboGrew: ({ combo }) => callOutCombo(combo),
   powerGemsMade({ made }) {
@@ -595,7 +599,7 @@ const battleView = {
   async heroSweeps({ slot, element, hits }) {
     const targets = hits.map((hit) => figureOf(hit.foeIndex));
     playMotion(teamEl.children[slot], 'surge');
-    playEffect('sweep', { target: $('stage'), element });
+    playIfKnown('sweep', { target: $('stage'), element });
     await playEffect('heroShot', { source: portraitOf(slot), target: targets, element });
     playEffect('strongHit', { target: targets, element });
     showFoeHits(hits);
