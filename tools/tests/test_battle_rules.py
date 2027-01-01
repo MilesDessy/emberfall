@@ -334,16 +334,20 @@ def test_a_swipe_that_matches_nothing_ends_the_turn_and_costs_nothing_else(new_g
     assert game.js(LIT_GEMS) == 0
 
 
-def test_the_run_clock_waits_while_the_element_chart_is_open(new_game):
+def test_the_top_bar_does_nothing_while_the_clock_of_a_run_counts(new_game):
     game = _fight_on_the_run_board(new_game)
     _swipe(game, BOTTOM_ROW_SWIPE)
 
-    game.page.click("#elh")
-    assert not game.turn_timer_is_running()
-
-    game.page.click("#ok")
+    for button in ("#elh", "#retreat"):
+        game.page.click(button, force=True)
+        assert game.js("document.getElementById('ov').hidden"), button
+        assert game.js(f"document.querySelector('{button}').disabled"), button
     assert game.turn_timer_is_running()
-    assert game.js("G.S.phase") == "run"
+
+    _swipe(game, IDLE_SWIPE)
+    game.wait_player_turn()
+    game.page.click("#elh")
+    assert not game.js("document.getElementById('ov').hidden")
 
 
 def test_charged_hero_is_flagged_and_a_tap_fires_the_special(new_game):

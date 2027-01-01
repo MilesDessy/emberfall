@@ -156,6 +156,11 @@ function showTiersToCome(powerGems) {
   for (const { cell: i, tier } of powerGems)
     gemEl[i].insertAdjacentHTML('beforeend', `<b class="tier soon">${TIER_NUMERALS[tier]}</b>`);
 }
+/* While the clock of a run counts, neither the chart of elements nor leaving the battle is offered: a card over
+   the board would stop the clock with the gems still in view. */
+function offerTopBar(isOffered) {
+  for (const id of ['retreat', 'elh']) $(id).disabled = !isOffered;
+}
 function emptyTimer() {
   timerEl.firstElementChild.style.transform = 'scaleX(0)';
   timerEl.classList.remove('low');
@@ -486,6 +491,7 @@ const REFUSALS = {
 const battleView = {
   battleStarts({ mode, name, floor }) {
     buildAll();
+    offerTopBar(true);
     hasShownPowerGemTip = false;
     say(DEFAULT_INFO);
     banner(mode === 'tower' ? `Floor ${floor}` : name, TITLE_COLOUR);
@@ -525,12 +531,14 @@ const battleView = {
     return wait(200);
   },
   groupsGrew({ cells, combo, powerGems }) {
+    offerTopBar(false);
     for (const i of cells) gemEl[i].classList.add('matched');
     swell(cells);
     showTiersToCome(powerGems);
     say(emphasised(`Combo ×${combo}.`, ` ${RUN_INFO}`), STICKY);
   },
   runEnds({ reason }) {
+    offerTopBar(true);
     clearSel();
     emptyTimer();
     say(RUN_ENDINGS[reason], STICKY);

@@ -45,3 +45,6 @@
 /* A foe that falls dissolves where it stands, and its labels fade without closing in on the number of the
    blow that felled it. */
 .foe.dead{transform:none}
+
+/* The top bar's buttons while a run is on. */
+#top button:disabled{opacity:.4}
