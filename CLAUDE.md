@@ -16,6 +16,13 @@ You are working on a single-player match-3 hero RPG that ships as static files o
 
 Stop and ask the owner before: anything that changes the save format, removes something a player can see or do, adds a dependency the game itself loads, or touches deploy settings. Everything else, decide and proceed.
 
+### Held for a later deploy
+
+The last rule above means some clean-ups cannot ride with the change that made them possible. They wait here; do one when its condition holds, and delete its line.
+
+- **Once the painted-effects change has been live for a day:** delete from `css/game.css` the rules only a battle view from before it still reads — the four `.gem.pw1::before` … `.gem.pw3::before` rules, `.fl`, `.fl small`, `.hpwrap .fl`, `.burst`, `.beam`, `.beam.v`, `.gem.flash img`, `.foe.atk`, `.hero.atk`, `#app.shake`, and the keyframes `fl`, `bu`, `beam`, `beamv`, `gf`, `sh` — and from `css/fx.css` the rule `.gem.holds::before{content:none}` that switches the old arrows off.
+- **Once the service worker of the installable-app change is live** (a worker that revalidates every file removes the window in which old and new modules meet): collapse the battle's start and end hooks. Drop `onStart` and `onOver` from `js/battle.js`; let `js/main.js` hand over a view whose `battleStarts` shows the battle screen and whose `battleOver` receives the whole result and gives it to the screens. Commit `801d832` did exactly this and was reverted: with an older `js/battle.js` and the new `js/main.js` a battle was won with no card and no reward.
+
 ## 2. Commands
 
 ```

@@ -19,7 +19,7 @@
 
 /* game.css still draws an arrow or a ring over a power gem, for a battle view from before the effects that a
    phone may hold for a few minutes after a deploy. A gem that holds its energy the new way does without it.
-   Delete this rule with those, in the deploy after this one. */
+   Delete this rule with those: CLAUDE.md lists both under "Held for a later deploy". */
 .gem.holds::before{content:none}
 /* A power gem holds its energy inside the stone. The overlay is a second copy of the gem's picture, cut to
    its shape, with the texture blended onto that copy alone: nothing behind the gem takes part. */
