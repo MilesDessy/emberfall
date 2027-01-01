@@ -27,7 +27,7 @@ Each **kind** adds the framing that its place in the game needs:
 | `gem` | one loose stone, front view, on the studio background | 256×256 WebP, cut out | a board cell, 30 to 66 px |
 | `background` | wide landscape, empty dark ground across the bottom third | 1200×660 WebP | behind the foes in a battle |
 | `map` | tall landscape with a road winding up to the chapter's landmark | 720×1260 WebP | behind the path on the map screen |
-| `effect` | a glowing effect on pure black | 512×512 WebP, opaque | blended onto the stage with `mix-blend-mode: screen`, which makes the black vanish |
+| `effect` | a glowing effect on pure black | 320×320 WebP, opaque | blended onto the stage with `mix-blend-mode: screen`, which makes the black vanish |
 | `texture`, `ornament`, `wordmark` | interface surfaces, metal pieces, the logo | WebP | panels, buttons, frames, the title |
 | `icon512`, `icon192` | the app icon, full-bleed | PNG | the home screen of a phone |
 

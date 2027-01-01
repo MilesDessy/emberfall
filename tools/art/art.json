@@ -53,9 +53,9 @@
       "paintWidthPx": 1024,
       "paintHeightPx": 1024,
       "isCutOut": false,
-      "widthPx": 512,
-      "heightPx": 512,
-      "webpQuality": 80,
+      "widthPx": 320,
+      "heightPx": 320,
+      "webpQuality": 72,
       "format": "webp"
     },
     "wordmark": {
