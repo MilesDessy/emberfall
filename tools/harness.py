@@ -27,8 +27,10 @@ WAIT_TIMEOUT_MS = 10_000
 FAST_SPEED = 0.05
 # The turn timer redraws its bar every 100 ms, so a running timer has moved within this.
 TIMER_SETTLE_MS = 400
-# GitHub Pages serves the game under this folder, not at the root of its host.
+# GitHub Pages serves the game under this folder, not at the root of its host,
+# and lets a browser reuse each file for this long without asking again.
 PAGES_FOLDER = "emberfall"
+PAGES_MAX_AGE_S = 600
 # No test reaches an outside host: the browser is told none of them exists. The page must work
 # without its web font, which is decoration. This is done at launch and not with a Playwright route
 # because a route switches the browser's HTTP cache off, and a real player's browser has one.
@@ -52,6 +54,22 @@ FIND_SWAP_WITHOUT_MATCH = """() => {
     }
 }"""
 
+# Only a promise can say what the worker holds, and page.wait_for_function does not wait for one:
+# this polls in the page, and gives up after the time it is handed.
+WORKER_HOLDS_THE_PAGE = """async timeoutMs => {
+    const isHeld = async () => {
+        const loaded = performance.getEntriesByType('resource').map(entry => entry.name);
+        const ownFiles = [location.href, ...loaded].filter(url => url.startsWith(location.origin));
+        const copies = await Promise.all(ownFiles.map(url => caches.match(url)));
+        return navigator.serviceWorker.controller !== null && copies.every(Boolean);
+    };
+    const deadlineMs = performance.now() + timeoutMs;
+    while (!(await isHeld())) {
+        if (performance.now() > deadlineMs) throw new Error('the worker does not hold every file the page loaded');
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+}"""
+
 SaveEdit = Callable[[dict], None]
 
 
@@ -65,10 +83,16 @@ class _QuietHandler(SimpleHTTPRequestHandler):
             super().handle()
 
 
+class _PagesHandler(_QuietHandler):
+    def end_headers(self):
+        self.send_header("Cache-Control", f"max-age={PAGES_MAX_AGE_S}")
+        super().end_headers()
+
+
 @contextmanager
-def serve_folder(folder: Path) -> Iterator[str]:
+def serve_folder(folder: Path, handler_class: type = _QuietHandler) -> Iterator[str]:
     """Serve `folder` on a free port; yields its base URL."""
-    handler = partial(_QuietHandler, directory=str(folder))
+    handler = partial(handler_class, directory=str(folder))
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -89,14 +113,20 @@ class SiteCopy:
     folder: Path
     base_url: str
 
+    def deploy(self, file: str, appended_js: str) -> None:
+        """Change one script of the copy, as a merge to main changes the real one."""
+        with (self.folder / file).open("a") as script:
+            script.write(f"\n{appended_js}\n")
+
 
 @contextmanager
 def serve_site_copy(parent: Path) -> Iterator[SiteCopy]:
-    """Copy the game into `parent` and serve it under a folder, as GitHub Pages does."""
+    """Copy the game into `parent` and serve it as GitHub Pages does: under a folder, each file
+    reusable by the browser for ten minutes."""
     folder = parent / PAGES_FOLDER
     not_the_game = shutil.ignore_patterns(".*", "node_modules", "tools", "shots")
     shutil.copytree(REPO_ROOT, folder, ignore=not_the_game)
-    with serve_folder(parent) as host_url:
+    with serve_folder(parent, _PagesHandler) as host_url:
         yield SiteCopy(folder, f"{host_url}/{PAGES_FOLDER}")
 
 
@@ -221,6 +251,10 @@ class Game:
         self.page.click("#fight")
         self.wait_player_turn()
 
+    def wait_until_kept_offline(self) -> None:
+        """Wait until the service worker controls the page and holds every file the page has loaded."""
+        self.js(WORKER_HOLDS_THE_PAGE, WAIT_TIMEOUT_MS)
+
     def leave_tab(self) -> None:
         self.js(SET_TAB_HIDDEN, True)
 
@@ -246,7 +280,13 @@ def open_game(
     viewport: dict = PHONE_VIEWPORT,
     **context_options,
 ) -> Iterator[Game]:
-    """`context_options` go to Playwright's `new_context`, e.g. `user_agent`."""
+    """`context_options` go to Playwright's `new_context`, e.g. `user_agent`.
+
+    The game's service worker (sw.js) is blocked unless a test asks for it with
+    `service_workers="allow"`: it answers for the server, so a test that is not
+    about it should not have it between the page and the files.
+    """
+    context_options.setdefault("service_workers", "block")
     context = browser.new_context(
         viewport=viewport, device_scale_factor=2, is_mobile=True, has_touch=True, **context_options
     )

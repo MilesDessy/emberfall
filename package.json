@@ -3,9 +3,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test tools/tests/*.test.mjs",
-    "lint": "eslint js tools && prettier --check js",
-    "complexity": "lizard js tools --CCN 10 --warnings_only",
-    "format": "prettier --write js"
+    "lint": "eslint js tools sw.js && prettier --check js sw.js",
+    "complexity": "lizard js tools sw.js --CCN 10 --warnings_only",
+    "format": "prettier --write js sw.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

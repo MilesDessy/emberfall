@@ -1,9 +1,9 @@
 import { installOffer, isIosSafari } from '../install-offer.js';
 import { $ } from './dom.js';
 
-/* What makes the page an app: the offer to install it. Everything it says goes into one note on the home
-   screens: a line of text with up to two buttons. The note sits inside #home, which a battle hides, so
-   nothing said here can interrupt a fight. */
+/* What makes the page an app: the service worker that lets it open offline, and the offer to install it.
+   Everything it says goes into one note on the home screens: a line of text with up to two buttons. The
+   note sits inside #home, which a battle hides, so nothing said here can interrupt a fight. */
 
 /* Kept under its own key, not in the save: it says something about this browser, not about the player's
    progress, and the save's format is a contract that a new field would change. */
@@ -65,7 +65,37 @@ function onInstallPromptReady(event) {
 }
 const TAPS = { install: openInstallDialog, dismiss: answerOffer };
 
+/* ---------- the service worker (sw.js): the game with no network ---------- */
+/* The worker keeps a copy of each file a page asks for, but the first visit loaded its files before there
+   was a worker to see them. Asking for them again, now that it is there, is what makes one visit enough to
+   play offline. './' is the address the installed app opens. */
+function keepFilesLoadedBeforeWorker() {
+  const loadedUrls = performance.getEntriesByType('resource').map((entry) => entry.name);
+  const ownUrls = ['./', location.href, ...loadedUrls].filter(
+    (url) => new URL(url, location.href).origin === location.origin,
+  );
+  for (const url of new Set(ownUrls))
+    fetch(url).catch(() => {
+      // Unreachable just now: this file is not held for offline play until a page asks for it again.
+    });
+}
+function startWorker() {
+  const workers = navigator.serviceWorker;
+  /* No worker in this browser or this window (an old browser, a private window, a page not served over
+     https): the game plays as it always did, with a network. */
+  if (!workers) return;
+  if (!workers.controller) workers.addEventListener('controllerchange', keepFilesLoadedBeforeWorker, { once: true });
+  /* After the page has loaded, so that the worker's start does not compete with the first screen and every
+     file of that screen is there to be kept. */
+  addEventListener('load', () =>
+    workers.register('sw.js').catch(() => {
+      // The browser refused the worker (storage blocked or full): the game plays on, with a network.
+    }),
+  );
+}
+
 function initAppShell() {
+  startWorker();
   isOfferAnswered = readOfferAnswered();
   noteEl.addEventListener('click', (event) => TAPS[event.target.dataset.note]?.());
   addEventListener('beforeinstallprompt', onInstallPromptReady);
