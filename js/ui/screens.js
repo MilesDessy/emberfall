@@ -1,10 +1,12 @@
 import {
   CHAPTERS,
   COL,
+  DARK,
   ELEMENTS,
   FOES,
   HEROES,
   HERO_IDS,
+  LIGHT,
   NAME,
   NH,
   RCOL,
@@ -234,9 +236,7 @@ function renderMap(keepsScroll) {
 /* ---------- the element chart ---------- */
 const FIRE = 0,
   WATER = 1,
-  NATURE = 2,
-  LIGHT = 3,
-  DARK = 4;
+  NATURE = 2;
 function elemChart() {
   const gem = (e) => `<span class="egem"><span class="ring"><img src="${gemURL(e)}" alt=""></span>${NAME[e]}</span>`,
     beats = `<span class="ebeat">×${TUNING.strongHitMultiplier}<i></i></span>`,
