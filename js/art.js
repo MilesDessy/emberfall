@@ -32,6 +32,11 @@ const FOE_FIGURE_SCALE = {
   viper: 0.85,
   treant: 1,
 };
+/* How far down its square a foe's figure begins, in percent: the figure stands on the square's bottom margin
+   and takes its scale of what is left. A wide, low creature begins a little lower than this says. */
+const PICTURE_MARGIN_RATIO = 0.04;
+const foeFigureTopPct = (foeKey) =>
+  Math.round(100 * (1 - PICTURE_MARGIN_RATIO - FOE_FIGURE_SCALE[foeKey] / (1 + 2 * PICTURE_MARGIN_RATIO)));
 const BUBBLE_WIDTH_PCT_AT_FULL_SCALE = 86;
 const foeBubbleImg = (foeKey) =>
   `<img src="${foeURL(foeKey)}" alt="" draggable="false" style="--w:${Math.round(BUBBLE_WIDTH_PCT_AT_FULL_SCALE / FOE_FIGURE_SCALE[foeKey])}">`;
@@ -87,6 +92,7 @@ export {
   SHARD,
   cssPicture,
   foeBubbleImg,
+  foeFigureTopPct,
   foeURL,
   gemImg,
   gemURL,

@@ -317,7 +317,9 @@ h3{color:var(--gold)}
 .foe.tgt .spr::before{left:6%;right:6%;bottom:-4%;height:17%;border-radius:0;background:url(../art/ui/ring.webp) 50% 50%/100% 100% no-repeat,radial-gradient(closest-side,rgba(0,0,0,.7),rgba(0,0,0,0));filter:brightness(1.5) saturate(1.5) drop-shadow(0 0 5px rgba(255,200,90,.9))}
 .foe .spr .wk{position:absolute;right:-2px;bottom:2px;z-index:2;width:clamp(22px,28%,30px);aspect-ratio:1;border-radius:50%;background:rgba(8,5,4,.82);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center}
 .foe .spr .wk img{width:82%;height:82%}
-.foe .cd{position:absolute;left:0;top:0;z-index:2;margin:0;padding:3px 7px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;color:var(--gold)}
+/* The cooldown hangs where the figure begins (--top, from the foe's picture), its foot on the figure's head:
+   at the corner of a small foe's picture it floated in the air, fifty pixels above a goblin. */
+.foe .cd{position:absolute;left:0;top:max(0px,calc(var(--top,0%) - 14px));z-index:2;margin:0;padding:3px 7px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap;color:var(--gold)}
 .foe .cd.now{color:#fff;background:linear-gradient(180deg,#c92f3f,#8e1224);box-shadow:inset 0 0 0 1px rgba(255,200,200,.4),0 0 10px rgba(255,90,106,.6)}
 /* A fallen foe gives up its place once the turn is over (the battle view says when), and the others slide
    together: the negative margin takes back the gap that an empty place would still hold. */
@@ -414,10 +416,11 @@ h3{color:var(--gold)}
 .fl small{display:block;font-size:11px;text-align:center;-webkit-text-stroke:3px #120910;letter-spacing:.05em}
 @keyframes fl{from{transform:translate(-50%,6px) scale(.8);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}to{transform:translate(-50%,-46px) scale(1);opacity:0}}
 /* What is announced over the stage (a wave, a boss's move, a hero's special) is written on a dark ribbon
-   across the foes' middles. Measured from the top of the stage, the words landed on the cooldowns of a short
-   stage's foes and tangled with them; a foe's cooldown hangs at the top of its picture, so a ribbon measured
-   from the foot of the stage lies under every one of them, whatever the stage's height. */
-#banner{position:absolute;left:0;right:0;bottom:54px;z-index:3;padding:7px 8px 8px;text-align:center;font-family:Cinzel,serif;font-size:30px;line-height:1.1;letter-spacing:.03em;-webkit-text-stroke:4px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;background:linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 0/100% 1px no-repeat,linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 100%/100% 1px no-repeat,linear-gradient(90deg,rgba(6,3,2,0),rgba(6,3,2,.86) 18%,rgba(6,3,2,.86) 82%,rgba(6,3,2,0))}
+   across the foes' legs, just above their name plates. Measured from the top of the stage, the words landed
+   on the cooldowns of a short stage's foes and tangled with them. A cooldown hangs at its figure's head,
+   and the smallest figure still stands half a picture high, so a ribbon this low lies under every one of
+   them, whatever the stage's height. */
+#banner{position:absolute;left:0;right:0;bottom:27px;z-index:3;padding:7px 8px 8px;text-align:center;font-family:Cinzel,serif;font-size:30px;line-height:1.1;letter-spacing:.03em;-webkit-text-stroke:4px #120910;paint-order:stroke fill;opacity:0;pointer-events:none;background:linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 0/100% 1px no-repeat,linear-gradient(90deg,rgba(222,172,80,0),var(--line) 22%,var(--line) 78%,rgba(222,172,80,0)) 0 100%/100% 1px no-repeat,linear-gradient(90deg,rgba(6,3,2,0),rgba(6,3,2,.86) 18%,rgba(6,3,2,.86) 82%,rgba(6,3,2,0))}
 #banner.go{animation:ban 1.2s ease forwards}
 @keyframes ban{0%{opacity:0;transform:scale(.85);letter-spacing:.2em}15%{opacity:1;transform:scale(1);letter-spacing:.03em}80%{opacity:1}100%{opacity:0}}
 #stage.frostfang-peaks .ember{bottom:auto;top:-6px;background:#e8f6ff;box-shadow:0 0 6px #9fdcff;animation-name:fall}

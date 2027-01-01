@@ -229,3 +229,29 @@ def test_the_header_shows_the_whole_name_of_every_stage(new_game, width):
     cut_names.append(game.js(CUT_STAGE_NAME))
 
     assert [name for name in cut_names if name] == []
+
+
+# How far above the top of a foe's painted figure the foot of its cooldown tag hangs (negative: the tag
+# overlaps the figure). A small foe stands at the bottom of a picture that is mostly empty above it.
+TAG_ABOVE_FIGURE_PX = """async () => {
+    const picture = document.querySelector('.foe .spr img'), tag = document.querySelector('.foe .cd');
+    await picture.decode();
+    const canvas = document.createElement('canvas'), sidePx = canvas.width = canvas.height = 128;
+    const context = canvas.getContext('2d');
+    context.drawImage(picture, 0, 0, sidePx, sidePx);
+    const pixels = context.getImageData(0, 0, sidePx, sidePx).data;
+    let paintedTop = 0;
+    while (!pixels.slice(paintedTop * sidePx * 4, (paintedTop + 1) * sidePx * 4).some((value, at) => at % 4 === 3 && value > 32)) paintedTop++;
+    const shown = picture.getBoundingClientRect();
+    return shown.top + shown.height * paintedTop / sidePx - tag.getBoundingClientRect().bottom;
+}"""
+# A tag is about twenty pixels high: it may overlap the figure's head or stand just clear of it.
+FURTHEST_TAG_FROM_FIGURE_PX = 12
+
+
+def test_a_small_foes_cooldown_hangs_on_its_figure_not_on_the_corner_of_its_empty_picture(new_game):
+    game = new_game(played())
+
+    game.start_battle(LONE_GOBLIN)
+
+    assert -FURTHEST_TAG_FROM_FIGURE_PX * 2 <= game.js(TAG_ABOVE_FIGURE_PX) <= FURTHEST_TAG_FROM_FIGURE_PX
