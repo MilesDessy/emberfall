@@ -65,15 +65,13 @@ const TIMER_TICK_MS = 100;
 
 let view = silentView,
   clock = stoppedClock,
-  random = () => Math.random(),
-  onStart = () => {},
-  onOver = () => {};
+  random = () => Math.random();
 
 function setUpBattles(parts) {
   const given = parts.view ?? view,
     missing = [...VIEW_EVENTS, 'isPlayerWatching'].filter((event) => typeof given[event] !== 'function');
   if (missing.length) throw new Error(`the battle view lacks: ${missing.join(', ')}`);
-  ({ view = view, clock = clock, random = random, onStart = onStart, onOver = onOver } = parts);
+  ({ view = view, clock = clock, random = random } = parts);
 }
 
 const rnd = (n) => (random() * n) | 0;
@@ -140,7 +138,6 @@ function startBattle(cfg) {
     S.fever = { ...cfg.carry.fever, isFresh: false };
   }
   makeWave();
-  onStart();
   openBattle(S);
 }
 async function openBattle(battle) {
@@ -151,8 +148,7 @@ async function openBattle(battle) {
 async function endBattle(isWon) {
   S.phase = 'over';
   stopTurnTimer();
-  await view.battleOver({ isWon });
-  onOver({
+  await view.battleOver({
     isWon,
     mode: S.mode,
     stage: S.stage,

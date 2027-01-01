@@ -55,7 +55,7 @@ beforeEach(() => {
   seen = [];
   clock = handClock();
   dice = seededDice(7);
-  battle.setUpBattles({ view: recordingView(), clock, random: dice, onOver: (result) => seen.push({ event: 'over', ...result }) });
+  battle.setUpBattles({ view: recordingView(), clock, random: dice });
 });
 
 async function fight(foes, { team = STARTING_TEAM, level = 10, stage = FIRST_STAGE } = {}) {
@@ -112,13 +112,13 @@ test('a whole stage is fought and won with no page', async () => {
 
   await playToTheEnd(S);
 
-  const result = lastTold('over');
+  const result = lastTold('battleOver');
   assert.equal(result.isWon, true);
   assert.equal(result.wavesCleared, result.waveCount);
   assert.ok(result.waveCount > 1);
   assert.ok(result.turns > 0);
   assert.ok(S.foes.every((foe) => foe.hp === 0));
-  assert.equal(seen.filter((call) => call.event === 'battleOver' || call.event === 'over').length, 2);
+  assert.equal(told('battleOver').length, 1);
 });
 
 test('the same dice give the same battle', async () => {
@@ -139,7 +139,7 @@ test('a team far too weak for the stage loses, and is told so', async () => {
 
   await playToTheEnd(S);
 
-  assert.equal(lastTold('over').isWon, false);
+  assert.equal(lastTold('battleOver').isWon, false);
   assert.equal(S.hp, 0);
 });
 
