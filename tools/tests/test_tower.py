@@ -120,8 +120,8 @@ def test_next_floor_inherits_board_power_gems_fever_and_charges(new_game):
     game.page.click("#cnow")
 
     assert game.js(CARRIED_STATE) == at_victory
-    line_gems_on_board = game.page.locator("#board .gem.pw1").count()
-    assert line_gems_on_board == at_victory["powerGems"].count(1)
+    first_tier_gems_on_board = game.page.locator("#board .gem.pw1").count()
+    assert first_tier_gems_on_board == at_victory["powerGems"].count(1)
 
 
 def test_team_rests_between_floors(new_game):

@@ -211,6 +211,11 @@ function stopClock() {
   timerId = 0;
   pausedWithMsLeft = null;
 }
+/* Time a good swap earns, on a clock that counts or on one that waits: never more than a full clock. */
+function addToClock(ms) {
+  if (pausedWithMsLeft === null) deadlineMs = Math.min(clock.now() + spanMs, deadlineMs + ms);
+  else pausedWithMsLeft = Math.min(spanMs, pausedWithMsLeft + ms);
+}
 /* A clock that is paused picks up where it was: leaving the tab or opening a card costs the player no time. */
 function pauseTurnTimer() {
   if (!timerId) return;
@@ -570,7 +575,7 @@ function startRun() {
    one after the first buys a little time, never more than a full clock. */
 function growRun(a, b, matched) {
   if (S.phase === 'player') startRun();
-  else deadlineMs = Math.min(clock.now() + spanMs, deadlineMs + TUNING.comboSecondsPerSwap * 1000);
+  else addToClock(TUNING.comboSecondsPerSwap * 1000);
   const run = S.run,
     added = [...matched].filter((cell) => !run.matched.has(cell));
   swapCells(S, a, b);

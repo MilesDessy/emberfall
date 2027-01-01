@@ -275,6 +275,18 @@ test('a paused run picks up with the time it had left', async () => {
   assert.equal(lastTold('turnTimeLeft').leftMs, COMBO_MS - 1000);
 });
 
+test('a swap made while the clock waits keeps the time it earned', async () => {
+  await quietFight(layTwoMatchesToMake);
+  battle.trySwap(...FIRE_SWAP);
+  clock.advance(2000);
+
+  battle.pauseTurnTimer();
+  battle.trySwap(...DARK_SWAP);
+  battle.resumeTurnTimer();
+
+  assert.equal(lastTold('turnTimeLeft').leftMs, COMBO_MS - 2000 + EXTRA_MS);
+});
+
 test('no special is cast while a run is on', async () => {
   const S = await quietFight(layTwoMatchesToMake);
   S.charges[0] = 100;

@@ -785,9 +785,10 @@ const INTRO_RULES = [
     'The board',
     [
       'Swipe a gem onto any neighbor, diagonals included, to make a line of 3 or more. Take your time over the first swap.',
-      `That swap starts a ${TUNING.comboSeconds}-second clock. Keep swapping to match more: matched gems stay lit in place, and touching lines of one color grow into one group. A swap that matches nothing ends your turn, and so does the clock.`,
-      `A group of ${TUNING.powerGemFromSize} leaves a power gem, lettered I; each gem more raises it, up to ${TIER_NUMERALS[TIER_NUMERALS.length - 1]}. Match a power gem and the heroes of its color hit every enemy. Swap two power gems that touch to clear both colors.`,
-      `Each group adds to your combo, and a power gem adds its numeral. Combos also fill the Fever meter: ×${TUNING.feverDamageMultiplier} damage for ${TUNING.feverMoves} moves.`,
+      `That swap starts a ${TUNING.comboSeconds}-second clock, and each further match adds ${TUNING.comboSecondsPerSwap} s to it. Keep swapping to match more: matched gems stay lit in place, and touching lines of one color grow into one group. A swap that matches nothing ends your turn, and so does the clock.`,
+      `A group of ${TUNING.powerGemFromSize} leaves a power gem, lettered I; each gem more raises it, up to ${TIER_NUMERALS[TIER_NUMERALS.length - 1]}. Match a power gem and the heroes of its color hit every enemy.`,
+      'Swap two power gems that touch and your turn ends with a blast: every gem of both colors is cleared, and every other power gem of those colors goes off with them.',
+      `Each new group adds one to your combo, and a power gem that goes off adds its numeral. Making a group bigger, or joining two, never lowers it. Combos also fill the Fever meter: ×${TUNING.feverDamageMultiplier} damage for ${TUNING.feverMoves} moves.`,
       "Some enemies freeze gems: frozen gems can't move, but still shatter in a match. Rooted gems break free when you match next to them.",
     ],
   ],
