@@ -54,7 +54,19 @@ import {
   weightedByBoss,
 } from '../rules.js';
 import { persist, save } from '../save.js';
-import { CHEST_SVG, COIN, LOCK, SHARD, foeURL, gemURL, heroPortrait, preloadBattle, stageURL, star } from '../art.js';
+import {
+  CHEST_SVG,
+  COIN,
+  LOCK,
+  SHARD,
+  foeBubbleImg,
+  foeURL,
+  gemURL,
+  heroPortrait,
+  preloadBattle,
+  stageURL,
+  star,
+} from '../art.js';
 import { S, abandonBattle, pauseTurnTimer, resumeTurnTimer, startBattle } from '../battle.js';
 import { $ } from './dom.js';
 
@@ -108,6 +120,11 @@ function updCur() {
   $('shardv').setAttribute('aria-label', save.shards + ' shards, tap for where to earn more');
 }
 const SCREENS = { map: renderMap, heroes: renderHeroes, tower: renderTower };
+/* A screen names itself on <main>, which is where the stylesheet hangs its backdrop. */
+function fillMain(screenClass, html) {
+  mainEl.className = screenClass;
+  mainEl.innerHTML = html;
+}
 function show(name) {
   const previous = screen;
   screen = name;
@@ -122,11 +139,6 @@ function show(name) {
 }
 
 /* ---------- the map ---------- */
-const MAP_LOOKS = {
-  ember: { title: '', panel: '', path: '#4a2636', walkedPath: '#e6ae42' },
-  frost: { title: ' style="color:#bfe8ff"', panel: ' frost', path: '#2a3a5a', walkedPath: '#9fdcff' },
-  jungle: { title: ' style="color:#c8f58a"', panel: ' jungle', path: '#2a4a2a', walkedPath: '#8ad13a' },
-};
 const MAP_MARGIN_PX = 72,
   STAGE_GAP_PX = 120,
   BOSS_GAP_PX = 178;
@@ -153,7 +165,6 @@ function mapModel() {
   return {
     chapterIndex,
     chapter,
-    look: MAP_LOOKS[chapter.look],
     heightPx,
     isCleared: save.stages[chapter.endStage - 1].c > 0,
     walkedCount: stageIds.reduce((count, i, k) => (save.stages[i].c ? k + 1 : count), 0),
@@ -177,28 +188,29 @@ function chapterTabHTML(chapter, k, shownIndex) {
     hint = isOpen ? '' : `<small>Beat ${k ? CHAPTERS[k - 1].n : ''} first</small>`;
   return `<button data-ch="${k}" aria-pressed="${k === shownIndex}"${isOpen ? '' : ' disabled'}><small>Chapter ${k + 1}</small><b>${chapter.n}</b>${hint}</button>`;
 }
+/* The road is a dark worn track with a stud every few steps, gold as far as the player has walked it. */
 function mapPathHTML(map) {
   const points = map.nodes.map((node) => `${node.xPct},${node.yPx}`),
-    line = (linePoints, colour) =>
-      `<polyline points="${linePoints.join(' ')}" fill="none" stroke="${colour}" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
-    walked = map.walkedCount ? line(points.slice(0, map.walkedCount + 1), map.look.walkedPath) : '';
-  return `<svg viewBox="0 0 100 ${map.heightPx}" preserveAspectRatio="none" aria-hidden="true">${line(points, map.look.path)}${walked}</svg>`;
+    line = (className, linePoints) =>
+      `<polyline class="${className}" points="${linePoints.join(' ')}" vector-effect="non-scaling-stroke"/>`,
+    walked = map.walkedCount ? line('walked', points.slice(0, map.walkedCount + 1)) : '';
+  return `<svg viewBox="0 0 100 ${map.heightPx}" preserveAspectRatio="none" aria-hidden="true">${line('bed', points)}${line('road', points)}${walked}</svg>`;
 }
 function stageIconHTML(node) {
-  return node.isLocked ? LOCK : `<img src="${foeURL(node.iconFoe)}" alt="">`;
+  return node.isLocked ? LOCK : foeBubbleImg(node.iconFoe);
 }
 function mapNodeHTML(node) {
   const className = classes('node', { boss: node.isBoss, lock: node.isLocked, done: node.isDone, next: node.isNext }),
     label = `Stage ${node.number}, ${node.name}${node.isLocked ? ', locked' : `, ${node.stars} stars`}`;
-  return `<button class="${className}" data-i="${node.i}" style="left:${node.xPct}%;top:${node.yPx}px" aria-label="${label}"${node.isLocked ? ' aria-disabled="true"' : ''}>${node.isNext ? '<span class="halo"></span>' : ''}<span class="disc">${stageIconHTML(node)}</span><span class="lbl">${node.number}. ${node.name}</span><span class="stars">${starsHTML(node.stars)}</span></button>`;
+  return `<button class="${className}" data-i="${node.i}" style="left:${node.xPct}%;top:${node.yPx}px" aria-label="${label}"${node.isLocked ? ' aria-disabled="true"' : ''}>${node.isNext ? '<span class="halo"></span>' : ''}<span class="disc">${stageIconHTML(node)}</span><span class="lbl tag${node.isNext ? '' : ' iron'}">${node.number}. ${node.name}</span><span class="stars">${starsHTML(node.stars)}</span></button>`;
 }
 function mapHTML(map) {
   const goal = map.isCleared
     ? 'Chapter cleared. Replay stages for gold and shards.'
     : `Chapter ${map.chapterIndex + 1} · ${map.chapter.goal}`;
   return `<div class="chtabs">${CHAPTERS.map((chapter, k) => chapterTabHTML(chapter, k, map.chapterIndex)).join('')}</div>
-<div class="chap"><div><h2${map.look.title}>${map.chapter.n}</h2><p>${goal}</p></div><button class="btn alt" id="help">How to play</button></div>
-<div id="mapwrap" class="panel${map.look.panel}" style="height:${map.heightPx}px">${mapPathHTML(map)}
+<div class="chap panel"><div><h2>${map.chapter.n}</h2><p>${goal}</p></div><button class="btn alt" id="help">How to play</button></div>
+<div id="mapwrap" style="height:${map.heightPx}px">${mapPathHTML(map)}
 ${map.nodes.map(mapNodeHTML).join('')}</div>`;
 }
 function scrollMapToNextStage() {
@@ -208,8 +220,9 @@ function scrollMapToNextStage() {
   });
 }
 function renderMap(keepsScroll) {
-  const scrollTop = mainEl.scrollTop;
-  mainEl.innerHTML = mapHTML(mapModel());
+  const scrollTop = mainEl.scrollTop,
+    map = mapModel();
+  fillMain(`map map-${map.chapter.look}`, mapHTML(map));
   if (keepsScroll) mainEl.scrollTop = scrollTop;
   else scrollMapToNextStage();
 }
@@ -425,7 +438,7 @@ function renderHeroes() {
   const advice = recruitAdvice(save),
     intro = `<div class="hhead"><h2>Heroes · ${ownedHeroes(save).length} of ${NH}</h2>Level up with gold. At level ${TUNING.levelCap}, evolve a hero with ${TUNING.evolveShards} shards and ${TUNING.evolveGold} gold into their Ultimate form: stronger stats, a stronger special and ${TUNING.ultimateLevelCap - TUNING.levelCap} more levels. Recruit new heroes with shards won in battle.</div>`,
     heroHTML = (i) => (own(save, i) ? ownedHeroHTML(i) : unrecruitedHeroHTML(i, advice.i === i));
-  mainEl.innerHTML = intro + (advice ? adviceHTML(advice) : '') + levelUpAllHTML() + HERO_IDS.map(heroHTML).join('');
+  fillMain('heroes', intro + (advice ? adviceHTML(advice) : '') + levelUpAllHTML() + HERO_IDS.map(heroHTML).join(''));
 }
 
 /* ---------- the tower screen ---------- */
@@ -468,7 +481,7 @@ ${autoClimbToggleHTML(tower.auto)}</div>
 <div class="tw panel"><h3>Milestones</h3><p>Every ${TUNING.towerMilestoneFloors} floors: gold each time you reach it, plus shards the first time.</p><div class="mls">${milestonesShown().map(milestoneHTML).join('')}</div></div>`;
 }
 function renderTower() {
-  mainEl.innerHTML = towerOpen(save) ? openTowerHTML() : lockedTowerHTML();
+  fillMain('tower', towerOpen(save) ? openTowerHTML() : lockedTowerHTML());
 }
 
 /* ---------- where gold and shards come from ---------- */

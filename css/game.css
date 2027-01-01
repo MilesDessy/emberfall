@@ -98,26 +98,59 @@ h3{color:var(--gold)}
 #main{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #nav button{min-height:46px;font:700 15px/1 var(--serif);letter-spacing:.05em;color:var(--mute)}
 
+/* ---------- the map ---------- */
+/* The chapter's painting stands still behind the screen; the chapter's sign, the road and its stages scroll
+   over it. Nothing boxes the road in, so there is no edge for the top bar to cut. */
+#main.map{--map-shade:linear-gradient(180deg,rgba(11,6,5,.55),rgba(11,6,5,.2) 36%,rgba(11,6,5,.5));background:var(--map-shade),var(--night) 50% 0/cover no-repeat}
+#main.map-ember{background-image:var(--map-shade),url(../art/maps/ashen-vale.webp)}
+#main.map-frost{background-image:var(--map-shade),url(../art/maps/frostfang-peaks.webp)}
+#main.map-jungle{background-image:var(--map-shade),url(../art/maps/thornwild.webp)}
+.chtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 8px}
+.chtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-height:50px;padding:4px 6px;line-height:1.2;color:var(--mute)}
+.chtabs small{font-size:11px;font-weight:600}
+.chtabs b{font:700 13px/1.15 var(--serif);letter-spacing:.02em}
+.chtabs button:disabled{cursor:default;filter:brightness(.68)}
+.chap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px}
+.chap p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.chap .btn{width:auto;flex:none;min-height:44px;padding:6px 14px;font-size:13px}
+/* The name and the stars of the first stage hang below the foot of the road. */
+#mapwrap{position:relative;margin-bottom:26px}
+#mapwrap>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#mapwrap polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#mapwrap .bed{stroke:rgba(6,3,2,.55);stroke-width:14}
+#mapwrap .road,#mapwrap .walked{stroke-width:5;stroke-dasharray:1 10}
+#mapwrap .road{stroke:rgba(248,236,216,.6)}
+#mapwrap .walked{stroke:var(--gold)}
+/* A stage is a bubble of diameter --d whose centre sits on the road, with its name and stars hung below. */
+.node{--d:70px;position:absolute;transform:translate(-50%,calc(var(--d)*-.5));display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;width:128px}
+.node.boss{--d:94px}
+.node.lock{cursor:default}
+.node .disc{position:relative;width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#140c08 50% 60%/auto 125% no-repeat;box-shadow:0 6px 14px rgba(0,0,0,.65)}
+#main.map-ember .disc{background-image:url(../art/backgrounds/ashen-vale.webp)}
+#main.map-frost .disc{background-image:url(../art/backgrounds/frostfang-peaks.webp)}
+#main.map-jungle .disc{background-image:url(../art/backgrounds/thornwild.webp)}
+/* A foe's picture is a square it stands at the bottom of, small or large. --w is how wide that square is
+   drawn, in percent of the bubble, so that the figure itself fills the bubble down to the knees. */
+.node .disc img{position:absolute;left:50%;bottom:calc(7% - var(--w)*.037%);width:calc(var(--w)*1%);max-width:none;margin-left:calc(var(--w)*-.5%)}
+.node .disc svg{position:relative;width:48%;height:48%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
+.node.lock .disc::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(8,5,4,.74)}
+/* The ring is laid over the bubble from the stage's button, because the bubble clips what is inside it. */
+.node::after{content:"";position:absolute;left:50%;top:calc(var(--d)*-.078);width:calc(var(--d)*1.156);height:calc(var(--d)*1.156);margin-left:calc(var(--d)*-.578);background:url(../art/ui/ring.webp) 50% 50%/100% 100% no-repeat;pointer-events:none}
+.node.lock::after{filter:grayscale(.5) brightness(.7)}
+.node.next::after{filter:saturate(1.4) brightness(1.3)}
+.node .halo{position:absolute;top:0;left:50%;width:var(--d);height:var(--d);margin-left:calc(var(--d)*-.5);border-radius:50%;box-shadow:0 0 20px 12px rgba(255,200,90,.62);opacity:.85;pointer-events:none;will-change:opacity;animation:gp3 1.4s ease-in-out 3}
+@keyframes gp3{50%{opacity:.3}}
+.node .lbl{margin:0;padding:4px 8px;font-size:12px;font-weight:700;line-height:1.15;letter-spacing:0;text-align:center;vertical-align:baseline;color:var(--ink)}
+.node.next .lbl{color:var(--on-brass)}
+.node.lock .lbl{color:var(--mute);filter:brightness(.8)}
+.stars{display:flex;gap:1px;justify-content:center}
+.stars svg{width:14px;height:14px}
+.node .stars{margin-top:-2px;padding:1px 5px;border-radius:4px;background:rgba(6,3,2,.72)}
+.node.lock .stars{visibility:hidden}
+
 /* ---------- what follows still wears the old colours, one screen at a time ---------- */
 :root{--bg:#120910;--p1:#26131e;--p2:#160a11;--line2:#3b1d2a}
 @keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,207,107,.25),0 0 18px rgba(255,207,107,.45)}}
-.chap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 2px 12px}
-.chap h2{font-size:22px;color:var(--gold)}
-.chap p{margin:3px 0 0;color:var(--mute);font-size:13px}
-.chap .btn{width:auto;flex:none;min-height:40px;padding:6px 12px;font-size:13px}
-#mapwrap{position:relative;overflow:hidden;contain:layout paint;background:radial-gradient(90% 40% at 50% 0%,rgba(255,120,60,.16),transparent),linear-gradient(180deg,#2a1020,#150a11)}
-#mapwrap>svg{position:absolute;inset:0;width:100%;height:100%}
-.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;width:124px}
-.node .disc{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3a1a2a,#140a10);display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 2px #120910,0 0 0 4px #4a2636,0 8px 18px rgba(0,0,0,.5)}
-.node.boss .disc{width:92px;height:92px}
-.node .disc svg{width:86%;height:86%}
-.node .disc img{width:100%;height:100%;transform:translateY(-4%)}
-.node.done .disc{box-shadow:0 0 0 2px #120910,0 0 0 4px #c48a3a,0 8px 18px rgba(0,0,0,.5)}
-.node.next .disc{box-shadow:0 0 0 2px #120910,0 0 0 4px var(--gold)}.node .halo{position:absolute;top:0;left:50%;width:70px;height:70px;margin-left:-35px;border-radius:50%;box-shadow:0 0 24px 6px rgba(255,207,107,.55);opacity:.75;pointer-events:none;will-change:opacity;animation:gp3 1.4s ease-in-out 3}@keyframes gp3{50%{opacity:.25}}.node.boss .halo{width:92px;height:92px;margin-left:-46px}
-.node.lock{cursor:default}.node.lock .disc svg,.node.lock .disc img,.node.lock .lbl,.node.lock .stars{opacity:.4}
-.node .lbl{font-size:12px;font-weight:700;text-align:center;line-height:1.15;background:rgba(10,5,8,.75);border-radius:8px;padding:2px 8px}
-.stars{display:flex;gap:1px;justify-content:center}
-.node .stars{background:rgba(10,5,8,.7);border-radius:8px;padding:1px 5px;margin-top:2px}.stars svg{width:14px;height:14px}
 .hhead{padding:6px 2px 12px;color:var(--mute);font-size:13px}
 .hhead h2{font-size:22px;color:var(--gold);margin-bottom:6px}
 .hc{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;padding:14px;margin-bottom:12px}
@@ -132,20 +165,11 @@ h3{color:var(--gold)}
 .hc .need{font-size:12px;color:var(--mute);text-align:center;margin-top:5px}
 .allbox{padding:12px;margin-bottom:12px}
 .badge{display:inline-block;font:800 10px Inter,sans-serif;background:linear-gradient(180deg,#ffe29a,#e6ae42);color:#3a1a05;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px;letter-spacing:.02em}
-.chtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 6px}
-.chtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-height:48px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-size:12px;font-weight:700;color:var(--mute);padding:4px 8px;line-height:1.2}
-.chtabs small{font-size:11px;font-weight:600;color:var(--mute)}.chtabs b{font-size:13px;font-weight:800}
-.chtabs button[aria-pressed=true]{border-color:var(--line);color:var(--gold);background:rgba(255,207,107,.08)}
-.chtabs button:disabled{opacity:.5;cursor:default}
-#mapwrap.frost .node .disc{background:radial-gradient(circle at 50% 35%,#24345a,#0c1020);box-shadow:0 0 0 2px #0b0d18,0 0 0 4px #2a3a5a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.frost .node.done .disc{box-shadow:0 0 0 2px #0b0d18,0 0 0 4px #7ab8e8,0 8px 18px rgba(0,0,0,.5)}#mapwrap.frost .node.next .disc{box-shadow:0 0 0 2px #0b0d18,0 0 0 4px var(--gold)}
- #mapwrap.jungle{background:radial-gradient(90% 40% at 50% 0%,rgba(150,230,90,.14),transparent),linear-gradient(180deg,#10201a,#07100c)}
-#mapwrap.jungle .node .disc{background:radial-gradient(circle at 50% 35%,#24422a,#0a160e);box-shadow:0 0 0 2px #07100c,0 0 0 4px #2a4a2a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.jungle .node.done .disc{box-shadow:0 0 0 2px #07100c,0 0 0 4px #8ad13a,0 8px 18px rgba(0,0,0,.5)}#mapwrap.jungle .node.next .disc{box-shadow:0 0 0 2px #07100c,0 0 0 4px var(--gold)}
 #stage.thornwild .ember{background:#e4ff8a;box-shadow:0 0 6px #b8ff4a}
 .chest{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 2px;font-weight:800;font-size:16px}
 .chest svg{width:46px;height:40px;animation:chp .6s ease-out 1}
 @keyframes chp{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 .chest small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
-#mapwrap.frost{background:radial-gradient(90% 40% at 50% 0%,rgba(120,200,255,.16),transparent),linear-gradient(180deg,#141a2e,#0b0d18)}
 .hc.lockd .ring{opacity:.4}
 .hc.lockd h3{color:var(--mute)}
 .hc.rec{border-color:var(--gold)}

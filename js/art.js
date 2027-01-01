@@ -6,6 +6,35 @@ const GEM_FILES = NAME.map((element) => element.toLowerCase());
 const gemURL = (element) => `art/gems/${GEM_FILES[element]}.webp`;
 const gemImg = (element) => `<img src="${gemURL(element)}" alt="" draggable="false">`;
 const foeURL = (foeKey) => `art/foes/${foeKey}.webp`;
+/* The share of its square that each foe's figure takes along its larger side, as tools/art/art.json records it
+   (figureScale). A battle draws every foe in the same box, which is what makes a goblin stand smaller than an
+   ogre. A stage's bubble on the map shows one foe alone, so it draws the square larger by the inverse (--w, in
+   percent of the bubble) and every figure fills its bubble. */
+const FOE_FIGURE_SCALE = {
+  goblin: 0.6,
+  imp: 0.6,
+  wisp: 0.55,
+  golem: 0.9,
+  wolf: 0.75,
+  wyrm: 1,
+  troll: 0.9,
+  shard: 0.7,
+  wraith: 0.8,
+  lich: 0.9,
+  ogre: 0.95,
+  witch: 0.8,
+  yeti: 0.95,
+  knight: 0.9,
+  thorn: 0.55,
+  weaver: 0.75,
+  beetle: 0.65,
+  bloom: 0.9,
+  viper: 0.85,
+  treant: 1,
+};
+const BUBBLE_WIDTH_PCT_AT_FULL_SCALE = 86;
+const foeBubbleImg = (foeKey) =>
+  `<img src="${foeURL(foeKey)}" alt="" draggable="false" style="--w:${Math.round(BUBBLE_WIDTH_PCT_AT_FULL_SCALE / FOE_FIGURE_SCALE[foeKey])}">`;
 function heroPortrait(heroIndex, isEvolved) {
   const url = `art/heroes/${HEROES[heroIndex].n.toLowerCase()}.webp`,
     badge = isEvolved ? `<span class="evo">${star(true)}</span>` : '';
@@ -52,6 +81,7 @@ export {
   LOCK,
   LOGO,
   SHARD,
+  foeBubbleImg,
   foeURL,
   gemImg,
   gemURL,
