@@ -67,8 +67,6 @@ const piece = (name, className) => `<img class="${className}" src="art/ui/${name
 const COIN = piece('coin', 'ico'),
   SHARD = piece('shard', 'ico shard'),
   CHEST = piece('chest', 'loot');
-/* A phone can hold the previous release's screens.js for a few minutes, and that one imports this name. */
-const CHEST_SVG = CHEST;
 const LOGO = '<img src="art/ui/logo.webp" alt="Emberfall" draggable="false">';
 /* The four brackets that cap a panel's corners: put them first inside a .panel. */
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((corner) => `<i class="cnr ${corner}"></i>`).join('');
@@ -82,7 +80,6 @@ const LOCK =
   '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="18" width="18" height="14" rx="3" fill="url(#metal) #a6b0c0"/><path d="M14.5 18v-4a5.5 5.5 0 0 1 11 0v4" stroke="#a6b0c0" stroke-width="2.6" fill="none"/><circle cx="20" cy="24.5" r="1.8" fill="#2e3542"/></svg>';
 export {
   CHEST,
-  CHEST_SVG,
   COIN,
   CORNERS,
   LOCK,
