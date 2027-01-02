@@ -132,20 +132,36 @@ test('a run ends at once when nothing more can be matched, and plays out all it 
   assert.equal(S.phase, 'player');
 });
 
-test('a match that only a held gem could make does not keep a run open', async () => {
-  for (const layer of ['ice', 'vine']) {
+for (const [layer, held] of [
+  ['ice', 'frozen'],
+  ['vine', 'rooted'],
+])
+  test(`a match that only a ${held} gem could make does not keep a run open`, async () => {
     const S = await quietFight((battleState) => {
       layTwoMatchesToMake(battleState);
-      battleState[layer][SPARE_SWAP[0]] = 2;
-      battleState[layer][SPARE_SWAP[1]] = 2;
+      for (const cell of SPARE_SWAP) battleState[layer][cell] = 2;
     });
     battle.trySwap(...FIRE_SWAP);
     assert.equal(S.phase, 'run');
 
     await battle.trySwap(...DARK_SWAP);
 
-    assert.equal(lastTold('runEnds').reason, 'noMovesLeft', layer);
-  }
+    assert.equal(lastTold('runEnds').reason, 'noMovesLeft');
+  });
+
+test('a match that only a gem already matched could make does not keep a run open', async () => {
+  const S = await quietFight((battleState) => {
+    battleState.board = deadBoard();
+    for (const cell of [cellAt(5, 0), cellAt(5, 1), cellAt(4, 2)]) battleState.board[cell] = FIRE;
+    // Once the bottom row is matched, its third gem alone could complete these two.
+    for (const cell of [cellAt(4, 4), cellAt(4, 5)]) battleState.board[cell] = FIRE;
+  });
+
+  const isPlayedOut = battle.trySwap(...FIRE_SWAP);
+  assert.notEqual(S.phase, 'run');
+  await isPlayedOut;
+
+  assert.equal(lastTold('runEnds').reason, 'noMovesLeft');
 });
 
 test('two power gems that touch keep a run open when nothing else can be matched', async () => {
