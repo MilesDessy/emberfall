@@ -45,7 +45,7 @@ npm run format           # Prettier --write js
 python3 -m http.server   # play a local copy; modules do not load from file://
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, complexity and both test suites on every push. A red check is yours to fix before you ask for review.
+CI (`.github/workflows/ci.yml`) runs lint, complexity and both test suites on every pull request, and on `main` after a merge. A red check is yours to fix before you ask for review.
 
 ## 3. How to work on a task
 
@@ -88,6 +88,7 @@ Recommended next, not yet done: type-checking the modules with `tsc --checkJs` t
 
 - **A test locks behaviour.** Never assert on the wording of a message, a count, a config value, a URL or a string format. Assert the state the player would notice.
 - **Pick the cheapest kind that can see the bug.** A rule or a whole battle: `tools/tests/*.test.mjs` (no browser; a recording view, a hand-moved clock, seeded dice). Something only a page can show — layout, input, saved progress across a reload: `tools/tests/test_*.py` through `tools/harness.py`.
+- **No test needs luck.** The page tests play on the same dice every run (`dice_seed` in `tools/harness.py`), so a red one can be run again and stays red. Before you commit a new one, run it on other boards too: `for seed in 1 2 3 4 5; do DICE_SEED=$seed .venv/bin/pytest -k my_test; done`. Lay out the board a test needs (`carry` in the battle's config) rather than hope to be dealt it.
 - **Wait on state, not on time.** Use the harness's waits; a fixed sleep is the last resort and says why.
 - `tools/dev/` holds reports to read, never tests.
 - No test reaches an outside host: the launcher starts Chromium with a resolver rule that sends them all to a local port. Do not add a Playwright route to the launcher: a route switches the browser's HTTP cache off.
