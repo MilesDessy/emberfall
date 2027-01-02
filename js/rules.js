@@ -138,12 +138,18 @@ function matchedGroups(board, matchedCells) {
   return groups;
 }
 /* The matched cells once `a` and `b` have changed places, when that is more than were matched before; null
-   when the swap adds nothing. Matched gems do not move, so what was matched stays matched. */
+   when the swap adds nothing. Matched gems do not move, so what was matched stays matched, the gems two power
+   gems lit without lining them up included. */
 function matchesGrownBy(board, matchedCells, a, b) {
   const trial = board.slice();
   [trial[a], trial[b]] = [trial[b], trial[a]];
-  const cells = findMatches(trial).cells;
+  const cells = new Set([...matchedCells, ...findMatches(trial).cells]);
   return cells.size > matchedCells.size ? cells : null;
+}
+/* The matched cells once the power gems at `a` and `b` have changed places: every gem of their colours joins. */
+function matchesWithPowerPair(board, matchedCells, a, b) {
+  const ofTheirColours = board.flatMap((colour, cell) => (colour === board[a] || colour === board[b] ? [cell] : []));
+  return new Set([...matchedCells, ...ofTheirColours]);
 }
 /* How many groups a swap made: those now matched that hold no gem matched before it. A swap that makes an
    old group longer, or joins two, makes none. */
@@ -172,22 +178,22 @@ function planClearing(grid, cells) {
 }
 /* What the matched cells of one pass do: a group large enough leaves a power gem on one of its cells, which
    stays on the board, and the rest is cleared. The combo gains one for each group made: `groupsMade` when a
-   run counted them as its swaps made them, otherwise each group standing, as after gems have fallen. */
-function planGroups(grid, matchedCells, addedOrder = [], groupsMade = null) {
+   run counted them as its swaps made them, otherwise each group standing, as after gems have fallen. A colour
+   in `blastedColours`, those of power gems swapped with each other, is cleared whole and leaves none. */
+function planGroups(grid, matchedCells, addedOrder = [], groupsMade = null, blastedColours = new Set()) {
   const groups = matchedGroups(grid.board, matchedCells),
     plan = planClearing(grid, [...matchedCells]);
-  for (const { cells } of groups) {
+  for (const { colour, cells } of groups) {
     const tier = tierOf(cells.length);
-    if (!tier) continue;
+    if (!tier || blastedColours.has(colour)) continue;
     const kept = powerGemCell(cells, addedOrder);
     plan.made.set(kept, tier);
     plan.cleared.delete(kept);
   }
   return { ...plan, combo: plan.combo + (groupsMade === null ? groups.length : groupsMade) };
 }
-/* Two power gems that touch change places: every gem of their colours is cleared, which counts for one in the
-   combo beside the tiers spent and the groups the run had made. The groups of other colours matched in the same
-   turn play out as usual. */
+/* Nothing in the game calls this any more: it waits under "Held for a later deploy" in CLAUDE.md, for the copies
+   of `battle.js` in which swapping two power gems ended the turn. */
 function planPowerPair(grid, matchedCells, addedOrder, a, b, groupsMade = 0) {
   const isBlasted = (cell) => grid.board[cell] === grid.board[a] || grid.board[cell] === grid.board[b],
     blast = planClearing(
@@ -540,6 +546,7 @@ export {
   newGroupCount,
   matchedGroups,
   matchesGrownBy,
+  matchesWithPowerPair,
   own,
   ownedHeroes,
   planAll,
