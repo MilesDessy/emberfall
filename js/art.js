@@ -60,11 +60,31 @@ function stageLook(bgKey) {
   for (const look of STAGE_LOOKS) stage.classList.toggle(look, look === STAGE_LOOKS[bgKey]);
   $('bgart').src = stageURL(bgKey);
 }
-/* Fetched while the player picks a team: otherwise a battle in a stage look not seen before opens on a blank
-   stage until its background arrives (0.3 s on a slow phone connection), and on an empty board when the
-   browser has to ask again for the gems. */
+/* Read only by screens deployed before battlePictures, which a browser can hold beside this file for a few
+   minutes: CLAUDE.md lists it under "Held for a later deploy". */
 function preloadBattle(bgKey) {
   for (const url of [...GEM_FILES.keys()].map(gemURL).concat(stageURL(bgKey))) new Image().src = url;
+}
+
+/* What a battle draws from its first wave to its last, beside its effects (js/ui/fx.js). */
+const battlePictures = ({ foes, heroes, bgKey }) => [
+  stageURL(bgKey),
+  ...foes.map(foeURL),
+  ...heroes.map(heroURL),
+  ...GEM_FILES.map((_, element) => gemURL(element)),
+];
+/* Fetches a picture and holds on to it for the length of the visit: a browser may forget one that nothing on
+   the page shows, and a foe of the next wave would then be fetched again in front of the player. */
+const heldPictures = new Map();
+function holdPicture(url) {
+  if (!heldPictures.has(url)) {
+    const picture = new Image();
+    // Not held, so that the next battle that needs it asks again.
+    picture.onerror = () => heldPictures.delete(url);
+    picture.src = url;
+    heldPictures.set(url, picture);
+  }
+  return heldPictures.get(url);
 }
 
 /* ---------- the painted pieces of the interface, under art/ui/ ---------- */
@@ -79,10 +99,10 @@ const LOGO = `<img src="${PIECE_URL.logo}" alt="Emberfall" draggable="false">`;
 /* The four brackets that cap a panel's corners: put them first inside a .panel. */
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((corner) => `<i class="cnr ${corner}"></i>`).join('');
 
-/* ---------- every picture above, for the game that is installed ---------- */
+/* ---------- every picture above ---------- */
 /* Taken from the tables that draw them, so that a hero, a foe or a chapter added to the game is in it without
-   a line here. An installed game fetches these ahead (js/ui/app-shell.js): a battle in a chapter the player
-   has not reached must not be blank boxes on a day with no network. */
+   a line here. The game fetches these ahead (js/ui/app-shell.js): a battle in a chapter the player has not
+   reached must not be blank boxes, on a slow connection or with none. */
 const everyPicture = () => [
   ...HEROES.map((_, heroIndex) => heroURL(heroIndex)),
   ...Object.keys(FOES).map(foeURL),
@@ -106,6 +126,7 @@ export {
   LOCK,
   LOGO,
   SHARD,
+  battlePictures,
   cssPicture,
   everyPicture,
   foeBubbleImg,
@@ -114,6 +135,7 @@ export {
   gemImg,
   gemURL,
   heroPortrait,
+  holdPicture,
   mapURL,
   preloadBattle,
   stageLook,

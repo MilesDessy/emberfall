@@ -65,19 +65,21 @@ import {
   LOCK,
   LOGO,
   SHARD,
+  battlePictures,
   cssPicture,
   foeBubbleImg,
   foeURL,
   gemURL,
   heroPortrait,
+  holdPicture,
   mapURL,
-  preloadBattle,
   stageURL,
   star,
 } from '../art.js';
 import { S, abandonBattle, pauseTurnTimer, resumeTurnTimer, startBattle } from '../battle.js';
 import { $ } from './dom.js';
-import { preloadEffects } from './fx.js';
+import { effectPictures } from './fx.js';
+import { wait } from './pace.js';
 
 const mainEl = $('main');
 let screen = '';
@@ -357,7 +359,7 @@ ${foePreviewHTML(foes, towerCfg(floor).bg)}
 function startTower(floor) {
   save.tower.runs = (save.tower.runs | 0) + 1;
   persist();
-  startBattle(towerCfg(floor));
+  return enterBattle(towerCfg(floor));
 }
 function fightWithPick() {
   if (pickT.length !== TEAM_SIZE) return;
@@ -365,15 +367,30 @@ function fightWithPick() {
   persist();
   hideOv();
   if (pickCfg.mode === 'tower') startTower(pickCfg.floor);
-  else startBattle(stageCfg(pickCfg.stage));
+  else enterBattle(stageCfg(pickCfg.stage));
 }
-/* Asks for the effects of the battle ahead while there is still time: the specials of every hero the player
-   could take into it, and the moves of the foes it holds. */
-function preloadEffectsFor(cfg) {
-  preloadEffects(
-    ownedHeroes(save).map((i) => HEROES[i].skill),
-    cfgFoes(cfg).flatMap(foeMoves),
-  );
+/* Every picture a battle fought by `heroes` will show, in every wave, fetched and held. */
+function holdPicturesOf(battleCfg, heroes) {
+  const foes = battleCfg.waves.flat(),
+    skills = heroes.map((i) => HEROES[i].skill);
+  return [
+    ...battlePictures({ foes, heroes, bgKey: battleCfg.bg }),
+    ...effectPictures(skills, foes.flatMap(foeMoves)),
+  ].map(holdPicture);
+}
+/* A battle opens once its pictures are there, so that no foe or hero appears in the middle of a fight. They are
+   asked for while the player picks a team, so there is most often nothing to wait for. A connection that gives
+   nothing must not keep the player out: past the longest wait the battle starts with what has come. */
+const LONGEST_PICTURE_WAIT_MS = 8000;
+async function enterBattle(battleCfg) {
+  const pictures = holdPicturesOf(battleCfg, save.team);
+  if (!pictures.every((picture) => picture.complete)) {
+    card(`<h2>${battleCfg.name}</h2><p role="status">Preparing the battle…</p>`);
+    const allHere = Promise.allSettled(pictures.map((picture) => picture.decode()));
+    await Promise.race([allHere, wait(LONGEST_PICTURE_WAIT_MS)]);
+    hideOv();
+  }
+  startBattle(battleCfg);
 }
 function preCard(cfg) {
   const isTower = cfg.mode === 'tower',
@@ -381,8 +398,7 @@ function preCard(cfg) {
     head = isTower ? towerHeadHTML(cfg.floor, foes) : stageHeadHTML(cfg.stage, foes);
   pickCfg = cfg;
   pickT = lastTeam();
-  preloadBattle((isTower ? towerCfg(cfg.floor) : stageCfg(cfg.stage)).bg);
-  preloadEffectsFor(cfg);
+  holdPicturesOf(isTower ? towerCfg(cfg.floor) : stageCfg(cfg.stage), ownedHeroes(save));
   card(
     `${head}${pickHTML()}<button class="btn" id="fight">${isTower ? 'Enter the tower' : 'Fight'}</button><button class="btn alt" id="close">Back</button>`,
   );
@@ -642,7 +658,7 @@ ${paid.first ? '<p>First clear bonus</p>' : ''}${chestHTML(paid.chest)}${unlocke
   };
   $('again').onclick = () => {
     hideOv();
-    startBattle(stageCfg(i));
+    enterBattle(stageCfg(i));
   };
 }
 function stageDefeat(result) {
@@ -713,11 +729,11 @@ function towerWin(result) {
         climbOn = null;
         $('clr').hidden = true;
         hideOv();
-        startBattle(towerCfg(result.floor + 1, restedFraction, result.charges, carry));
+        enterBattle(towerCfg(result.floor + 1, restedFraction, result.charges, carry));
       },
     };
   persist();
-  preloadEffectsFor({ mode: 'tower', floor: result.floor + 1 });
+  holdPicturesOf(towerCfg(result.floor + 1), save.team);
   if (save.tower.auto) showClimbCountdown(climb, paid);
   else showClimbCard(climb, paid);
 }

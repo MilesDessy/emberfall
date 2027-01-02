@@ -1,9 +1,10 @@
 /* Emberfall's service worker: it lets the game open with no network. It sits at the root of the site because
    a worker only sees the requests of pages at or below its own folder.
 
-   The server is asked first and a copy answers only when the server cannot be reached. Never the other way
-   round: a merge to main is the deploy, and a worker that answered from its copy first would hold players on
-   the version they first saw. There is no list of files and no version number here to keep up to date.
+   For the code, the server is asked first and a copy answers only when the server cannot be reached. Never the
+   other way round: a merge to main is the deploy, and a worker that answered from its copy first would hold
+   players on the version they first saw. Pictures are the other way round, see below. There is no list of files
+   and no version number here to keep up to date.
 
    Two rules keep a player from ever running two versions of the code together (the code is everything but
    the pictures):
@@ -61,14 +62,25 @@ async function page({ request }) {
 const code = async ({ request }) =>
   codeOfThisLoad ? fromCodeCopy(codeOfThisLoad, request) : handedOn(await askServer(request));
 
-/* ---------- pictures: an old one beside a new one breaks nothing, so each falls back by itself ---------- */
+/* ---------- pictures: an old one beside a new one breaks nothing, so the kept one answers at once ---------- */
+/* Asking the server first made every hero and foe wait for an answer each time it was drawn, which on a slow
+   connection is a figure that appears in the middle of a fight. The server is asked behind the answer, so a
+   picture painted anew shows the time after. That asking goes through the browser's own cache: a picture shown
+   again within the ten minutes the host allows costs no request. */
 async function picture(event) {
   const kept = await caches.open(KEPT_FILES);
-  const fresh = await askServer(event.request).catch(() => null);
-  // The server cannot be reached: the picture as it was last seen, or none.
-  if (!fresh) return (await kept.match(event.request)) || Response.error();
-  if (fresh.ok) event.waitUntil(kept.put(event.request, fresh.clone()));
-  return fresh;
+  const copy = await kept.match(event.request);
+  const fromServer = fetch(event.request).then((fresh) => {
+    if (fresh.ok) event.waitUntil(kept.put(event.request, fresh.clone()));
+    return fresh;
+  });
+  if (!copy) return fromServer;
+  event.waitUntil(
+    fromServer.catch(() => {
+      // The server cannot be reached: the picture stays as it was last seen.
+    }),
+  );
+  return copy;
 }
 const answerFor = (request) => {
   if (request.mode === 'navigate') return page;

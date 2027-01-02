@@ -171,13 +171,13 @@ function keepPicturesLoadedBeforeWorker() {
       // Unreachable just now: this picture is not held for offline play until a page asks for it again.
     });
 }
-/* ---------- every picture, for the game that is installed ---------- */
-/* The worker keeps a picture when it is shown, so a game that kept only those would open a chapter not yet
-   reached on blank boxes with no network. A game installed as an app puts the rest into the same store
-   itself: one picture at a time with a pause between, so that it never takes the connection from the
-   game; not during a battle, and not while the page is out of sight. A game in a browser tab does not:
-   that is megabytes for someone who may only have looked. What the store already holds is not asked for
-   again, so a later launch costs nothing. */
+/* ---------- every picture, fetched ahead ---------- */
+/* The worker keeps a picture when it is shown, so a game that kept only those would draw a hero or a foe late
+   the first time it is met, and not at all with no network. The page puts the rest (two megabytes in all)
+   into the same store itself: one picture at a time with a pause between, so that it never takes the
+   connection from the game; not during a battle, which fetches its own (enterBattle in screens.js), and not
+   while the page is out of sight. What the store already holds is not asked for again, so a later visit
+   costs nothing. */
 const PAUSE_BETWEEN_PICTURES_MS = 200;
 const QUIET_PAGE_CHECK_MS = 1000;
 let everyPictureKept = null;
@@ -200,11 +200,9 @@ function startWorker(workers) {
     // The browser refused the worker (storage blocked or full): the game plays on, with a network.
   });
   comparedAtLoad = compareWithServer();
-  everyPictureKept = isInstalled()
-    ? keepEveryPicture().catch(() => {
-        // The browser will not open its store (blocked, or full): the game keeps what it can as it is shown.
-      })
-    : Promise.resolve();
+  everyPictureKept = keepEveryPicture().catch(() => {
+    // The browser will not open its store (blocked, or full): the game keeps what it can as it is shown.
+  });
 }
 /* After the page has loaded, so that none of this competes with the first screen, and every file of that
    screen has been asked for and can be listed. */
