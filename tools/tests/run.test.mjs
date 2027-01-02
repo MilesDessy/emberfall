@@ -153,8 +153,8 @@ test('a match that only a gem already matched could make does not keep a run ope
   const S = await quietFight((battleState) => {
     battleState.board = deadBoard();
     for (const cell of [cellAt(5, 0), cellAt(5, 1), cellAt(4, 2)]) battleState.board[cell] = FIRE;
-    // Once the bottom row is matched, its third gem alone could complete these two.
-    for (const cell of [cellAt(4, 4), cellAt(4, 5)]) battleState.board[cell] = FIRE;
+    // Once the bottom row is matched, only one of its own gems could stand under these two and make a column.
+    for (const cell of [cellAt(2, 1), cellAt(3, 1)]) battleState.board[cell] = FIRE;
   });
 
   const isPlayedOut = battle.trySwap(...FIRE_SWAP);
