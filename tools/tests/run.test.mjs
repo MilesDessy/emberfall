@@ -13,12 +13,20 @@ const COMBO_MS = TUNING.comboSeconds * 1000,
 const slotOfColour = (S, colour) => S.team.findIndex((hero) => HEROES[hero].e === colour);
 
 // Two fire gems on the bottom row wait for a third that stands one row up; two dark gems on the top row wait
-// for theirs one row down. Nothing else on the board can match.
+// for theirs one row down. Nothing else on the board can match, but for a spare match in the top right corner,
+// of a colour of its own: a run with nothing left to match ends by itself.
 const FIRE_SWAP = [cellAt(4, 2), cellAt(5, 2)],
   DARK_SWAP = [cellAt(1, 2), cellAt(0, 2)],
   IDLE_SWAP = [cellAt(3, 5), cellAt(3, 6)];
+const SPARE = 6,
+  SPARE_SWAP = [cellAt(1, 6), cellAt(0, 6)];
+function deadBoardWithASpareMatch() {
+  const board = deadBoard();
+  for (const cell of [cellAt(0, 4), cellAt(0, 5), cellAt(1, 6)]) board[cell] = SPARE;
+  return board;
+}
 function layTwoMatchesToMake(S) {
-  S.board = deadBoard();
+  S.board = deadBoardWithASpareMatch();
   for (const cell of [cellAt(5, 0), cellAt(5, 1), cellAt(4, 2)]) S.board[cell] = FIRE;
   for (const cell of [cellAt(0, 0), cellAt(0, 1), cellAt(1, 2)]) S.board[cell] = DARK;
 }
@@ -102,6 +110,57 @@ test('a swap never leaves more than a full clock', async () => {
   assert.equal(lastTold('turnTimeLeft').leftMs, COMBO_MS);
 });
 
+// The two matches, and no spare one.
+function layNothingMoreThanTwoMatches(S) {
+  layTwoMatchesToMake(S);
+  S.board[SPARE_SWAP[0]] = 7;
+}
+
+test('a run ends at once when nothing more can be matched, and plays out all it had', async () => {
+  const S = await quietFight(layNothingMoreThanTwoMatches);
+  const health = S.foes[0].hp;
+  battle.trySwap(...FIRE_SWAP);
+  assert.equal(S.phase, 'run');
+  queueQuietRefill(S, [cellAt(5, 0), cellAt(5, 1), cellAt(5, 2), cellAt(0, 0), cellAt(0, 1), cellAt(0, 2)]);
+
+  await battle.trySwap(...DARK_SWAP);
+
+  assert.equal(lastTold('runEnds').reason, 'noMovesLeft');
+  assert.deepEqual(told('heroAttacks').map((hit) => hit.element).sort(), [FIRE, DARK]);
+  assert.ok(S.foes[0].hp < health);
+  assert.equal(S.turns, 1);
+  assert.equal(S.phase, 'player');
+});
+
+test('a match that only a held gem could make does not keep a run open', async () => {
+  for (const layer of ['ice', 'vine']) {
+    const S = await quietFight((battleState) => {
+      layTwoMatchesToMake(battleState);
+      battleState[layer][SPARE_SWAP[0]] = 2;
+      battleState[layer][SPARE_SWAP[1]] = 2;
+    });
+    battle.trySwap(...FIRE_SWAP);
+    assert.equal(S.phase, 'run');
+
+    await battle.trySwap(...DARK_SWAP);
+
+    assert.equal(lastTold('runEnds').reason, 'noMovesLeft', layer);
+  }
+});
+
+test('two power gems that touch keep a run open when nothing else can be matched', async () => {
+  const S = await quietFight((battleState) => {
+    layNothingMoreThanTwoMatches(battleState);
+    battleState.pw[cellAt(3, 3)] = 1;
+    battleState.pw[cellAt(3, 4)] = 1;
+  });
+
+  battle.trySwap(...FIRE_SWAP);
+  battle.trySwap(...DARK_SWAP);
+
+  assert.equal(S.phase, 'run');
+});
+
 test('a gem that is matched stays where it is for the rest of the run', async () => {
   const S = await quietFight(layTwoMatchesToMake);
   battle.trySwap(...FIRE_SWAP);
@@ -160,7 +219,7 @@ test('a match frees the rooted gem beside it even where the gem it touches stays
 
 test('the combo of a run never goes down: joining two groups keeps both, and adds nothing', async () => {
   const S = await quietFight((battleState) => {
-    battleState.board = deadBoard();
+    battleState.board = deadBoardWithASpareMatch();
     // Two fire gems at each end of the bottom row; above the third, fourth and seventh cells, the gems to swap in.
     for (const col of [0, 1, 4, 5]) battleState.board[cellAt(5, col)] = FIRE;
     for (const col of [2, 3, 6]) battleState.board[cellAt(4, col)] = FIRE;
@@ -179,7 +238,7 @@ test('the combo of a run never goes down: joining two groups keeps both, and add
 
 test('a group of eight or more leaves a power gem of the top tier', async () => {
   const S = await quietFight((battleState) => {
-    battleState.board = deadBoard();
+    battleState.board = deadBoardWithASpareMatch();
     // The bottom row but for its fourth gem, which waits one row up, and two more up the first column.
     for (const col of [0, 1, 2, 4, 5, 6]) battleState.board[cellAt(5, col)] = FIRE;
     for (const cell of [cellAt(4, 3), cellAt(4, 0), cellAt(3, 0)]) battleState.board[cell] = FIRE;

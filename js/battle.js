@@ -537,9 +537,14 @@ async function afterPlayer() {
   if (S.hp <= 0) return endBattle(false);
   return playerTurn();
 }
+/* Whether any swap would still match more: on the whole board before a run, beside what it has matched during one. */
+function hasMoveLeft() {
+  const matched = S.run ? S.run.matched : new Set(),
+    isStuck = S.board.map((_, cell) => S.ice[cell] || S.vine[cell] || matched.has(cell));
+  return hasMove(S.board, isStuck, S.pw, matched);
+}
 async function playerTurn() {
-  const isStuck = S.ice.map((turns, cell) => turns || S.vine[cell]);
-  if (!hasMove(S.board, isStuck, S.pw)) {
+  if (!hasMoveLeft()) {
     S.board = newBoard(random);
     for (const layer of [S.ice, S.pw, S.vine]) layer.fill(0);
     await view.boardShuffled();
@@ -591,14 +596,21 @@ function growRun(a, b, matched, isPowerPair) {
   if (isPowerPair) run.pairCells.push(a, b);
   run.groupsMade += isPowerPair ? 1 : newGroupCount(S.board, run.matched, matched);
   run.matched = matched;
-  const plan = planOfRun(run);
-  view.gemsSwapped({ a, b, isUndone: false });
+  const plan = planOfRun(run),
+    swapShown = view.gemsSwapped({ a, b, isUndone: false });
   view.groupsGrew({
     cells: added,
     combo: plan.combo,
     powerGems: [...plan.made].map(([cell, tier]) => ({ cell, tier })),
     pair: isPowerPair ? [a, b] : null,
   });
+  return hasMoveLeft() ? undefined : endRunWithNothingLeft(swapShown);
+}
+/* No swap would match more: the player is not made to wait for the clock, only for the last swap to be seen. */
+async function endRunWithNothingLeft(swapShown) {
+  const run = closeRun();
+  await swapShown;
+  return playRunOut('noMovesLeft', planOfRun(run));
 }
 async function showSwapThatFails(a, b) {
   await view.gemsSwapped({ a, b, isUndone: false });
