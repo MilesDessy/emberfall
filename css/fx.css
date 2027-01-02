@@ -28,9 +28,11 @@
 /* Its tier is lettered on it. `soon` is the numeral of a gem a group will leave when the run ends. */
 .gem .tier{position:absolute;left:0;right:0;top:50%;z-index:2;transform:translateY(-50%);text-align:center;font:700 calc(var(--cell,50px)*.44)/1 Cinzel,Georgia,serif;color:#ffe9a8;-webkit-text-stroke:3px #2a1405;paint-order:stroke fill;pointer-events:none}
 .gem .tier.soon{color:#fff;opacity:.85}
-/* A matched gem is lit and stays where it is until the run ends. */
+/* A matched gem is lit and stays where it is until the run ends. It is washed towards white, not only made
+   brighter: a saturated red made brighter is still the red of the gem beside it, and the player must tell the
+   two apart at a glance while the clock runs. Lower contrast lifts the dark facets, brightness then pales it. */
 .gem.matched{z-index:2}
-.gem.matched img{transform:scale(1.1);filter:brightness(1.35) drop-shadow(0 0 5px rgba(255,236,180,.95))}
+.gem.matched img{transform:scale(1.12);filter:contrast(.6) brightness(2) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px rgba(255,236,180,.95))}
 .gem.pop .held{opacity:0}
 @keyframes held{50%{opacity:.35}}
 
