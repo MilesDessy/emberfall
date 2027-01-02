@@ -819,6 +819,22 @@
       "subject": "the single word \"EMBERFALL\" in large ornate fantasy capital letters forged of molten gold, with glowing ember cracks in the metal and a few sparks rising from the letters"
     },
     {
+      "id": "ui/victory",
+      "kind": "wordmark",
+      "seed": 62,
+      "figureScale": 1.0,
+      "name": "A game victory title",
+      "subject": "the single word \"VICTORY\" in large ornate fantasy capital letters forged of thick polished molten gold, deep bevelled edges, bright highlights along the top of each letter, a warm glow inside the metal"
+    },
+    {
+      "id": "ui/defeated",
+      "kind": "wordmark",
+      "seed": 62,
+      "figureScale": 1.0,
+      "name": "A game defeat title",
+      "subject": "the single word \"DEFEATED\" in large ornate fantasy capital letters forged of cold battered grey steel, deep bevelled edges, chipped and cracked metal, the last dull red embers dying in the cracks"
+    },
+    {
       "id": "ui/ring",
       "kind": "ornament320",
       "seed": 61,

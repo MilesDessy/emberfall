@@ -31,7 +31,7 @@ Each **kind** adds the framing that its place in the game needs:
 | `map` | tall landscape with a road winding up to the chapter's landmark | 720×1260 WebP | behind the path on the map screen |
 | `effect` | a glowing effect on pure black | 320×320 WebP, opaque | blended onto the stage with `mix-blend-mode: screen`, which makes the black vanish |
 | `overlay192` | what covers a whole gem, edge to edge, on pure black | 192×192 WebP, opaque | over a frozen gem, blended with `screen` like an effect |
-| `texture`, `ornament…`, `wordmark` | interface surfaces, metal pieces at three times the size they are drawn, the logo | WebP | panels, buttons, frames, the title |
+| `texture`, `ornament…`, `wordmark` | interface surfaces, metal pieces at three times the size they are drawn, painted lettering | WebP | panels, buttons, frames, the title, how a battle ended |
 | `icon512`, `icon192` | the app icon, full-bleed | PNG | the home screen of a phone |
 
 Element colours are part of each description, not of the style: Fire red and orange, Water blue, Nature green, Light gold, Dark violet. A hero's background and a gem take their element's colour so a player can read the element before reading the name.
@@ -151,7 +151,7 @@ These are the things that went wrong while the first set was painted, and what f
 - **Effects are painted on black on purpose.** Fire, lightning and light are glow; blended with `screen` the black disappears and the glow adds to the scene, with no cut-out and no halo. Ask for one effect, its direction in the frame ("streaking straight down", "running from the left edge to the right edge"), and "nothing else in the picture".
 - **When words cannot place a thing, sketch it.** "A vine wound three times around the stone" gave a wreath, a small tornado in front of the gem, a vine around a boulder, and twigs tucked at the edge. What worked was a rough sketch to paint over: `paintedOver` names the painting underneath, `tools/art/vine_sketch.py` draws three loops from that gem's outline, and the model paints at `sketchStrength` 0.4. Nearer 0 it forgets the sketch and the stone; well above 0.4 it leaves the sketch as it is.
 - **A letter is sketched too, never only asked for.** "The numeral I" came out as a C and as an L. `tools/art/numeral_sketch.py` lays the numeral and the claws on the gem, and the model turns them into metal. Silver, because it reads on all five stones: gold sinks into the yellow topaz. Saying "no claws" painted claws: leave out what you do not want.
-- **Text usually fails; the logo is the exception.** Z-Image can write a short word when told exactly which, once ("the single word "EMBERFALL"… correctly spelled, written exactly once"). Check every letter. Anything longer belongs in HTML.
+- **Text usually fails; a single word is the exception** (the logo, Victory, Defeated). Z-Image can write a short word when told exactly which, once ("the single word "EMBERFALL"… correctly spelled, written exactly once"). Check every letter. Anything longer belongs in HTML.
 - **Never name a real game, film or living artist in a prompt,** and never paint someone else's character. The style sentence describes a look in plain words; that is enough, and it keeps the game's art its own.
 
 ## What not to do

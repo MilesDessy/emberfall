@@ -14,7 +14,7 @@
      --band, --metal-lit, --metal-dark, --proud   a frame: a thin bevelled metal edge, lit from the top left like
                        everything else here; --frame is the brass line inside it and the shadow it casts
      --lift, --sunk    the shadow of a plate standing off the boards, and of a channel cut into metal
-     --rivet, --sheen, --tarnish     a brass rivet with its lit side, the light on a plate, the dark that ages it
+     --sheen, --tarnish              the light on a plate, the dark that ages it
      --serif, --text   the lettering of titles and plates, and of everything else. --text is asked for its
                        upright figures (lining-nums): left alone it sets numbers that rise and hang like letters
 
@@ -38,7 +38,6 @@
    surface its grain. The brass is one sheet with a worked edge, laid larger than the plate and centred. */
 :root{color-scheme:dark;--night:#0b0605;--ink:#f8ecd8;--mute:#dcc7a8;--gold:#ffd36e;--on-brass:#2a1403;--edge:#050302;--line:rgba(222,172,80,.55);--acc:#fff1c4;--good:#6fe89c;--r-panel:4px;--r-plate:6px;--r-bar:5px;--band:3px;--proud:5px;--metal-lit:#5a534b;--metal-dark:#100e0c;--lift:0 4px 10px rgba(0,0,0,.6);--sunk:inset 0 2px 4px rgba(0,0,0,.85);--serif:Cinzel,Georgia,serif;--text:Alegreya,serif;
 --gilt:linear-gradient(180deg,#fff3c8,#f1bd55 58%,#c98a2a);
---rivet:radial-gradient(5.5px circle at 44% 40%,#fff6d2 0,#dcae50 26%,#7c5416 56%,#2a1804 68%,rgba(0,0,0,.45) 76%,rgba(0,0,0,0) 100%);
 --frame:inset 0 0 0 1px var(--line),inset 0 0 0 2px rgba(0,0,0,.55),inset 0 5px 12px rgba(0,0,0,.6);
 --sheen:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 48%,rgba(0,0,0,.3));
 --tarnish:linear-gradient(rgba(16,13,12,.38),rgba(16,13,12,.38))}
@@ -48,7 +47,7 @@
    Android (seen in Chrome 159) reloads with 100dvh taller than the window by the height of an address bar it does
    not have, and keeps it, which put the navigation under the bottom edge. */
 html,body{height:100%}
-html,body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2b160c 0%,var(--night) 62%) no-repeat,var(--night);background-size:100% 100vh;color:var(--ink);font:16px/1.4 var(--text);font-variant-numeric:lining-nums;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2b160c 0%,var(--night) 62%) no-repeat,var(--night);background-size:100% 100vh;color:var(--ink);font:16px/1.4 var(--text);font-variant-numeric:lining-nums;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.05;margin:0;letter-spacing:.02em}
@@ -182,8 +181,12 @@ h3{color:var(--gold)}
 #ov{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;display:flex;align-items:flex-start;justify-content:center;padding:20px 16px;overflow-y:auto;background:rgba(6,3,2,.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 #card{--cnr:66px;max-width:420px;width:100%;margin:auto;padding:22px 16px 18px;text-align:center;display:flex;flex-direction:column;gap:10px}
 #card h2{font-size:30px}
-/* Under a card's title: a brass hairline with one rivet in the middle. */
-#card h2::after{content:"";display:block;height:12px;margin-top:8px;background:var(--rivet) 50% 50%/12px 12px no-repeat,linear-gradient(90deg,rgba(222,172,80,0),var(--line) 30%,var(--line) 70%,rgba(222,172,80,0)) 50% 50%/76% 1px no-repeat}
+/* Under a card's title: a brass hairline that fades out at both ends. */
+#card h2::after{content:"";display:block;height:1px;margin:12px 12% 2px;background:linear-gradient(90deg,rgba(222,172,80,0),var(--line) 30%,var(--line) 70%,rgba(222,172,80,0))}
+/* How a battle ended is painted lettering, which needs no line under it. */
+#card .result{line-height:0}
+#card .result::after{content:none}
+#card .result img{display:block;width:270px;max-width:88%;height:auto;margin:0 auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.7))}
 #card h3{font-size:15px;letter-spacing:.1em;text-transform:uppercase}
 #card p{margin:0;color:var(--mute)}
 #card ul{text-align:left;padding-left:20px;margin:2px 0;font-size:15px}
