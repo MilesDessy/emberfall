@@ -111,3 +111,17 @@ def test_beating_the_chapter_boss_opens_chapter_two_and_the_tower(new_game):
     assert game.page.is_enabled('[data-ch="1"]')
     game.page.click('#nav [data-s="tower"]')
     assert game.page.is_visible("[data-f]")
+
+
+def test_a_long_press_opens_no_menu_and_selects_no_text(new_game):
+    # A long press on a phone asks for the same menu as a right click, and selects a word as a double click does.
+    game = new_game(played())
+    game.js("window.menusOpened = 0, addEventListener('contextmenu', e => { menusOpened += !e.defaultPrevented; })")
+    game.page.click("#home .node.next", button="right")
+    game.page.click(".node.next")
+
+    game.page.locator(".ph").first.click(button="right")
+    game.page.locator("#card p").first.dblclick()
+
+    assert game.js("menusOpened") == 0
+    assert game.js("getSelection().toString()") == ""

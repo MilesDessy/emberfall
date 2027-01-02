@@ -62,9 +62,11 @@ import {
   CHEST,
   COIN,
   CORNERS,
+  DEFEATED_TITLE,
   LOCK,
   LOGO,
   SHARD,
+  VICTORY_TITLE,
   battlePictures,
   cssPicture,
   foeBubbleImg,
@@ -654,7 +656,7 @@ function victory(result) {
     paid = reward(save, i, stars, Math.random),
     opensChapter = paid.first && STAGES[i].isBoss && chapterOf(i) + 1 < CHAPTERS.length;
   persist();
-  card(`<h2>Victory</h2><div class="bigstars">${starsHTML(stars)}</div>
+  card(`${VICTORY_TITLE}<div class="bigstars">${starsHTML(stars)}</div>
 ${rewardRowHTML(paid.gold, paid.shards)}
 ${paid.first ? '<p>First clear bonus</p>' : ''}${chestHTML(paid.chest)}${unlockedNoteHTML(i, paid.first)}<p class="note">Moves ${result.turns} · Best combo ×${result.bestCombo} · Health left ${Math.round(healthFraction * 100)}%</p>
 <button class="btn" id="cont">Continue</button><button class="btn alt" id="again">Fight again</button>`);
@@ -668,7 +670,7 @@ ${paid.first ? '<p>First clear bonus</p>' : ''}${chestHTML(paid.chest)}${unlocke
   };
 }
 function stageDefeat(result) {
-  card(`<h2>Defeated</h2><p>Your team fell on wave ${result.wavesCleared + 1} of ${result.waveCount}.</p><p>Level up your heroes with gold from earlier stages, or try a different team.</p>
+  card(`${DEFEATED_TITLE}<p>Your team fell on wave ${result.wavesCleared + 1} of ${result.waveCount}.</p><p>Level up your heroes with gold from earlier stages, or try a different team.</p>
 <button class="btn" id="again">Try again</button><button class="btn alt" id="heroes">Go to heroes</button>`);
   $('again').onclick = () => {
     show('map');
@@ -678,7 +680,7 @@ function stageDefeat(result) {
 }
 function towerDefeat(result) {
   const checkpoint = towerCheckpoint(save.tower.best);
-  card(`<h2>Climb over</h2><p>Your team fell on floor ${result.floor}.</p><p>Best floor: <b>${save.tower.best}</b></p><p class="note">Level up and evolve your heroes, then climb again.${checkpoint > 1 ? ` You can restart from the floor ${checkpoint} checkpoint.` : ''}</p>
+  card(`${DEFEATED_TITLE}<p>Your team fell on floor ${result.floor}.</p><p>Best floor: <b>${save.tower.best}</b></p><p class="note">Level up and evolve your heroes, then climb again.${checkpoint > 1 ? ` You can restart from the floor ${checkpoint} checkpoint.` : ''}</p>
 <button class="btn" id="again">Back to the tower</button><button class="btn alt" id="heroes">Go to heroes</button>`);
   $('again').onclick = () => leaveTo('tower');
   $('heroes').onclick = () => leaveTo('heroes');

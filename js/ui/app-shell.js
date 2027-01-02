@@ -217,6 +217,9 @@ function initAppShell() {
   noteEl.setAttribute('role', 'status');
   $('main').before(noteEl);
   addEventListener('load', onPageLoaded);
+  /* A finger held on a picture is a slow tap, not a wish to download it. Safari on iPhone has no such event: there
+     -webkit-touch-callout in css/game.css does it. */
+  document.addEventListener('contextmenu', (event) => event.preventDefault());
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) compareWithServer();
   });

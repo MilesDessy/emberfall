@@ -104,7 +104,7 @@ function holdPicture(url) {
 /* The pieces a script draws. The oak, the iron, the brass, the bracket and the ring are drawn by the stylesheet,
    on every screen. */
 const PIECE_URL = Object.fromEntries(
-  ['coin', 'shard', 'star', 'chest', 'logo'].map((name) => [name, `art/ui/${name}.webp`]),
+  ['coin', 'shard', 'star', 'chest', 'logo', 'victory', 'defeated'].map((name) => [name, `art/ui/${name}.webp`]),
 );
 const piece = (name, className) => `<img class="${className}" src="${PIECE_URL[name]}" alt="" draggable="false">`;
 const COIN = piece('coin', 'ico'),
@@ -115,6 +115,11 @@ const COIN = piece('coin', 'ico'),
 const star = (isEarned) =>
   piece('star', `star${isEarned ? '' : ' off'}`).replace('<img', '<img width="16" height="16"');
 const LOGO = `<img src="${PIECE_URL.logo}" alt="Emberfall" draggable="false">`;
+/* How a battle ended, as painted lettering. The size is on the picture for the same reason as the star's. */
+const resultTitle = (name, word) =>
+  `<h2 class="result"><img width="270" height="90" src="${PIECE_URL[name]}" alt="${word}" draggable="false"></h2>`;
+const VICTORY_TITLE = resultTitle('victory', 'Victory'),
+  DEFEATED_TITLE = resultTitle('defeated', 'Defeated');
 /* The four brackets that cap a panel's corners: put them first inside a .panel. */
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((corner) => `<i class="cnr ${corner}"></i>`).join('');
 
@@ -141,9 +146,11 @@ export {
   CHEST,
   COIN,
   CORNERS,
+  DEFEATED_TITLE,
   LOCK,
   LOGO,
   SHARD,
+  VICTORY_TITLE,
   battlePictures,
   cssPicture,
   everyPicture,
