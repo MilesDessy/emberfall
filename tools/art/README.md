@@ -25,6 +25,7 @@ Each **kind** adds the framing that its place in the game needs:
 | `hero` | head and shoulders, three-quarter view, face centred, a background in the hero's element | 400×400 WebP, opaque | in a round frame, 44 to 130 px |
 | `foe` | whole body on a plain dark studio background | 640×640 WebP, cut out, standing on the bottom edge | on the battle stage, on the map, on the pre-battle card |
 | `gem` | one loose stone, front view, on the studio background | 256×256 WebP, cut out | a board cell, 30 to 66 px |
+| `rootedGem` | the gem's own painting, painted over with a thorny vine wound around it | 308×308 WebP, cut out, a fifth wider than the gem's frame so that the stone stays the same size | a rooted gem, in place of the plain one |
 | `background` | wide landscape, empty dark ground across the bottom third | 1200×660 WebP | behind the foes in a battle |
 | `map` | tall landscape with a road winding up to the chapter's landmark | 720×1260 WebP | behind the path on the map screen |
 | `effect` | a glowing effect on pure black | 320×320 WebP, opaque | blended onto the stage with `mix-blend-mode: screen`, which makes the black vanish |
@@ -121,7 +122,8 @@ A picture is not done when it is painted. It is done when it has passed these ch
 - An ornament looks like a made object lit from one side, with thickness. If it reads as a CSS border, it is wrong.
 - One frame per thing. A portrait in a ring in a tile in a riveted band is three frames too many.
 
-**What holds a gem (ice, vines)**
+**What holds a gem (ice, a vine)**
+- A thing that wraps a gem is painted with that gem, never laid over it: the five stones have five shapes, and a coil that fits the round one floats beside the teardrop. Painted together, the vine also takes the stone's light and throws its shadow on it.
 - It covers the gem, and its rim stays thin. A thick rim round an untouched gem reads as a picture frame, not as ice.
 - The gem's colour comes first: feathery frost over the whole stone looked frozen too, and hid the colour the player has to match.
 - On a board with all five gems, at 30 px and at 66 px, each gem under it is still named at a glance: the player has to match it.
@@ -146,6 +148,7 @@ These are the things that went wrong while the first set was painted, and what f
 - **Backgrounds leave room for the fighters.** "An empty flat stretch of dark ground across the bottom third, the edges falling into shadow" keeps the foes readable. A background that is busy where the foes stand is repainted.
 - **One scene can come out in another hand.** The first Frostfang Peaks was flat and cartoon-like beside three painterly scenes. Nothing in the prompt was wrong; the next seed matched. Compare a new picture with its set, side by side, before keeping it.
 - **Effects are painted on black on purpose.** Fire, lightning and light are glow; blended with `screen` the black disappears and the glow adds to the scene, with no cut-out and no halo. Ask for one effect, its direction in the frame ("streaking straight down", "running from the left edge to the right edge"), and "nothing else in the picture".
+- **When words cannot place a thing, sketch it.** "A vine wound three times around the stone" gave a wreath, a small tornado in front of the gem, a vine around a boulder, and twigs tucked at the edge. What worked was a rough sketch to paint over: `paintedOver` names the painting underneath, `tools/art/vine_sketch.py` draws three loops from that gem's outline, and the model paints at `sketchStrength` 0.4. Nearer 0 it forgets the sketch and the stone; well above 0.4 it leaves the sketch as it is.
 - **Text usually fails; the logo is the exception.** Z-Image can write a short word when told exactly which, once ("the single word "EMBERFALL"… correctly spelled, written exactly once"). Check every letter. Anything longer belongs in HTML.
 - **Never name a real game, film or living artist in a prompt,** and never paint someone else's character. The style sentence describes a look in plain words; that is enough, and it keeps the game's art its own.
 

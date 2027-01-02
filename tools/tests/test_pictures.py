@@ -139,3 +139,31 @@ def test_every_chapter_has_its_own_painting_behind_its_map_its_bubbles_and_its_f
     for pictures in (maps, bubbles, scenes):
         assert len(set(pictures)) == len(chapters)
         _assert_all_decode(game, pictures)
+
+
+# The thornlings root gems each time they strike, and nothing falls in a few moves.
+A_FIGHT_WITH_THORNLINGS = "Object.assign(G.stageCfg(0), {waves: [['thorn', 'thorn']]})"
+THEY_STRIKE_NEXT = "() => G.S.foes.forEach(foe => { foe.hp = foe.max = 1e9; foe.turnsUntilMove = 1; })"
+TEAM_CANNOT_FALL = "() => { G.S.hp = G.S.maxHp = 1e9; }"
+# For each gem on the board: its element and the picture it is shown with.
+GEMS_SHOWN = "[...document.querySelectorAll('#board .gem')].map(gem => [gem.dataset.element, gem.querySelector('img').src])"
+
+
+def test_a_gem_is_shown_bound_for_as_long_as_it_is_rooted_and_no_longer(new_game):
+    game = new_game(played(hero_level=5))
+    game.start_battle(A_FIGHT_WITH_THORNLINGS)
+    plain = set(map(tuple, game.js(GEMS_SHOWN)))
+    counts = []
+
+    for _ in range(4):
+        game.js(THEY_STRIKE_NEXT)
+        game.js(TEAM_CANNOT_FALL)
+        game.play_best_move()
+        bound = [gem for gem in map(tuple, game.js(GEMS_SHOWN)) if gem not in plain]
+        assert len(bound) == game.js("G.S.vine.filter(Boolean).length")
+        # One picture to an element: a vine that fits the stone it is around.
+        assert len({picture for _, picture in bound}) == len({element for element, _ in bound})
+        _assert_all_decode(game, [picture for _, picture in bound])
+        counts.append(len(bound))
+
+    assert max(counts) > 0

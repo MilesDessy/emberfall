@@ -1,7 +1,7 @@
 import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, ROWS, TIER, TIER_NUMERALS, TUNING, asPct } from '../data.js';
 import { adv, beatBy, foeMoveKey, spDesc } from '../rules.js';
 import { persist, save } from '../save.js';
-import { foeFigureTopPct, foeURL, gemImg, gemURL, heroPortrait, stageLook } from '../art.js';
+import { foeFigureTopPct, foeURL, cssPicture, gemImg, gemURL, heroPortrait, rootedGemURL, stageLook } from '../art.js';
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
 import { $ } from './dom.js';
 import { playEffect, playMotion, showNumber } from './fx.js';
@@ -94,6 +94,18 @@ function place(gem, i) {
 function cutStone(gem, colour) {
   gem.dataset.element = colour;
   gem.innerHTML = gemImg(colour);
+  showStone(gem, gemURL(colour));
+}
+/* The picture of a gem is also the shape its inner light is cut to (.held). */
+function showStone(gem, url) {
+  gem.firstElementChild.src = url;
+  gem.style.setProperty('--stone', cssPicture(url));
+}
+/* A rooted gem is another picture of the same gem, so that it lights up, trembles and shatters like any other. */
+function setRooted(gem, isRooted) {
+  const element = gem.dataset.element;
+  gem.classList.toggle('vine', isRooted);
+  showStone(gem, isRooted ? rootedGemURL(element) : gemURL(element));
 }
 function mkGem(colour, row, col) {
   const gem = document.createElement('div');
@@ -133,24 +145,20 @@ function buildGems() {
   gemEl = S.board.map((colour, i) => {
     const gem = mkGem(colour, rowOf(i), colOf(i));
     gem.classList.toggle('ice', S.ice[i] > 0);
-    gem.classList.toggle('vine', S.vine[i] > 0);
-    setPw(gem, S.pw[i], colour);
+    setRooted(gem, S.vine[i] > 0);
+    setPw(gem, S.pw[i]);
     return gem;
   });
   boardEl.offsetHeight;
   boardEl.classList.remove('nt');
 }
 /* A power gem holds its energy inside the stone: the overlay is cut to the shape of the gem's own picture. */
-function setPw(gem, tier, colour) {
+function setPw(gem, tier) {
   for (const old of gem.querySelectorAll('.held, .tier')) old.remove();
   gem.classList.remove('pw1', 'pw2', 'pw3', 'pw4', 'holds');
   if (!tier) return;
-  const stone = `url(${gemURL(colour)})`;
   gem.classList.add('pw' + tier, 'holds');
-  gem.insertAdjacentHTML(
-    'beforeend',
-    `<i class="held" style="background-image:${stone};-webkit-mask-image:${stone};mask-image:${stone}"></i><b class="tier">${TIER_NUMERALS[tier]}</b>`,
-  );
+  gem.insertAdjacentHTML('beforeend', `<i class="held"></i><b class="tier">${TIER_NUMERALS[tier]}</b>`);
 }
 /* The effects that came with the tiers. A phone can hold, for a few minutes after a deploy, a table of recipes
    from before them: such an effect is then not played, and the battle goes on. */
@@ -385,7 +393,7 @@ const MOVE_SHOWS = {
     return playEffect('afflict.frozenCells', { target: cellBoxes(cells) });
   },
   rootedCells(cells, foeName) {
-    for (const i of cells) if (gemEl[i]) gemEl[i].classList.add('vine');
+    for (const i of cells) if (gemEl[i]) setRooted(gemEl[i], true);
     say(`${foeName} rooted ${cells.length} gems! Match next to them to break free.`, STICKY);
     return playEffect('afflict.rootedCells', { target: cellBoxes(cells) });
   },
@@ -419,7 +427,8 @@ const SPECIAL_SHOWS = {
   recoloured({ cells, colour }) {
     for (const i of cells) {
       cutStone(gemEl[i], colour);
-      setPw(gemEl[i], S.pw[i], colour);
+      setRooted(gemEl[i], S.vine[i] > 0);
+      setPw(gemEl[i], S.pw[i]);
     }
     swell(cells);
     return wait(400);
@@ -568,7 +577,7 @@ const battleView = {
     playEffect('powerMade', { target: cellBoxes(made.map((gem) => gem.cell)) });
     for (const { cell: i, tier } of made) {
       gemEl[i].classList.remove('ice');
-      setPw(gemEl[i], tier, S.board[i]);
+      setPw(gemEl[i], tier);
     }
     if (hasShownPowerGemTip) return;
     hasShownPowerGemTip = true;
@@ -584,7 +593,7 @@ const battleView = {
   },
   rootsBroken({ cells }) {
     playEffect('rootsBroken', { target: cellBoxes(cells) });
-    for (const i of cells) gemEl[i].classList.remove('vine');
+    for (const i of cells) setRooted(gemEl[i], false);
   },
   gemsFell({ cleared, moves, spawned }) {
     boardEl.classList.remove('dim');
