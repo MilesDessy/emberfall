@@ -255,23 +255,39 @@ test('two power gems may also be swapped in the middle of a run, which ends it w
   assert.equal(S.turns, 1);
 });
 
-test('a group of five made by falling gems leaves a power gem too', async () => {
+// Four water gems on the bottom row leave its fourth cell free; a fifth waits three cells above it, over two
+// fire gems that a swap completes into a column of three. The water gem that falls in makes a row of five.
+const FALLING_FIFTH_SWAP = [cellAt(3, 2), cellAt(3, 3)],
+  KEPT_OF_THE_FALLEN_FIVE = cellAt(5, 5);
+function layAFiveForFallingGems(S) {
   const WATER = 1;
-  const S = await quietFight((battleState) => {
-    battleState.board = deadBoard();
-    // Four water gems on the bottom row leave its fourth cell free; a fifth waits three cells above it, over
-    // two fire gems that a swap completes into a column of three.
-    for (const col of [1, 2, 4, 5]) battleState.board[cellAt(5, col)] = WATER;
-    battleState.board[cellAt(2, 3)] = WATER;
-    for (const cell of [cellAt(5, 3), cellAt(4, 3), cellAt(3, 2)]) battleState.board[cell] = FIRE;
-  });
+  S.board = deadBoard();
+  for (const col of [1, 2, 4, 5]) S.board[cellAt(5, col)] = WATER;
+  S.board[cellAt(2, 3)] = WATER;
+  for (const cell of [cellAt(5, 3), cellAt(4, 3), cellAt(3, 2)]) S.board[cell] = FIRE;
+}
+
+test('a group of five made by falling gems leaves a power gem too', async () => {
+  const S = await quietFight(layAFiveForFallingGems);
   disarm(S);
 
-  await battle.trySwap(cellAt(3, 2), cellAt(3, 3));
+  await battle.trySwap(...FALLING_FIFTH_SWAP);
   await battle.endRun();
 
   const fallen = told('powerGemsMade')[0].made;
-  assert.deepEqual(fallen, [{ cell: cellAt(5, 5), tier: 1 }]);
+  assert.deepEqual(fallen, [{ cell: KEPT_OF_THE_FALLEN_FIVE, tier: 1 }]);
+});
+
+test('a rooted gem that a group keeps as its power gem comes out of its roots', async () => {
+  const S = await quietFight(layAFiveForFallingGems);
+  disarm(S);
+  S.vine[KEPT_OF_THE_FALLEN_FIVE] = 1;
+
+  await battle.trySwap(...FALLING_FIFTH_SWAP);
+  await battle.endRun();
+
+  assert.deepEqual(told('rootsBroken').map((broken) => broken.cells), [[KEPT_OF_THE_FALLEN_FIVE]]);
+  assert.equal(S.vine.some(Boolean), false);
 });
 
 test('a paused run picks up with the time it had left', async () => {
