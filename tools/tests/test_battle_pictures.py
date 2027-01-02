@@ -8,6 +8,8 @@ LAST_STAGE = "G.STAGES.length - 1"
 # Shown nowhere on the map a new player sees, so only the battle asks for them.
 A_FOE_OF_THE_LAST_STAGE = f"import('./js/art.js').then(art => art.foeURL(G.stageCfg({LAST_STAGE}).waves.flat()[0]))"
 THE_TOWERS_BACKGROUND = "import('./js/art.js').then(art => art.stageURL(G.towerCfg(1).bg))"
+# Drawn by the stylesheet alone, and only once a foe freezes a gem.
+THE_ICE = "'art/ui/ice.webp'"
 BOARD = "#board"
 BACK = "#back"
 BATTLE_IS_DRAWN = (
@@ -33,8 +35,12 @@ def _start_while_a_picture_is_on_its_way(new_game, site_copy, start=_fight_the_l
 
 @pytest.mark.parametrize(
     "start, picture",
-    [(_fight_the_last_stage, A_FOE_OF_THE_LAST_STAGE), (_climb_the_tower, THE_TOWERS_BACKGROUND)],
-    ids=["a stage", "the tower"],
+    [
+        (_fight_the_last_stage, A_FOE_OF_THE_LAST_STAGE),
+        (_climb_the_tower, THE_TOWERS_BACKGROUND),
+        (_fight_the_last_stage, THE_ICE),
+    ],
+    ids=["a stage", "the tower", "the ice on a gem"],
 )
 def test_a_battle_waits_for_its_pictures_and_opens_with_all_of_them_drawn(new_game, site_copy, start, picture):
     game, begin = _start_while_a_picture_is_on_its_way(new_game, site_copy, start, picture)

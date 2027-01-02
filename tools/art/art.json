@@ -145,6 +145,16 @@
       "heightPx": 320,
       "webpQuality": 86,
       "format": "webp"
+    },
+    "overlay192": {
+      "prompt": "{name}: {subject}. Seen straight from the front, flat, filling the whole picture to every edge, no frame, no border, no scenery, no text. Richly hand-painted digital painting for a fantasy game, crisp translucent crystal, high contrast against the black, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 192,
+      "heightPx": 192,
+      "webpQuality": 84,
+      "format": "webp"
     }
   },
   "pictures": [
@@ -648,6 +658,21 @@
       "figureScale": 1.0,
       "name": "a golden star medal",
       "subject": "one single five-pointed star of thick polished gold seen straight from the front, upright with one point at the top, plump broad points, each point split by a crisp ridge into a bright facet and a shaded facet, a worn bevelled edge, plain smooth metal, no engraving, no ring, no circle around it, no lettering"
+    },
+    {
+      "id": "ui/ice",
+      "kind": "overlay192",
+      "seed": 91,
+      "name": "A block of ice",
+      "subject": "the front face of a solid translucent block of ice, pale blue facets and broad glassy reflections running diagonally across the whole picture over deep black, a few white cracks through the middle, frost dusted lightly everywhere"
+    },
+    {
+      "id": "ui/vines",
+      "kind": "ornament192",
+      "seed": 71,
+      "figureScale": 1.0,
+      "name": "a wreath of curling thorny vines",
+      "subject": "slender living green vines growing in from the four corners, curling into spiral tendrils with small sharp thorns and a few small bright green leaves, one thin vine winding loosely across the middle in an S curve, wide open gaps everywhere so the background shows through, no flowers, no sticks, no straight lines"
     },
     {
       "id": "icons/app-512",

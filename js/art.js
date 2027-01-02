@@ -66,12 +66,16 @@ function preloadBattle(bgKey) {
   for (const url of [...GEM_FILES.keys()].map(gemURL).concat(stageURL(bgKey))) new Image().src = url;
 }
 
+/* What holds a gem in place, laid over it by the stylesheet (.gem.ice, .gem.vine). */
+const GEM_BONDS = ['art/ui/ice.webp', 'art/ui/vines.webp'];
+
 /* What a battle draws from its first wave to its last, beside its effects (js/ui/fx.js). */
 const battlePictures = ({ foes, heroes, bgKey }) => [
   stageURL(bgKey),
   ...foes.map(foeURL),
   ...heroes.map(heroURL),
   ...GEM_FILES.map((_, element) => gemURL(element)),
+  ...GEM_BONDS,
 ];
 /* Fetches a picture and holds on to it for the length of the visit: a browser may forget one that nothing on
    the page shows, and a foe of the next wave would then be fetched again in front of the player. */
@@ -116,6 +120,7 @@ const everyPicture = () => [
   ...STAGE_LOOKS.map((_, bgKey) => stageURL(bgKey)),
   ...CHAPTERS.map((chapter) => mapURL(chapter.bg)),
   ...Object.values(PIECE_URL),
+  ...GEM_BONDS,
 ];
 
 /* ---------- a glyph drawn in the page. The metal gradient it fills with is in index.html; it names a plain

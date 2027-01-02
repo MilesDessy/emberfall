@@ -457,8 +457,15 @@ h3{color:var(--gold)}
 @keyframes beam{0%{opacity:1;transform:var(--t) scale(.2,1)}100%{opacity:0;transform:var(--t) scale(1,1)}}
 .beam.v{animation-name:beamv}
 @keyframes beamv{0%{opacity:1;transform:var(--t) scale(1,.2)}100%{opacity:0;transform:var(--t) scale(1,1)}}
-.gem.ice::after{content:"";position:absolute;left:3px;top:3px;right:3px;bottom:3px;border-radius:9px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1' y='1' width='38' height='38' rx='8' fill='%23bfe8ff' fill-opacity='.42' stroke='%23eaf8ff' stroke-width='1.6'/%3E%3Cpath d='M6 8 L14 4 M5 30 L12 22 L10 14 M34 6 L28 15 L33 22 M24 36 L27 28' stroke='%23fff' stroke-opacity='.85' stroke-width='1.1' fill='none'/%3E%3Cpath d='M4 4 L18 4 L4 18Z' fill='%23fff' fill-opacity='.35'/%3E%3C/svg%3E") 0 0/100% 100%;pointer-events:none}
-.gem.vine::after{content:"";position:absolute;left:1px;top:1px;right:1px;bottom:1px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M2 30 Q12 22 20 26 Q30 30 38 18 M4 8 Q14 16 22 12 Q30 8 36 14 M10 38 Q14 28 24 30' stroke='%23183a0c' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M2 30 Q12 22 20 26 Q30 30 38 18 M4 8 Q14 16 22 12 Q30 8 36 14 M10 38 Q14 28 24 30' stroke='%236fbf3a' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M12 24 l-2 -4 l4 2Z M28 28 l2 4 l-4 -1Z M16 14 l-1 -4 l3 3Z M31 10 l3 -3 l0 4Z' fill='%23e8e0b0'/%3E%3C/svg%3E") 0 0/100% 100%}
+/* A frozen gem sits inside a cracked block of ice. The block is painted on black and only its light is laid
+   over (screen), on the cell's own dark blue: on nothing at all the black itself would show. It is drawn larger
+   than the cell, so that no more than a thin rim of its bevelled edge is seen and the gem keeps its colour. */
+.gem.ice{border-radius:8px;background:radial-gradient(circle,rgba(70,130,175,.5),rgba(20,52,84,.95) 78%) content-box}
+.gem.ice img{filter:saturate(1.5) brightness(1.1)}
+.gem.ice::after,.gem.vine::after{content:"";position:absolute;z-index:1;left:1px;top:1px;right:1px;bottom:1px;pointer-events:none}
+.gem.ice::after{border-radius:8px;background:url(../art/ui/ice.webp) 50% 50%/144% 144% no-repeat;mix-blend-mode:screen}
+/* A rooted gem is held in a wreath of thorny vines, a little wider than its cell. */
+.gem.vine::after{left:-1px;top:-1px;right:-1px;bottom:-1px;background:url(../art/ui/vines.webp) 50% 50%/100% 100% no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
 .gem.nope img{animation:np .25s}
 @keyframes np{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .gem{position:absolute;left:4px;top:4px;width:var(--cell,50px);height:var(--cell,50px);padding:2px;transition:transform .2s ease-in;will-change:transform}
