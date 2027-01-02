@@ -10,8 +10,12 @@ import {
   hasMove,
   heroAtk,
   heroHp,
+  matchesGrownBy,
   newBoard,
-  planClear,
+  newGroupCount,
+  planClearing,
+  planGroups,
+  planPowerPair,
   swapCells,
 } from './rules.js';
 import { save } from './save.js';
@@ -26,10 +30,11 @@ const VIEW_EVENTS = [
   'battleStarts',
   'playerTurnStarts',
   'turnTimeLeft',
-  'timeIsUp',
   'swapRefused',
   'gemsSwapped',
-  'powerGemsFired',
+  'groupsGrew',
+  'runEnds',
+  'powerGemsSpent',
   'comboGrew',
   'powerGemsMade',
   'gemsCleared',
@@ -38,6 +43,7 @@ const VIEW_EVENTS = [
   'cascadeOver',
   'teamHealed',
   'heroAttacks',
+  'heroSweeps',
   'chargesChanged',
   'shockwave',
   'comboRewarded',
@@ -59,7 +65,6 @@ const VIEW_EVENTS = [
   'battleOver',
 ];
 const silentView = Object.fromEntries(VIEW_EVENTS.map((event) => [event, () => undefined]));
-silentView.isPlayerWatching = () => true;
 const stoppedClock = { now: () => 0, setInterval: () => 0, clearInterval() {} };
 const TIMER_TICK_MS = 100;
 
@@ -71,7 +76,7 @@ let view = silentView,
 
 function setUpBattles(parts) {
   const given = parts.view ?? view,
-    missing = [...VIEW_EVENTS, 'isPlayerWatching'].filter((event) => typeof given[event] !== 'function');
+    missing = VIEW_EVENTS.filter((event) => typeof given[event] !== 'function');
   if (missing.length) throw new Error(`the battle view lacks: ${missing.join(', ')}`);
   ({ view = view, clock = clock, random = random, onStart = onStart, onOver = onOver } = parts);
 }
@@ -130,6 +135,7 @@ function startBattle(cfg) {
     turns: 0,
     best: 0,
     phase: 'idle',
+    run: null,
     buffs: { rallyMovesLeft: 0, rallyMultiplier: 1, aegisTurnsLeft: 0, aegisBlockedFraction: 0 },
   };
   if (cfg.hpFrac != null) S.hp = Math.max(1, Math.round(maxHp * cfg.hpFrac));
@@ -150,7 +156,7 @@ async function openBattle(battle) {
 }
 async function endBattle(isWon) {
   S.phase = 'over';
-  stopTurnTimer();
+  stopClock();
   await view.battleOver({ isWon });
   onOver({
     isWon,
@@ -171,45 +177,58 @@ async function endBattle(isWon) {
 }
 function abandonBattle() {
   S.phase = 'over';
-  stopTurnTimer();
+  S.run = null;
+  stopClock();
 }
 
-/* ---------- the turn timer ---------- */
+/* ---------- the clock ---------- */
+/* The clock of a run: it counts down `spanMs` to `deadlineMs` and then calls `whenOut`. */
 let timerId = 0,
-  turnStartedMs = 0;
-function startTurnTimer() {
-  turnStartedMs = clock.now();
-  clock.clearInterval(timerId);
-  tickTurnTimer();
-  timerId = clock.setInterval(tickTurnTimer, TIMER_TICK_MS);
+  spanMs = 0,
+  deadlineMs = 0,
+  whenOut = null,
+  pausedWithMsLeft = null;
+function tickClock() {
+  const leftMs = deadlineMs - clock.now();
+  view.turnTimeLeft({ leftMs, turnMs: spanMs });
+  if (leftMs > 0) return;
+  stopClock();
+  whenOut();
 }
-function stopTurnTimer() {
+function runClock(leftMs) {
+  stopClock();
+  deadlineMs = clock.now() + leftMs;
+  tickClock();
+  if (leftMs > 0) timerId = clock.setInterval(tickClock, TIMER_TICK_MS);
+}
+function startClock(seconds, onOut) {
+  spanMs = seconds * 1000;
+  whenOut = onOut;
+  runClock(spanMs);
+}
+function stopClock() {
   clock.clearInterval(timerId);
   timerId = 0;
+  pausedWithMsLeft = null;
 }
-function tickTurnTimer() {
-  const turnMs = TUNING.turnSeconds * 1000,
-    leftMs = turnMs - (clock.now() - turnStartedMs);
-  view.turnTimeLeft({ leftMs, turnMs });
-  /* A swap that is still sliding keeps the timer alive: it must fire once the turn is the player's again. */
-  if (leftMs <= 0 && S.phase === 'player') {
-    stopTurnTimer();
-    timeUp();
-  }
+/* Time a good swap earns, on a clock that counts or on one that waits: never more than a full clock. */
+function addToClock(ms) {
+  if (pausedWithMsLeft === null) deadlineMs = Math.min(clock.now() + spanMs, deadlineMs + ms);
+  else pausedWithMsLeft = Math.min(spanMs, pausedWithMsLeft + ms);
 }
+/* A clock that is paused picks up where it was: leaving the tab or opening a card costs the player no time. */
 function pauseTurnTimer() {
-  if (S && S.phase === 'player') stopTurnTimer();
+  if (!timerId) return;
+  const leftMs = deadlineMs - clock.now();
+  stopClock();
+  pausedWithMsLeft = leftMs;
 }
 function resumeTurnTimer() {
-  if (S && S.phase === 'player') startTurnTimer();
+  if (pausedWithMsLeft === null) return;
+  const leftMs = pausedWithMsLeft;
+  pausedWithMsLeft = null;
+  runClock(leftMs);
 }
-async function timeUp() {
-  if (S.phase !== 'player') return;
-  S.phase = 'resolve';
-  await view.timeIsUp();
-  await afterPlayer();
-}
-
 /* ---------- damage, healing and what sticks ---------- */
 function target() {
   if (S.foes[S.tgt] && S.foes[S.tgt].hp > 0) return S.tgt;
@@ -290,41 +309,55 @@ function nextGemColour() {
   if (S.fever.movesLeft > 0 && random() < TUNING.feverTeamGemChance) return teamColours[rnd(teamColours.length)];
   return rnd(ELEMENTS.length);
 }
-async function clearAndRefill(step, combo) {
-  const cleared = [...step.cleared],
-    made = [...step.made].map(([cell, kind]) => ({ cell, kind }));
-  await view.powerGemsFired({ fired: step.fired });
+/* One pass: the power gems caught in it are spent, the new ones appear, the rest is cleared and the board
+   refills. */
+async function clearAndRefill(plan, combo) {
+  const cleared = [...plan.cleared],
+    made = [...plan.made].map(([cell, tier]) => ({ cell, tier }));
+  if (plan.spent.length) await view.powerGemsSpent({ spent: plan.spent, pair: plan.pair || null });
   if (combo > 1) await view.comboGrew({ combo });
-  for (const { cell, kind } of made) {
-    S.pw[cell] = kind;
+  for (const { cell, tier } of made) {
+    S.pw[cell] = tier;
     S.ice[cell] = 0;
   }
   if (made.length) await view.powerGemsMade({ made });
   await view.gemsCleared({ cells: cleared.map((cell) => ({ cell, colour: S.board[cell] })) });
-  const freed = brokenRoots(step.cleared, S.vine);
+  const freed = brokenRoots(plan.cleared, S.vine);
   for (const cell of freed) S.vine[cell] = 0;
   if (freed.length) await view.rootsBroken({ cells: freed });
   for (const cell of cleared) clearCell(S, cell);
   await view.gemsFell({ cleared, ...collapse(S, nextGemColour) });
 }
-/* Clears matches until the board is still. `startCells` are cleared outright on the first pass (a special);
-   `movedCells` are the two gems the player swapped, where a power gem made on the first pass should sit. */
-async function resolve(startCells, movedCells) {
-  const counts = ELEMENTS.map(() => 0);
+function planOfFallenGems() {
+  const cells = findMatches(S.board).cells;
+  return cells.size ? planGroups(S, cells) : null;
+}
+/* Plays `firstPlan` out, then whatever the falling gems match, until the board is still. Returns what it all
+   came to: the gems of each colour, the combo, and the colours whose power gems were spent. */
+async function resolve(firstPlan) {
+  const counts = ELEMENTS.map(() => 0),
+    sweepingColours = new Set();
   let combo = 0;
-  for (let pass = 0; ; pass++) {
-    const isGiven = pass === 0 && startCells && startCells.size,
-      matches = isGiven ? { cells: startCells, groups: [], runs: [] } : findMatches(S.board);
-    if (!matches.cells.size) break;
-    combo += matches.groups.length;
-    const step = planClear(S, matches, pass === 0 ? movedCells : null);
-    step.counts.forEach((gems, colour) => (counts[colour] += gems));
-    await clearAndRefill(step, combo);
+  for (let plan = firstPlan || planOfFallenGems(); plan; plan = planOfFallenGems()) {
+    combo += plan.combo;
+    plan.counts.forEach((gems, colour) => (counts[colour] += gems));
+    for (const gem of plan.spent) sweepingColours.add(gem.colour);
+    await clearAndRefill(plan, combo);
   }
   await view.cascadeOver({ combo });
-  return { counts, combo };
+  return { counts, combo, sweepingColours };
 }
-async function attack(counts, combo) {
+/* A hero strikes the target with the gems of their colour, or every foe when a power gem of that colour was
+   spent. */
+async function heroStrikes(slot, gemCount, multiplier, isSweep) {
+  const heroIndex = S.team[slot],
+    element = HEROES[heroIndex].e,
+    rawDamage = S.atk[slot] * gemCount * TUNING.gemDamageFraction * multiplier;
+  if (!isSweep) return view.heroAttacks({ slot, heroIndex, gemCount, ...strikeFoe(target(), rawDamage, element) });
+  const hits = aliveFoes().map((foeIndex) => strikeFoe(foeIndex, rawDamage, element));
+  return view.heroSweeps({ slot, heroIndex, gemCount, element, hits });
+}
+async function attack({ counts, combo, sweepingColours }) {
   const comboMultiplier = Math.min(
       TUNING.comboDamageMaxMultiplier,
       1 + TUNING.comboDamageStepFraction * (Math.max(1, combo) - 1),
@@ -334,14 +367,12 @@ async function attack(counts, combo) {
     await view.teamHealed(healTeam(Math.round(S.maxHp * TUNING.lightGemHealFraction * counts[LIGHT])));
   }
   for (let slot = 0; slot < S.team.length; slot++) {
-    const heroIndex = S.team[slot],
-      element = HEROES[heroIndex].e,
+    const element = HEROES[S.team[slot]].e,
       gemCount = counts[element];
     if (!gemCount) continue;
     S.charges[slot] = Math.min(100, Math.round(S.charges[slot] + gemCount * TUNING.chargePerGemPct));
     if (isWaveCleared()) continue;
-    const hit = strikeFoe(target(), S.atk[slot] * gemCount * TUNING.gemDamageFraction * multiplier, element);
-    await view.heroAttacks({ slot, heroIndex, gemCount, ...hit });
+    await heroStrikes(slot, gemCount, multiplier, sweepingColours.has(element));
   }
   await view.chargesChanged({ charges: S.charges.slice() });
 }
@@ -386,11 +417,11 @@ async function comboRewards(combo, isMove) {
 }
 /* What every match sets off, whoever caused it: the cascade, the heroes' attacks, then the combo rewards.
    Only a move the player made (`isMove`) can earn a bonus move or fill the fever meter. */
-async function playOut(startCells, movedCells, isMove) {
-  const { counts, combo } = await resolve(startCells, movedCells);
-  S.best = Math.max(S.best, combo);
-  await attack(counts, combo);
-  await comboRewards(combo, isMove);
+async function playOut(firstPlan, isMove) {
+  const outcome = await resolve(firstPlan);
+  S.best = Math.max(S.best, outcome.combo);
+  await attack(outcome);
+  await comboRewards(outcome.combo, isMove);
 }
 
 /* ---------- the enemies' turn ---------- */
@@ -507,14 +538,13 @@ async function afterPlayer() {
 }
 async function playerTurn() {
   const isStuck = S.ice.map((turns, cell) => turns || S.vine[cell]);
-  if (!hasMove(S.board, isStuck)) {
+  if (!hasMove(S.board, isStuck, S.pw)) {
     S.board = newBoard(random);
     for (const layer of [S.ice, S.pw, S.vine]) layer.fill(0);
     await view.boardShuffled();
   }
   S.phase = 'player';
   await view.playerTurnStarts({ readySlot: S.charges.findIndex((charge) => charge >= 100) });
-  if (view.isPlayerWatching()) startTurnTimer();
 }
 async function nextWaveOrTurn() {
   await view.waveCleared();
@@ -525,27 +555,90 @@ async function nextWaveOrTurn() {
   await view.waveStarts({ waveNumber: S.wave + 1, waveCount: S.waves.length, bossKey: boss ? boss.key : null });
   return playerTurn();
 }
-async function trySwap(a, b) {
-  if (S.phase !== 'player') return;
-  const stuck = [a, b].find((cell) => S.ice[cell] || S.vine[cell]);
-  if (stuck !== undefined) {
-    await view.swapRefused({ cell: stuck, reason: S.vine[a] || S.vine[b] ? 'rooted' : 'frozen' });
-    return;
-  }
-  S.phase = 'swap';
+/* ---------- a run: from the first swap that matches to the swap that does not, or to the end of its time ---------- */
+/* The matched gems stay where they are, lit, until the run ends; `addedOrder` remembers which gem each swap
+   brought into a group, for the power gem that group may leave. */
+function whyStuck(a, b) {
+  const isLit = (cell) => S.run && S.run.matched.has(cell),
+    stuck = [a, b].find((cell) => S.ice[cell] || S.vine[cell] || isLit(cell));
+  if (stuck === undefined) return null;
+  if (isLit(stuck)) return { cell: stuck, reason: 'matched' };
+  return { cell: stuck, reason: S.vine[a] || S.vine[b] ? 'rooted' : 'frozen' };
+}
+function startRun() {
+  S.phase = 'run';
+  S.turns++;
+  S.run = { matched: new Set(), addedOrder: [], swapCount: 0, groupsMade: 0 };
+  startClock(TUNING.comboSeconds, () => endRun('timeIsOut'));
+}
+/* A swap that matches more: it is played at once and the next may follow before it has finished sliding. Every
+   one after the first buys a little time, never more than a full clock. */
+function growRun(a, b, matched) {
+  if (S.phase === 'player') startRun();
+  else addToClock(TUNING.comboSecondsPerSwap * 1000);
+  const run = S.run,
+    added = [...matched].filter((cell) => !run.matched.has(cell));
+  swapCells(S, a, b);
+  run.swapCount++;
+  for (const cell of [a, b]) if (added.includes(cell)) run.addedOrder[cell] = run.swapCount;
+  run.groupsMade += newGroupCount(S.board, run.matched, matched);
+  run.matched = matched;
+  const plan = planGroups(S, matched, run.addedOrder, run.groupsMade);
+  view.gemsSwapped({ a, b, isUndone: false });
+  view.groupsGrew({
+    cells: added,
+    combo: plan.combo,
+    powerGems: [...plan.made].map(([cell, tier]) => ({ cell, tier })),
+  });
+}
+async function showSwapThatFails(a, b) {
+  await view.gemsSwapped({ a, b, isUndone: false });
+  await view.gemsSwapped({ a, b, isUndone: true });
+}
+/* Closes the run at once, so that no further swap is taken, and hands back what it had matched. */
+function closeRun() {
+  const run = S.run;
+  S.phase = 'resolve';
+  S.run = null;
+  stopClock();
+  return run;
+}
+async function playRunOut(reason, plan) {
+  await view.runEnds({ reason });
+  await playOut(plan, true);
+  await afterPlayer();
+}
+/* The run ends when its time is up, or when asked to: the bot and the tests end it that way. */
+function endRun(reason = 'asked') {
+  if (S.phase !== 'run') return undefined;
+  const { matched, addedOrder, groupsMade } = closeRun();
+  return playRunOut(reason, planGroups(S, matched, addedOrder, groupsMade));
+}
+async function endRunOnSwapThatFails(a, b) {
+  const { matched, addedOrder, groupsMade } = closeRun();
+  await showSwapThatFails(a, b);
+  return playRunOut('swapMatchedNothing', planGroups(S, matched, addedOrder, groupsMade));
+}
+/* Two power gems that touch may change places at any time in the player's turn, and that ends it. */
+async function swapPowerPair(a, b) {
+  if (S.phase === 'player') startRun();
+  const { matched, addedOrder, groupsMade } = closeRun();
   swapCells(S, a, b);
   await view.gemsSwapped({ a, b, isUndone: false });
-  if (!findMatches(S.board).cells.size) {
-    swapCells(S, a, b);
-    await view.gemsSwapped({ a, b, isUndone: true });
-    S.phase = 'player';
-    return;
-  }
-  stopTurnTimer();
-  S.phase = 'resolve';
-  S.turns++;
-  await playOut(null, [a, b], true);
-  await afterPlayer();
+  return playRunOut('powerPair', planPowerPair(S, matched, addedOrder, a, b, groupsMade));
+}
+async function trySwap(a, b) {
+  if (S.phase !== 'player' && S.phase !== 'run') return undefined;
+  const stuck = whyStuck(a, b);
+  if (stuck) return view.swapRefused(stuck);
+  if (S.pw[a] && S.pw[b]) return swapPowerPair(a, b);
+  const matched = matchesGrownBy(S.board, S.run ? S.run.matched : new Set(), a, b);
+  if (matched) return growRun(a, b, matched);
+  if (S.phase === 'run') return endRunOnSwapThatFails(a, b);
+  S.phase = 'swap';
+  await showSwapThatFails(a, b);
+  S.phase = 'player';
+  return undefined;
 }
 
 /* ---------- hero specials ---------- */
@@ -561,7 +654,7 @@ function mostCommonColours(count) {
 }
 /* What each special does to the battle, given the caster's `power`, `element` and `damage` (their attack
    times that power). Each returns what happened, for the view. `cascades` asks for the board to be played
-   out afterwards, `startCells` for those cells to be cleared first. */
+   out afterwards, `firstPlan` for cells to be cleared before anything falls. */
 const SKILLS = {
   strike: ({ damage, element }) => ({ hits: [strikeFoe(target(), damage, element)] }),
   wave: ({ damage, element }) => ({ hits: aliveFoes().map((foeIndex) => strikeFoe(foeIndex, damage, element)) }),
@@ -604,24 +697,24 @@ const SKILLS = {
   shatter({ power }) {
     const colours = mostCommonColours(power),
       cells = cellsWhere((cell) => colours.includes(S.board[cell]));
-    return { shattered: { cells, colours }, cascades: true, startCells: new Set(cells) };
+    return { shattered: { cells, colours }, cascades: true, firstPlan: planClearing(S, cells) };
   },
 };
 async function special(slot) {
   if (S.phase !== 'player' || S.charges[slot] < 100) return;
-  stopTurnTimer();
+  stopClock();
   S.phase = 'special';
   S.charges[slot] = 0;
   const heroIndex = S.team[slot],
     hero = HEROES[heroIndex],
     cast = { slot, heroIndex, skill: hero.skill, element: hero.e, power: hero.specialPower[S.ev[slot] ? 1 : 0] };
   await view.heroCasts(cast);
-  const { cascades, startCells, ...outcome } = SKILLS[hero.skill]({
+  const { cascades, firstPlan, ...outcome } = SKILLS[hero.skill]({
     ...cast,
     damage: S.atk[slot] * rallyMultiplier() * feverMultiplier() * cast.power,
   });
   await view.heroSpecial({ ...cast, ...outcome });
-  if (cascades) await playOut(startCells, null, false);
+  if (cascades) await playOut(firstPlan, false);
   await view.specialOver(cast);
   if (isWaveCleared()) return nextWaveOrTurn();
   return playerTurn();
@@ -631,6 +724,7 @@ export {
   VIEW_EVENTS,
   abandonBattle,
   aimAt,
+  endRun,
   pauseTurnTimer,
   resumeTurnTimer,
   setUpBattles,

@@ -1,23 +1,31 @@
 const COLS=7,ROWS=6,TEAM_SIZE=5;
-/* What a cell of the pw array holds: nothing, or a gem that clears its row, its column or every gem of its colour. */
+/* What a cell of the pw array held before power gems had tiers. Nothing in the game reads it any more: it waits
+   under "Held for a later deploy" in CLAUDE.md, for the copies of the game that still do. */
 const POWER={row:1,column:2,prism:3};
-/* Every number that sets how a fight, a reward or a level-up plays out. The unit is in the name:
+/* A cell of the pw array holds 0, or the tier of its power gem: the numeral it is shown with. */
+const TIER_NUMERALS=['','I','II','III','IV'];
+/* Every number that sets how a fight, a reward or a level-up plays out. `comboSeconds` is how long a player may
+   go on matching after the first swap of a turn, which nothing times. turnSeconds, turnWarningSeconds, lineGemRunLength and prismRunLength are read only by
+   copies of the game from before that turn (CLAUDE.md, "Held for a later deploy"). The unit is in the name:
    Pct is 0 to 100, Fraction and Chance are 0 to 1, Multiplier scales a value, the rest are whole amounts. */
 const TUNING={
   turnSeconds:10,
   turnWarningSeconds:3,
+  comboSeconds:5,
+  comboSecondsPerSwap:.5,
   strongHitMultiplier:1.5,
   weakHitMultiplier:.75,
-  foeHealthMultiplier:1.35,
+  foeHealthMultiplier:2,
   foeAttackMultiplier:1.1,
   gemDamageFraction:.45,
   comboDamageStepFraction:.1,
-  comboDamageMaxMultiplier:2.5,
+  comboDamageMaxMultiplier:4,
   chargePerGemPct:6,
   surgeChargePct:12,
   lightGemHealFraction:.015,
   lineGemRunLength:4,
   prismRunLength:5,
+  powerGemFromSize:5,
   shockwaveDamageFraction:.6,
   shockwaveExtraComboFraction:.15,
   feverPctPerCombo:8,
@@ -178,5 +186,5 @@ const ROLE={strike:'Damage',wave:'Damage',night:'Damage',reap:'Damage',heal:'Hea
 const RCOL={Damage:'#ff9a6a',Healer:'#7dffaa',Control:'#9fdcff',Support:'#ffd86b'};
 const TPOOL=['goblin','imp','wisp','golem','wolf','troll','shard','wraith','thorn','weaver','beetle'];
 /* The combo sizes that pay a reward. */
-const TIER={surge:4,bonus:6,shock:8};
-export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,STAGE_IDS,TEAM_SIZE,TIER,TPOOL,TUNING,asPct};
+const TIER={surge:7,bonus:10,shock:14};
+export {BEATS,CHAPTERS,COL,COLS,DARK,ELEMENTS,FOES,HEROES,HERO_IDS,LIGHT,MOVES,NAME,NH,POWER,RCOL,ROLE,ROWS,STAGES,STAGE_IDS,TEAM_SIZE,TIER,TIER_NUMERALS,TPOOL,TUNING,asPct};

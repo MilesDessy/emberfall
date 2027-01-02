@@ -24,9 +24,13 @@
 /* A power gem holds its energy inside the stone. The overlay is a second copy of the gem's picture, cut to
    its shape, with the texture blended onto that copy alone: nothing behind the gem takes part. */
 .gem .held{position:absolute;left:2px;top:2px;right:2px;bottom:2px;z-index:1;pointer-events:none;background:center/100% 100% no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-.gem .held::before{content:"";position:absolute;left:-20%;top:-20%;right:-20%;bottom:-20%;background:url(../art/effects/lightning.webp) center/100% 100% no-repeat;mix-blend-mode:screen;animation:held 1.1s ease-in-out 3}
-.gem.pw2 .held::before{transform:rotate(90deg)}
-.gem.pw3 .held::before{left:0;top:0;right:0;bottom:0;background-image:url(../art/effects/star-burst.webp)}
+.gem .held::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:url(../art/effects/star-burst.webp) center/100% 100% no-repeat;mix-blend-mode:screen;animation:held 1.1s ease-in-out 3}
+/* Its tier is lettered on it. `soon` is the numeral of a gem a group will leave when the run ends. */
+.gem .tier{position:absolute;left:0;right:0;top:50%;z-index:2;transform:translateY(-50%);text-align:center;font:700 calc(var(--cell,50px)*.44)/1 Cinzel,Georgia,serif;color:#ffe9a8;-webkit-text-stroke:3px #2a1405;paint-order:stroke fill;pointer-events:none}
+.gem .tier.soon{color:#fff;opacity:.85}
+/* A matched gem is lit and stays where it is until the run ends. */
+.gem.matched{z-index:2}
+.gem.matched img{transform:scale(1.1);filter:brightness(1.35) drop-shadow(0 0 5px rgba(255,236,180,.95))}
 .gem.pop .held{opacity:0}
 @keyframes held{50%{opacity:.35}}
 
@@ -41,3 +45,6 @@
 /* A foe that falls dissolves where it stands, and its labels fade without closing in on the number of the
    blow that felled it. */
 .foe.dead{transform:none}
+
+/* The top bar's buttons while a run is on. */
+#top button:disabled{opacity:.4}

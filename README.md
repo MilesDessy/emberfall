@@ -106,15 +106,17 @@ GitHub Actions runs the checks and both test suites on every push. `CLAUDE.md` h
 
 - `tools/tests/*.test.mjs`: the rules, the save and whole battles (`js/rules.js`, `js/save.js`, `js/battle.js`), run by Node's own test runner with no browser and nothing to install. The battles are fought against a view that shows nothing, with a clock the test moves by hand and seeded dice.
 - `tools/tests/test_*.py`: what the game must keep doing in the page. They cover booting and saved progress, the path from the map into a battle and back, the battle rules, the Endless Tower, leaving and returning to the tab, spending gold and shards, the layout the player relies on (a foe fills its bubble on the map, the foes get the stage's height, a number never covers the health text), installing the game, and playing with no network. A test also fails if the page throws a JavaScript error or one of the game's own files fails to load. GitHub Actions runs both sets on every push.
-- `tools/bot.js`: the auto-player that the launcher injects into the page (`BOT.best()`, `BOT.run()`).
+- `tools/bot.js`: the auto-player that the launcher injects into the page (`BOT.best()`, `BOT.playTurn()`, `BOT.run()`); `swapsPerTurn` says how many swaps it makes in a turn.
 - `tools/dev/`: reports to read, not tests:
 
 ```
 .venv/bin/python -m tools.dev.sim stages 0,7,14 --level 8   # bot win rate per stage
 .venv/bin/python -m tools.dev.sim tower --level 10          # how high the bot climbs
+.venv/bin/python -m tools.dev.sim tower --level 10 --swaps 6 # the same for a player who keeps a run going
 .venv/bin/python -m tools.dev.layout                        # overflow and foe fit on five phone sizes
 .venv/bin/python -m tools.dev.shots shots/ui                # every screen and card on two phone sizes, as PNG (--web-fonts to show the real lettering)
 .venv/bin/python -m tools.dev.perf                          # frame pacing and idle drawing
+.venv/bin/python -m tools.dev.mixed                         # old and new files together: no mix may freeze a battle
 ```
 
 The code under `js/` is laid out by [Prettier](https://prettier.io) with the settings in `.prettierrc.json` (`npx prettier --write js`); `data.js` is a table kept one entry to a line by hand and is left alone.

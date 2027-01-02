@@ -81,8 +81,56 @@ const RECIPES = {
     ],
   },
 
-  /* ---------- power gems: `source` the gem's cell, `target` the line it clears or the cells it sweeps ---------- */
+  /* ---------- power gems: `source` the gems' cells, `target` the board or the stage ---------- */
   powerMade: { parts: [{ texture: 'star-burst', size: 2, ms: 340, ...SWELLS }] },
+  /* Both stay on the board: what the player reads above it is not covered, and no texture is stretched so far
+     that the edge of its picture shows. */
+  powerSpent: {
+    landsMs: 180,
+    parts: [
+      {
+        texture: 'star-burst',
+        over: 'source',
+        size: 2,
+        ms: 480,
+        from: { scale: 0.2 },
+        to: { turns: 0.12 },
+        fade: [0, 0.55],
+      },
+      { texture: 'impact', over: 'source', size: 1.8, ms: 380, delayMs: 60, ...SWELLS },
+    ],
+  },
+  powerPair: {
+    landsMs: 300,
+    parts: [
+      { texture: 'impact', over: 'source', size: 2.4, ms: 380, ...SWELLS },
+      {
+        texture: 'star-burst',
+        size: 1,
+        ms: 700,
+        delayMs: 80,
+        from: { scale: 0.1 },
+        to: { turns: 0.2 },
+        fade: [0, 0.5],
+      },
+      { texture: 'lightning', size: [1, 0.4], ms: 520, delayMs: 80, from: {}, to: {}, fade: [0, 0.5], soft: 'sides' },
+      {
+        texture: 'lightning',
+        size: [0.85, 0.4],
+        ms: 520,
+        delayMs: 160,
+        from: { turns: 0.25 },
+        to: { turns: 0.25 },
+        fade: [0, 0.5],
+        soft: 'sides',
+      },
+    ],
+  },
+  sweep: {
+    parts: [{ texture: BURST, size: 1.15, ms: 560, from: { scale: 0.4 }, to: { scale: 1.15 }, fade: [0.1, 0.5] }],
+  },
+  /* Played only by a battle view from before power gems had tiers, which a phone may still hold: they wait
+     under "Held for a later deploy" in CLAUDE.md. */
   lineBlast: {
     landsMs: 120,
     parts: [

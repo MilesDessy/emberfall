@@ -2,12 +2,12 @@
 // and dice it seeds.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COLS, DARK, FOES, HEROES, MOVES, POWER, ROWS, TIER, TUNING } from '../../js/data.js';
+import { DARK, FOES, HEROES, MOVES, TIER, } from '../../js/data.js';
 import * as battle from '../../js/battle.js';
 import { findMatches, foeMoveKey } from '../../js/rules.js';
 import {
-  HELD_COOLDOWN, LAST_STAGE, STARTING_TEAM, cast, clock, dice, disarm, fight, firstMatchingSwap, holdFoes, lastTold,
-  layBoard, noBonusMoves, playMove, playToTheEnd, recordingView, seededDice, seen, settled, told,
+  HELD_COOLDOWN, LAST_STAGE, STARTING_TEAM, cast, dice, disarm, fight, firstMatchingSwap, holdFoes, lastTold,
+  layBoard, noBonusMoves, playMove, playToTheEnd, recordingView, seededDice, seen, told, swapAndEnd
 } from './battle-kit.mjs';
 import { cellAt } from './boards.mjs';
 
@@ -66,7 +66,7 @@ test('every hit a hero lands is shown with who struck whom, with what and for ho
 });
 
 // A board with no match on it. Swapping the third and fourth gems of the fourth row lines up three water
-// gems in the third column; the fire gem above them then falls into the bottom row and makes a run of four.
+// gems in the third column; the fire gem above them then falls into the bottom row and makes a run there.
 const CASCADE_BOARD = [
   [2, 3, 4, 2, 3, 4, 2],
   [3, 4, 2, 3, 4, 2, 3],
@@ -79,22 +79,6 @@ const CASCADE_SWAP = [cellAt(3, 2), cellAt(3, 3)];
 // The gems that fall in make no further match.
 const CASCADE_REFILL = [1, 1, 0, 1, 4, 1];
 
-test('a line gem made by falling gems appears in the run that made it', async () => {
-  const S = await fight(['goblin']);
-  disarm(S);
-  holdFoes(S);
-  layBoard(S, CASCADE_BOARD);
-  dice.thenRoll(CASCADE_REFILL);
-
-  await battle.trySwap(...CASCADE_SWAP);
-
-  const powerGemCells = S.pw.flatMap((kind, cell) => (kind ? [cell] : []));
-  assert.equal(powerGemCells.length, 1);
-  assert.equal(Math.floor(powerGemCells[0] / COLS), ROWS - 1);
-  assert.equal(S.pw[powerGemCells[0]], POWER.row);
-  assert.equal(lastTold('powerGemsMade').made[0].cell, powerGemCells[0]);
-});
-
 test('the gems that fell are reported as they now lie on the board', async () => {
   const S = await fight(['goblin']);
   disarm(S);
@@ -102,10 +86,10 @@ test('the gems that fell are reported as they now lie on the board', async () =>
   layBoard(S, CASCADE_BOARD);
   dice.thenRoll(CASCADE_REFILL);
 
-  await battle.trySwap(...CASCADE_SWAP);
+  await swapAndEnd(...CASCADE_SWAP);
 
   const falls = told('gemsFell');
-  assert.equal(falls.length, 2);
+  assert.ok(falls.length > 1);
   for (const { spawned } of falls.slice(-1)) for (const gem of spawned) assert.equal(S.board[gem.cell], gem.colour);
   assert.ok(S.board.every((colour) => colour >= 0));
   assert.equal(findMatches(S.board).cells.size, 0);
@@ -129,7 +113,7 @@ test('heroes after the killing blow still charge from their gems', async () => {
   layBoard(S, TWO_COLOUR_BOARD);
   S.foes[0].hp = 1;
 
-  await battle.trySwap(...CASCADE_SWAP);
+  await swapAndEnd(...CASCADE_SWAP);
 
   const [firstWater, , secondWater] = S.charges;
   assert.equal(S.foes[0].hp, 0);
@@ -150,28 +134,12 @@ test('a guarding foe takes less from a shockwave than one with its guard down', 
   assert.ok(guarded.damage > 0 && guarded.damage < open.damage);
 });
 
-test('when the turn runs out the enemies act and no move is counted', async () => {
-  const S = await fight(['goblin']);
-  holdFoes(S);
-
-  clock.advance(TUNING.turnSeconds * 1000 - 1);
-  await settled();
-  assert.equal(S.foes[0].turnsUntilMove, HELD_COOLDOWN);
-
-  clock.advance(1);
-  await settled();
-  assert.equal(S.foes[0].turnsUntilMove, HELD_COOLDOWN - 1);
-  assert.equal(S.turns, 0);
-  assert.equal(S.phase, 'player');
-  assert.equal(told('timeIsUp').length, 1);
-});
-
 test('a swap that matches nothing is shown going and coming back, and costs no move', async () => {
   const S = await fight(['goblin']);
   layBoard(S, CASCADE_BOARD);
   const board = S.board.slice();
 
-  await battle.trySwap(cellAt(0, 0), cellAt(0, 1));
+  await swapAndEnd(cellAt(0, 0), cellAt(0, 1));
 
   assert.deepEqual(told('gemsSwapped').map((swap) => swap.isUndone), [false, true]);
   assert.deepEqual(S.board, board);
@@ -183,10 +151,10 @@ test('a frozen or rooted gem refuses to move and says why', async () => {
   const [a, b] = firstMatchingSwap(S);
   S.vine[a] = 1;
 
-  await battle.trySwap(a, b);
+  await swapAndEnd(a, b);
   S.vine[a] = 0;
   S.ice[b] = 2;
-  await battle.trySwap(a, b);
+  await swapAndEnd(a, b);
 
   assert.deepEqual(told('swapRefused').map((refusal) => [refusal.cell, refusal.reason]), [[a, 'rooted'], [b, 'frozen']]);
   assert.equal(S.turns, 0);

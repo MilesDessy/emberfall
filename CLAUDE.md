@@ -22,6 +22,7 @@ The last rule above means some clean-ups cannot ride with the change that made t
 
 - **Once the painted-effects change has been live for a day:** delete from `css/game.css` the rules only a battle view from before it still reads — the four `.gem.pw1::before` … `.gem.pw3::before` rules, `.fl`, `.fl small`, `.hpwrap .fl`, `.burst`, `.beam`, `.beam.v`, `.gem.flash img`, `.foe.atk`, `.hero.atk`, `#app.shake`, and the keyframes `fl`, `bu`, `beam`, `beamv`, `gf`, `sh` — and from `css/fx.css` the rule `.gem.holds::before{content:none}` that switches the old arrows off.
 - **Once the painted-art and chest-interface deploy is a day old:** delete `art/bg.jpg`, `art/gem0.webp` … `art/gem4.webp`, `art/golem.webp` and `art/wyrm.webp`. Nothing in the game loads them any more; the scripts deployed before it do, and a tab left open across the deploy, or a phone still holding those scripts, draws a board of 42 broken gems on a blank stage without them.
+- **Once the power-gem-tiers change has been live for a day:** delete from `js/data.js` the `POWER` table and its export, and from `TUNING` the keys `turnSeconds`, `turnWarningSeconds`, `lineGemRunLength` and `prismRunLength`; delete from `js/ui/fx-recipes.js` the recipes `lineBlast` and `prismBlast`; and in `js/ui/battle-view.js` drop `playIfKnown`, playing `powerSpent`, `powerPair` and `sweep` with `playEffect`. Nothing in the game reads the table, the keys or the two recipes; the rules, battle, view and screens deployed before it do, and a table of recipes from before it lacks the three new effects.
 - **Once the service worker of the installable-app change is live** (the worker gives a page all its code from one deploy; a returning player's first visit after the worker ships is not yet under it, so wait until the worker has been live for a day): collapse the battle's start and end hooks. Drop `onStart` and `onOver` from `js/battle.js`; let `js/main.js` hand over a view whose `battleStarts` shows the battle screen and whose `battleOver` receives the whole result and gives it to the screens. Commit `801d832` did exactly this and was reverted: with an older `js/battle.js` and the new `js/main.js` a battle was won with no card and no reward.
 
 ## 2. Commands
@@ -74,6 +75,7 @@ CI (`.github/workflows/ci.yml`) runs lint, complexity and both test suites on ev
 | A refactor changed nothing | `tools.dev.sim` win rates and a screenshot comparison, before vs after | same within noise; pixels identical | you, in the PR description |
 | A test can fail | break the behaviour in a scratch copy, watch the test go red | every new test | you, in the PR description |
 | Layout on five phone sizes, frame pacing | `tools.dev.layout`, `tools.dev.perf` | no overflow; no frame over 50 ms | you, when you touch layout or drawing |
+| Old and new files together | `tools.dev.mixed --pairs` | no mix freezes a battle: each ends on the card with the gold paid, or on the Loading line | you, when a change touches an export, a view event, a recipe or a `TUNING` key |
 
 Recommended next, not yet done: type-checking the modules with `tsc --checkJs` through JSDoc types on the view payloads and the save; a coverage figure from `node --test --experimental-test-coverage` on `rules.js` and `battle.js`.
 
@@ -123,7 +125,7 @@ Imports point one way: `data` → `rules` → `save` → `battle` → `ui/dom` �
 
 ### Adding or changing an animation
 
-1. Find the event: a hero's gem attack is `heroAttacks`; a special is `heroCasts` (wind-up) then `heroSpecial` (what it did); a foe's move is `foeWindsUp` then `foeActs`. Payloads are plain data: slots, foe indexes, elements, damage.
+1. Find the event: a hero's gem attack is `heroAttacks`, or `heroSweeps` when a power gem of the hero's colour went off and the hero hits every foe; a power gem going off is `powerGemsSpent`; the player's run of swaps is `groupsGrew` after each swap that matches more, then `runEnds` with how it ended; a special is `heroCasts` (wind-up) then `heroSpecial` (what it did); a foe's move is `foeWindsUp` then `foeActs`. Payloads are plain data: slots, foe indexes, elements, damage.
 2. To change how an effect looks, change its entry in `js/ui/fx-recipes.js`; the top of that file lists what a part can say. Tuning or adding an effect is a data change. A texture that is missing is painted with `tools/art/`, never drawn by hand in CSS or SVG.
 3. To show an effect, call `playEffect(name, places)` or `playMotion(element, name)` inside that view method, and return or await its promise for as long as the battle must wait: a recipe's `landsMs` is when the effect reaches what it hits, and the rest plays on by itself. Any other wait goes through `wait(ms)` of `js/ui/pace.js`, never a bare `setTimeout`: the tests run the game at twenty times speed.
 4. Do not edit `js/battle.js` for a visual. If the animation needs a fact the payload lacks, add the field where the battle calls the view and assert it in `tools/tests/battle.test.mjs`.

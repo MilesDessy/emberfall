@@ -1,7 +1,7 @@
 import { FOES, HEROES, STAGES, TIER } from './data.js';
 import { adv, findMatches, stageCfg, towerCfg } from './rules.js';
 import { loadLocal, persist, save, setSave } from './save.js';
-import { S, setUpBattles, special, startBattle, trySwap } from './battle.js';
+import { S, endRun, setUpBattles, special, startBattle, trySwap } from './battle.js';
 import { battleView, initBattleView, setSpeed } from './ui/battle-view.js';
 import { battleOver, initScreens, intro, preCard, show, startTower } from './ui/screens.js';
 import { initAppShell } from './ui/app-shell.js';
@@ -25,6 +25,7 @@ window.G = {
   },
   setSpeed,
   trySwap,
+  endRun,
   special,
   findMatches,
   startBattle,

@@ -2,27 +2,21 @@
 // turns a buff or a curse lasts. Every expected figure is worked out from the game's own tables.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COLS, DARK, ELEMENTS, FOES, HEROES, LIGHT, MOVES, POWER, TIER, TUNING } from '../../js/data.js';
+import { COLS, DARK, FOES, HEROES, LIGHT, MOVES, POWER, ROWS, TIER, TUNING } from '../../js/data.js';
 import * as battle from '../../js/battle.js';
 import { findMatches, hasMove, towerCfg } from '../../js/rules.js';
-import { STARTING_TEAM, cast, clock, dice, fight, holdFoes, lastTold, settled, slotOf, told } from './battle-kit.mjs';
-import { CELL_COUNT, cellAt, colOf, deadBoard } from './boards.mjs';
+import { STARTING_TEAM, firstMatchingSwap, passTurn, queueQuietRefill, cast, clock, fight, holdFoes, lastTold, settled, slotOf, told, swapAndEnd } from './battle-kit.mjs';
+import { CELL_COUNT, cellAt, deadBoard } from './boards.mjs';
 
 const heroWith = (skill) => HEROES.findIndex((hero) => hero.skill === skill);
 // fight() fields heroes that have not evolved, who cast the first of a special's two powers.
 const powerOf = (skill) => HEROES[heroWith(skill)].specialPower[0];
 const specialDamage = (S, skill, multiplier = 1) => Math.round(S.atk[slotOf(S, skill)] * powerOf(skill) * multiplier);
 
-// Lets the turn run out: the enemies take their turn with no gem moved, so nothing but them changes the fight.
-async function passTurn() {
-  clock.advance(TUNING.turnSeconds * 1000);
-  await settled();
-}
-
 async function healthLostToFirstFoe(S) {
   const healthBefore = S.hp;
   S.foes[0].turnsUntilMove = 1;
-  await passTurn();
+  await passTurn(battle.S);
   return healthBefore - S.hp;
 }
 
@@ -75,12 +69,12 @@ test("a foe's guard cuts what it takes for its turns, then wears off", async () 
   const wholeDamage = specialDamage(S, 'strike');
   Object.assign(knight, { patternIndex: FOES.knight.pattern.indexOf('guard'), turnsUntilMove: 1 });
 
-  await passTurn();
+  await passTurn(battle.S);
   holdFoes(S);
 
   for (let turn = 1; turn <= MOVES.guard.guardTurns; turn++) {
     assert.equal(await healthTakenBy(S, 'strike'), Math.round(wholeDamage * TUNING.guardDamageMultiplier), `turn ${turn}`);
-    await passTurn();
+    await passTurn(battle.S);
   }
   assert.equal(await healthTakenBy(S, 'strike'), wholeDamage);
 });
@@ -91,12 +85,12 @@ test('a regenerating foe gets back its share of full health each enemy turn, and
   const [troll, goblin] = S.foes;
   troll.hp = goblin.hp = 1;
 
-  await passTurn();
+  await passTurn(battle.S);
   assert.equal(troll.hp, 1 + Math.round(troll.max * FOES.troll.regenFraction));
   assert.equal(goblin.hp, 1);
 
   troll.hp = troll.max - 1;
-  await passTurn();
+  await passTurn(battle.S);
   assert.equal(troll.hp, troll.max);
 });
 
@@ -108,7 +102,7 @@ test('a mending foe heals its allies as it acts, up to full health, and never it
   scratched.hp = scratched.max - 1;
   beetle.turnsUntilMove = 1;
 
-  await passTurn();
+  await passTurn(battle.S);
 
   assert.equal(wounded.hp, 1 + Math.round(wounded.max * FOES.beetle.mendFraction));
   assert.equal(scratched.hp, scratched.max);
@@ -118,15 +112,15 @@ test('a mending foe heals its allies as it acts, up to full health, and never it
 test('gems frozen by a foe stay frozen for their turns, then thaw', async () => {
   const S = await fight(['shard']);
   S.foes[0].turnsUntilMove = 1;
-  await passTurn();
+  await passTurn(battle.S);
   holdFoes(S);
   const frozenCells = lastTold('foeActs').frozenCells.slice().sort((a, b) => a - b);
 
   for (let turn = 1; turn < TUNING.freezeTurns; turn++) {
-    await passTurn();
+    await passTurn(battle.S);
     assert.ok(frozenCells.every((cell) => S.ice[cell] > 0), `turn ${turn}`);
   }
-  await passTurn();
+  await passTurn(battle.S);
 
   assert.ok(frozenCells.length > 0);
   assert.deepEqual(lastTold('moveOver').thawedCells, frozenCells);
@@ -178,28 +172,11 @@ const run = (row, fromCol) => Array.from({ length: RUN_LENGTH }, (_, k) => [row,
 // `runCount` runs, one to a row and alternately at its left and right end, so that no two touch.
 const separateRuns = (runCount) => Array.from({ length: runCount }, (_, row) => run(row, row % 2 ? COLS - RUN_LENGTH : 0)).flat();
 const darkRuns = (runCount) => [[DARK, separateRuns(runCount)]];
-// A square of one colour, three gems a side: three runs across and three down.
-const block = (fromRow, fromCol) => Array.from({ length: RUN_LENGTH }, (_, k) => run(fromRow + k, fromCol)).flat();
 
 // Lays a board on which only the gems given can match: every other cell holds a gem like no other.
 function layRuns(S, gemsByColour) {
   S.board = deadBoard();
   for (const [colour, cells] of gemsByColour) for (const [row, col] of cells) S.board[cellAt(row, col)] = colour;
-}
-
-// During a fever each new gem first rolls for a team colour. The highest roll the dice can queue is above that
-// chance, and leaves the gem the colour queued after it.
-const rollsForGem = (S, colour) => (S.fever.movesLeft > 0 ? [ELEMENTS.length - 1, colour] : [colour]);
-
-// Queues the colours of the gems that fall in once the laid runs are cleared, so that no three line up: the
-// new gem at (row, col) is given a colour that differs from its neighbours along the row and down the column.
-function queueQuietRefill(S) {
-  const cleared = [...findMatches(S.board).cells];
-  for (let col = 0; col < COLS; col++) {
-    const gemCount = cleared.filter((cell) => colOf(cell) === col).length;
-    // A column fills from its lowest empty cell upwards.
-    for (let row = gemCount - 1; row >= 0; row--) dice.thenRoll(rollsForGem(S, (row + 2 * col) % ELEMENTS.length));
-  }
 }
 
 // Clears the runs laid on the board and returns the health that takes off the first foe. The runs already
@@ -209,7 +186,7 @@ async function clearRuns(S, gemsByColour) {
   const healthBefore = S.foes[0].hp;
   layRuns(S, gemsByColour);
   queueQuietRefill(S);
-  await battle.trySwap(CELL_COUNT - 2, CELL_COUNT - 1);
+  await swapAndEnd(CELL_COUNT - 2, CELL_COUNT - 1);
   return healthBefore - S.foes[0].hp;
 }
 
@@ -230,17 +207,20 @@ test("each run more in a combo adds a step to the gems' damage", async () => {
 test('the combo bonus stops growing at its cap', async () => {
   // A shockwave would take health off the foe as well.
   TIER.shock = Infinity;
+  const cap = TUNING.comboDamageMaxMultiplier;
+  // Low enough for the six runs a board has room for to pass it.
+  TUNING.comboDamageMaxMultiplier = 1 + TUNING.comboDamageStepFraction * 2;
   const S = await fightDummy();
-  // Four blocks are twenty-four runs, more than the bonus needs to reach its cap.
-  const blocks = [[DARK, [...block(0, 0), ...block(0, 4)]], [LIGHT, [...block(3, 0), ...block(3, 4)]]];
+  const runs = darkRuns(ROWS);
 
-  const healthTaken = await clearRuns(S, blocks);
+  const healthTaken = await clearRuns(S, runs).finally(() => (TUNING.comboDamageMaxMultiplier = cap));
 
-  const capped = ([colour, cells]) => gemDamage(S, colour, cells.length, TUNING.comboDamageMaxMultiplier);
-  assert.equal(healthTaken, capped(blocks[0]) + capped(blocks[1]));
+  assert.equal(healthTaken, gemDamage(S, DARK, runs[0][1].length, 1 + TUNING.comboDamageStepFraction * 2));
 });
 
 test('a combo as long as a surge charges every hero; one run shorter charges only the hero whose gems were cleared', async () => {
+  // A board has room for six runs that do not touch: the surge is brought within its reach.
+  TIER.surge = ROWS - 1;
   for (const [runCount, surgePct] of [[TIER.surge - 1, 0], [TIER.surge, TUNING.surgeChargePct]]) {
     const S = await fightDummy();
 
@@ -324,7 +304,7 @@ test('a board with no move left is dealt afresh as the turn starts, with nothing
     S.ice[cellAt(0, 0)] = TUNING.freezeTurns + 1;
     S.pw[cellAt(1, 1)] = POWER.row;
 
-    await passTurn();
+    await cast(S, 'heal');
 
     assert.ok(lastTold('boardShuffled'), label);
     assert.ok(hasMove(S.board), label);
@@ -338,7 +318,7 @@ test('a board that still has a move is left as it lies', async () => {
   holdFoes(S);
   const board = S.board.slice();
 
-  await passTurn();
+  await cast(S, 'heal');
 
   assert.deepEqual(S.board, board);
   assert.equal(told('boardShuffled').length, 0);
@@ -358,18 +338,17 @@ test('the same foe is sturdier and hits harder on each tower floor than on the o
   }
 });
 
-// Not yet the rule: today a turn that runs out spends one move of each, though no gem was moved and the cards
-// say "for your next moves". Whether it should is the owner's to decide; this test waits for that answer.
-const TIMED_OUT_TURN = 'a timed-out turn uses up a Warcry move and a fever move: a rule change the owner has not decided';
-test('a turn that runs out uses up no move of a warcry or of a fever', { todo: TIMED_OUT_TURN }, async () => {
-  const S = await fight(['goblin'], { team: teamWithRecruit('rally') });
+test('a run that ends by its clock has made a move: it uses up one of a warcry and one of a fever', async () => {
+  const S = await fight(['goblin']);
   holdFoes(S);
-  await cast(S, 'rally');
+  Object.assign(S.buffs, { rallyMovesLeft: TUNING.rallyMoves, rallyMultiplier: 2 });
   S.fever = { meterPct: 0, movesLeft: TUNING.feverMoves, isFresh: false };
 
-  await passTurn();
+  battle.trySwap(...firstMatchingSwap(S));
+  clock.advance(TUNING.comboSeconds * 1000);
+  await settled();
 
-  assert.equal(S.turns, 0);
-  assert.equal(S.buffs.rallyMovesLeft, TUNING.rallyMoves);
-  assert.equal(S.fever.movesLeft, TUNING.feverMoves);
+  assert.equal(S.turns, 1);
+  assert.equal(S.buffs.rallyMovesLeft, TUNING.rallyMoves - 1);
+  assert.equal(S.fever.movesLeft, TUNING.feverMoves - 1);
 });

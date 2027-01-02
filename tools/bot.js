@@ -29,49 +29,63 @@ window.BOT = {
     return out;
   },
 
-  // Gems of a colour the team fields, against a foe weak to it, are worth
-  // most; light gems also heal; extra match groups start combos.
-  scoreSwap(board, i, j, heroesPerColour, foeColour) {
-    const swapped = board.slice();
+  // What a swap is worth. Two power gems that touch beat everything. Otherwise the swap must match more than
+  // is matched already: each newly matched gem counts for the heroes of its colour against the foe in front,
+  // light gems also heal, and a swap that brings more gems in at once is how groups reach five.
+  scoreSwap(S, i, j, heroesPerColour, foeColour) {
+    if (S.pw[i] && S.pw[j]) return 1000;
+    const swapped = S.board.slice();
     [swapped[i], swapped[j]] = [swapped[j], swapped[i]];
-    const match = G.findMatches(swapped);
-    if (!match.cells.size) return -1;
+    const matched = G.findMatches(swapped).cells;
+    const already = S.run ? S.run.matched : new Set();
+    if (matched.size <= already.size) return -1;
     const LIGHT = 3;
-    let score = match.groups.length * 0.5;
-    for (const cell of match.cells) {
+    let score = 0;
+    for (const cell of matched) {
+      if (already.has(cell)) continue;
       const colour = swapped[cell];
-      score += heroesPerColour[colour] * G.adv(colour, foeColour) + (colour === LIGHT ? 0.3 : 0) + 0.05;
+      score += heroesPerColour[colour] * G.adv(colour, foeColour) + (colour === LIGHT ? 0.3 : 0) + 0.55;
     }
     return score;
   },
 
-  // Returns the best swap as [cellA, cellB], or null when no swap matches.
+  // Returns the best swap as [cellA, cellB], or null when no swap matches more.
   best() {
     const S = G.S, cols = this.boardCols(), rows = S.board.length / cols;
-    const isStuck = i => S.ice[i] || S.vine[i];
+    const isHeld = i => S.ice[i] || S.vine[i] || (S.run && S.run.matched.has(i));
     const heroesPerColour = [0, 0, 0, 0, 0];
     S.team.forEach(hero => heroesPerColour[G.HEROES[hero].e]++);
     const foe = S.foes.find(f => f.hp > 0);
     const foeColour = foe ? G.FOES[foe.key].e : 0;
     let best = null, bestScore = -1;
     for (let i = 0; i < S.board.length; i++) {
-      if (isStuck(i)) continue;
+      if (isHeld(i)) continue;
       for (const j of this.neighbours(i, cols, rows)) {
-        if (isStuck(j)) continue;
-        const score = this.scoreSwap(S.board, i, j, heroesPerColour, foeColour);
+        if (isHeld(j)) continue;
+        const score = this.scoreSwap(S, i, j, heroesPerColour, foeColour);
         if (score > bestScore) { bestScore = score; best = [i, j]; }
       }
     }
     return best;
   },
 
-  // One player action: a charged special if allowed, otherwise the best swap.
-  async act(useSpecials) {
+  // One turn of swaps: up to `swapsPerTurn` that each match more, one straight after the other as a quick
+  // player makes them, then the run is ended without waiting for its clock.
+  async playTurn(swapsPerTurn) {
+    for (let swaps = 0; swaps < swapsPerTurn; swaps++) {
+      const swap = G.S.phase === 'player' || G.S.phase === 'run' ? this.best() : null;
+      if (!swap) break;
+      G.trySwap(swap[0], swap[1]);
+    }
+    await G.endRun();
+  },
+
+  // One player action: a charged special if allowed, otherwise a turn of swaps.
+  async act(useSpecials, swapsPerTurn) {
     const charged = G.S.charges.findIndex(charge => charge >= 100);
     if (useSpecials && charged >= 0) { await G.special(charged); return 'special'; }
-    const swap = this.best();
-    if (!swap) return 'none';
-    await G.trySwap(swap[0], swap[1]);
+    if (!this.best()) return 'none';
+    await this.playTurn(swapsPerTurn);
     return 'move';
   },
 
@@ -95,7 +109,8 @@ window.BOT = {
   },
 
   // Plays the current battle (or starts `cfg`) to its end.
-  async run(cfg, { speed = 0.02, noSpecial = false, timeoutMs = 60000 } = {}) {
+  // `swapsPerTurn` is the player being modelled: 1 takes the first match and stops, 6 keeps a run going.
+  async run(cfg, { speed = 0.02, noSpecial = false, swapsPerTurn = 1, timeoutMs = 60000 } = {}) {
     const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
     const startedMs = performance.now();
     const done = { move: 0, special: 0, none: 0 };
@@ -104,7 +119,7 @@ window.BOT = {
       if (cfg) G.startBattle(cfg);
       while (G.S.phase !== 'over') {
         this.failIfOverdue(startedMs, timeoutMs);
-        if (G.S.phase === 'player') done[await this.act(!noSpecial)]++;
+        if (G.S.phase === 'player') done[await this.act(!noSpecial, swapsPerTurn)]++;
         await pause(5);
       }
     } finally {
