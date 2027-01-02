@@ -145,6 +145,16 @@
       "heightPx": 320,
       "webpQuality": 86,
       "format": "webp"
+    },
+    "overlay192": {
+      "prompt": "{name}: {subject}. Seen straight from the front, isolated on a pure solid black background, no scenery, no text. Richly hand-painted digital painting for a fantasy game, crisp translucent crystal, bright rim light, high contrast against the black, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": false,
+      "widthPx": 192,
+      "heightPx": 192,
+      "webpQuality": 84,
+      "format": "webp"
     }
   },
   "pictures": [
@@ -648,6 +658,21 @@
       "figureScale": 1.0,
       "name": "a golden star medal",
       "subject": "one single five-pointed star of thick polished gold seen straight from the front, upright with one point at the top, plump broad points, each point split by a crisp ridge into a bright facet and a shaded facet, a worn bevelled edge, plain smooth metal, no engraving, no ring, no circle around it, no lettering"
+    },
+    {
+      "id": "ui/ice",
+      "kind": "overlay192",
+      "seed": 63,
+      "name": "A square window of ice",
+      "subject": "thick jagged pale blue ice crystals and white frost growing inward from all four edges and filling the four corners of the picture, sharp uneven points of ice reaching toward the middle, a few fine cracks of frost, the large middle of the picture left open and completely black"
+    },
+    {
+      "id": "ui/roots",
+      "kind": "ornament192",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a tangle of thorny roots",
+      "subject": "three thick gnarled dark brown roots with mossy green bark and sharp pale thorns, crossing each other diagonally from corner to corner like a net, twisted together where they meet, wide open gaps between them so the background shows through, no leaves, no flowers"
     },
     {
       "id": "icons/app-512",
