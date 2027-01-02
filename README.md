@@ -102,7 +102,7 @@ npm run lint                                  # ESLint, then Prettier --check
 PATH="$PWD/.venv/bin:$PATH" npm run complexity  # lizard: no function above cyclomatic complexity 10
 ```
 
-GitHub Actions runs the checks and both test suites on every push. `CLAUDE.md` holds the rules for changing the game, written for AI agents and useful to people.
+GitHub Actions runs the checks and both test suites on every pull request, and on `main` after a merge. `CLAUDE.md` holds the rules for changing the game, written for AI agents and useful to people.
 
 - `tools/tests/*.test.mjs`: the rules, the save and whole battles (`js/rules.js`, `js/save.js`, `js/battle.js`), run by Node's own test runner with no browser and nothing to install. The battles are fought against a view that shows nothing, with a clock the test moves by hand and seeded dice.
 - `tools/tests/test_*.py`: what the game must keep doing in the page. They cover booting and saved progress, the path from the map into a battle and back, the battle rules, the Endless Tower, leaving and returning to the tab, spending gold and shards, the layout the player relies on (a foe fills its bubble on the map, the foes get the stage's height, a number never covers the health text), installing the game, and playing with no network. A test also fails if the page throws a JavaScript error or one of the game's own files fails to load. GitHub Actions runs both sets on every push.

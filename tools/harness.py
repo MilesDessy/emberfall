@@ -476,6 +476,18 @@ class Game:
         return self.js(f"options => BOT.run({config_js}, options)", options)
 
 
+# Mulberry32: a small generator whose whole state is one number.
+SEEDED_DICE = """seed => {
+    let state = seed;
+    Math.random = () => {
+        state = (state + 0x6D2B79F5) | 0;
+        let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+        mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+        return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+}"""
+
+
 @contextmanager
 def open_game(
     browser: Browser,
@@ -485,9 +497,13 @@ def open_game(
     font_host_hangs: bool = False,
     page_load_timeout_ms: int = WAIT_TIMEOUT_MS,
     before_load_js: str | None = None,
+    dice_seed: int | None = None,
     **context_options,
 ) -> Iterator[Game]:
     """`context_options` go to Playwright's `new_context`, e.g. `user_agent`.
+
+    With a `dice_seed` the game rolls the same numbers each time: the same boards, the same gems falling in, the
+    same rewards. Nothing but the rules of a battle and its rewards reads `Math.random`, so the order holds.
 
     `before_load_js` runs in every page before its own scripts, e.g. `RUNS_AS_INSTALLED_APP`.
 
@@ -505,6 +521,8 @@ def open_game(
     )
     context.set_default_timeout(WAIT_TIMEOUT_MS)
     context.set_default_navigation_timeout(page_load_timeout_ms)
+    if dice_seed is not None:
+        context.add_init_script(f"({SEEDED_DICE})({dice_seed})")
     if before_load_js:
         context.add_init_script(before_load_js)
     if font_host_hangs:

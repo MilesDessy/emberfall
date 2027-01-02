@@ -1,6 +1,8 @@
 name: ci
 on:
+  # A branch is checked through its pull request: checking its pushes as well ran everything twice.
   push:
+    branches: [main]
   pull_request:
     branches: [main]
 jobs:
