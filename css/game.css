@@ -66,7 +66,7 @@ h3{color:var(--gold)}
 .cnr.br{transform:scale(-1)}
 /* A label is runs of words and icons side by side. When a plate is too narrow for them, a whole run moves
    to a second line before any run is squeezed and broken word by word. */
-.btn{position:relative;min-height:46px;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;padding:8px 18px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:linear-gradient(180deg,rgba(255,240,186,.42),rgba(255,222,130,.12) 48%,rgba(96,52,6,.34)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 1px 0 rgba(255,250,224,.8),inset 0 0 0 1px rgba(255,232,160,.4),inset 0 -2px 0 rgba(66,34,2,.5),0 2px 5px rgba(0,0,0,.55)}
+.btn{position:relative;min-height:46px;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;padding:8px 8px;border:1px solid var(--edge);border-radius:var(--r-plate);font:700 15px/1.15 var(--serif);letter-spacing:.03em;color:var(--on-brass);text-shadow:0 1px 0 rgba(255,238,180,.5);background:linear-gradient(180deg,rgba(255,240,186,.42),rgba(255,222,130,.12) 48%,rgba(96,52,6,.34)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 1px 0 rgba(255,250,224,.8),inset 0 0 0 1px rgba(255,232,160,.4),inset 0 -2px 0 rgba(66,34,2,.5),0 2px 5px rgba(0,0,0,.55)}
 .btn:active{transform:translateY(1px);filter:brightness(.9)}
 .btn:disabled{color:#bfae93;text-shadow:none;cursor:default;background:linear-gradient(rgba(26,17,10,.82),rgba(14,9,6,.9)),url(../art/ui/brass.webp) 50% 25%/460px 460px #c9a552;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -2px 0 rgba(0,0,0,.3)}
 .btn.alt,#nav button,.chtabs button,.cur button,.mini,.tgl,#retreat,#elh{border:1px solid var(--edge);border-radius:var(--r-plate);color:var(--ink);text-shadow:0 1px 0 rgba(0,0,0,.8);background:var(--sheen),var(--tarnish),url(../art/ui/iron.webp) 50% 50%/640px 640px #242120;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(222,172,80,.3),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.55)}
@@ -164,7 +164,7 @@ h3{color:var(--gold)}
 .stars{display:flex;gap:1px;justify-content:center}
 .stars img,.stars svg{width:16px;height:16px}
 /* One not earned yet is the same star, unlit. */
-.star.off{filter:grayscale(1) brightness(.34)}
+.star.off{filter:grayscale(1) brightness(.6)}
 .node .stars{margin-top:-2px;padding:1px 5px;border-radius:4px;background:rgba(6,3,2,.72)}
 .node.lock .stars{visibility:hidden}
 
