@@ -1,8 +1,10 @@
 """The service worker (sw.js): the game with no network, never an old file when there is one, and the
 note that tells a player whose page is still open that a new version is out."""
+import shutil
+
 import pytest
 
-from tools.harness import COMPARE_WITH_SERVER, RUNS_AS_INSTALLED_APP, played
+from tools.harness import COMPARE_WITH_SERVER, played
 
 
 # Every picture in the battle has arrived and decoded.
@@ -28,14 +30,16 @@ PICTURE_ARRIVES_AND_DECODES = (
     "file => fetch(file).then(response => response.blob()).then(createImageBitmap)"
     ".then(bitmap => bitmap.width > 0, () => false)"
 )
+# A server that holds a picture gives it in the end, so the wait has to be shorter than its patience.
+PICTURE_ARRIVES_SOON = (
+    "file => Promise.race([fetch(file).then(response => response.ok), "
+    "new Promise(resolve => setTimeout(resolve, 2000, false))])"
+)
 # How many rules of css/fx.css, which js/ui/fx.js adds to the page itself, the page has: none if it did not arrive.
 EFFECTS_STYLESHEET_RULES = """() => {
     const sheet = [...document.styleSheets].find(sheet => sheet.href && sheet.href.endsWith('css/fx.css'));
     try { return sheet.cssRules.length; } catch { return 0; }
 }"""
-INSTALLED_AND_OUT_OF_SIGHT = (
-    f"{RUNS_AS_INSTALLED_APP}; Object.defineProperty(document, 'hidden', {{configurable: true, get: () => true}})"
-)
 COMPARED_AT_LOAD = "import('./js/ui/app-shell.js').then(shell => shell.comparedAtLoad)"
 LONG_ENOUGH_FOR_MANY_PICTURES_MS = 300
 # The background of the last chapter: only the fetching ahead asks for it on a first visit, after
@@ -412,10 +416,8 @@ def test_a_copy_the_network_would_not_let_the_page_take_is_taken_when_the_player
     assert game.page.is_visible("#go")
 
 
-def test_the_installed_game_fetches_every_picture_ahead_and_plays_its_last_stage_with_no_network(new_game, site_copy):
-    game = new_game(
-        played(), site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP
-    )
+def test_the_game_fetches_every_picture_ahead_and_plays_its_last_stage_with_no_network(new_game, site_copy):
+    game = new_game(played(), site_url=site_copy.base_url, service_workers="allow")
     game.wait_until_kept_offline()
 
     game.page.context.set_offline(True)
@@ -427,10 +429,8 @@ def test_the_installed_game_fetches_every_picture_ahead_and_plays_its_last_stage
     game.run_bot()
 
 
-def test_the_installed_game_fetches_no_picture_ahead_while_its_page_is_out_of_sight(new_game, site_copy):
-    game = new_game(
-        site_url=site_copy.base_url, service_workers="allow", before_load_js=INSTALLED_AND_OUT_OF_SIGHT
-    )
+def test_the_game_fetches_no_picture_ahead_while_its_page_is_out_of_sight(new_game, site_copy):
+    game = new_game(site_url=site_copy.base_url, service_workers="allow", before_load_js=OUT_OF_SIGHT)
     # The page has loaded by then, so every picture of its own first screen has been asked for.
     game.js(COMPARED_AT_LOAD)
     shown = site_copy.pictures_asked_for()
@@ -444,10 +444,10 @@ def test_the_installed_game_fetches_no_picture_ahead_while_its_page_is_out_of_si
     assert site_copy.pictures_asked_for() > shown
 
 
-def test_the_installed_game_fetches_no_picture_ahead_during_a_battle(new_game, site_copy):
+def test_the_game_fetches_no_picture_ahead_during_a_battle(new_game, site_copy):
     # The fetching ahead is stopped at one picture, so that the battle starts while there are more to fetch.
     site_copy.hold(A_PICTURE_A_NEW_PLAYER_IS_NOT_SHOWN)
-    game = new_game(site_url=site_copy.base_url, service_workers="allow", before_load_js=RUNS_AS_INSTALLED_APP)
+    game = new_game(site_url=site_copy.base_url, service_workers="allow")
     site_copy.wait_until_holding()
     game.page.click("#go")
     game.start_battle("G.stageCfg(0)")
@@ -464,12 +464,24 @@ def test_the_installed_game_fetches_no_picture_ahead_during_a_battle(new_game, s
     assert site_copy.pictures_asked_for() > shown_or_fetched_before_the_battle
 
 
-def test_a_game_in_a_browser_tab_keeps_only_the_pictures_it_has_shown(new_game, site_copy):
+def test_a_picture_kept_on_an_earlier_visit_is_drawn_without_waiting_for_the_server(new_game, site_copy):
     game = _first_visit(new_game, site_copy)
-    never_shown = game.js(A_FOE_OF_THE_LAST_STAGE)
+    site_copy.hold(SLOW_PICTURE)
 
-    game.page.context.set_offline(True)
+    assert game.js(PICTURE_ARRIVES_SOON, SLOW_PICTURE)
 
-    assert not game.js(PICTURE_ARRIVES_AND_DECODES, never_shown)
-    # The picture that was never fetched: the failure this test is about.
-    game.forgive(never_shown)
+
+def test_a_picture_repainted_on_the_server_replaces_the_kept_one(new_game, site_copy):
+    site_copy.let_nothing_be_reused()
+    game = _first_visit(new_game, site_copy)
+    width_of_kept = "file => caches.match(file).then(kept => kept.blob()).then(createImageBitmap).then(bitmap => bitmap.width)"
+    width_before = game.js(width_of_kept, SLOW_PICTURE)
+    shutil.copyfile(site_copy.folder / A_PICTURE_A_NEW_PLAYER_IS_NOT_SHOWN, site_copy.folder / SLOW_PICTURE)
+
+    game.js(PICTURE_ARRIVES_AND_DECODES, SLOW_PICTURE)
+
+    for _ in range(100):
+        if game.js(width_of_kept, SLOW_PICTURE) != width_before:
+            return
+        game.page.wait_for_timeout(20)
+    raise AssertionError("the repainted picture never replaced the kept one")

@@ -63,13 +63,13 @@ FIND_SWAP_WITHOUT_MATCH = """() => {
 
 # Resolves once the game can open with no network: the worker controls the page, the page has
 # compared its code with the server's and there is a copy of the code, the page has fetched every
-# picture ahead if it runs installed, and the worker holds every picture the page has asked for. Only
+# picture ahead if it is in sight, and the worker holds every picture the page has asked for. Only
 # promises can say so, and page.wait_for_function does not wait for one: this polls in the page,
 # and gives up after the time it is handed.
 GAME_IS_KEPT_FOR_OFFLINE = """async ([timeoutMs, codeCopyEntry]) => {
     const shell = await import('./js/ui/app-shell.js');
     let hasPageDoneItsPart = false;
-    const watchThePage = () => Promise.all([shell.comparedAtLoad, shell.everyPictureKept]).then(() => { hasPageDoneItsPart = true; });
+    const watchThePage = () => Promise.all([shell.comparedAtLoad, document.hidden || shell.everyPictureKept]).then(() => { hasPageDoneItsPart = true; });
     const isKept = async () => {
         const loaded = performance.getEntriesByType('resource').map(entry => entry.name);
         const pictures = loaded.filter(url => url.startsWith(new URL('art/', location.href).href));

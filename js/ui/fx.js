@@ -148,9 +148,10 @@ function playEffect(name, places) {
   const endsMs = Math.max(...parts.map((part) => showPart(part, boxesOf, places.element)));
   return wait(landsMs === undefined ? endsMs : landsMs);
 }
-/* Asked for with the battle's other pictures while the player picks a team: an effect is over before a
-   texture fetched on its first use would arrive. Only what that battle can play is asked for: the specials
-   of the heroes who could be taken, and the moves of the foes ahead. */
+/* Fetched with the battle's other pictures: an effect is over before a texture fetched on its first use would
+   arrive. Only what that battle can play: the specials of its heroes, and the moves of its foes. */
+const effectPictures = (skills, moves) => texturesFor(skills, moves).map(textureURL);
+/* Read only by screens deployed before effectPictures: see "Held for a later deploy" in CLAUDE.md. */
 function preloadEffects(skills, moves) {
   for (const texture of texturesFor(skills, moves)) new Image().src = textureURL(texture);
 }
@@ -193,4 +194,4 @@ function playMotion(el, name) {
     el.animate(frames, { duration: scaled(ms), easing: 'ease-out', fill: holds ? 'forwards' : 'none' });
   return wait(ms);
 }
-export { everyEffectPicture, playEffect, playMotion, preloadEffects, showNumber };
+export { effectPictures, everyEffectPicture, playEffect, playMotion, preloadEffects, showNumber };

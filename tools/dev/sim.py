@@ -50,7 +50,7 @@ def report_stages(game, stages, reps, swaps):
 
 def report_tower(game, max_floors, swaps):
     # With auto-climb off, each win stops on a card whose button starts the next floor.
-    game.js("() => { G.save.tower.auto = 0; G.startTower(1); }")
+    game.js("() => { G.save.tower.auto = 0; return G.startTower(1); }")
     health_per_floor = []
     while len(health_per_floor) < max_floors:
         result = game.run_bot(swapsPerTurn=swaps)
@@ -58,6 +58,7 @@ def report_tower(game, max_floors, swaps):
         if not result["win"]:
             break
         game.page.click("#tnext")
+        game.wait_player_turn()
     print(f"reached floor {len(health_per_floor)} | best floor saved {game.js('G.save.tower.best')}")
     print("health left per floor (%):", health_per_floor)
 
