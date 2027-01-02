@@ -1,4 +1,6 @@
 """The map: what the bubble of a stage shows."""
+import pytest
+
 from tools.harness import played
 
 # More stages than the game has: every stage there is gets cleared, so every bubble shows its foe.
@@ -44,3 +46,31 @@ def test_every_foe_fills_the_bubble_of_its_stage(new_game):
         assert all(figure["isSeen"] and figure["isInside"] for figure in figures)
         assert min(figure["share"] for figure in figures) >= SMALLEST_FIGURE_SHARE
         assert max(figure["share"] for figure in figures) <= 1
+
+
+IS_ON_TOP_AT_ITS_CENTRE = """selector => {
+    const box = document.querySelector(selector).getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return !!hit && hit.closest(selector) !== null;
+}"""
+SCROLL_MAP_TO = "share => { const main = document.getElementById('main'); main.scrollTop = share * main.scrollHeight; }"
+
+
+@pytest.mark.parametrize("viewport", [{"width": 412, "height": 915}, {"width": 360, "height": 640}])
+def test_every_chapter_can_be_tapped_wherever_the_map_is_scrolled(new_game, viewport):
+    game = new_game(played(cleared_stages=1_000), viewport=viewport)
+
+    for share in (0, 0.5, 1):
+        game.js(SCROLL_MAP_TO, share)
+        for chapter in range(game.page.locator("[data-ch]").count()):
+            assert game.js(IS_ON_TOP_AT_ITS_CENTRE, f'[data-ch="{chapter}"]'), (share, chapter)
+
+
+def test_the_first_stage_and_its_stars_scroll_clear_of_the_chapter_buttons(new_game):
+    game = new_game(played(cleared_stages=3), viewport={"width": 360, "height": 640})
+    game.js(SCROLL_MAP_TO, 1)
+
+    stars = game.page.locator('.node[data-i="0"] .stars').bounding_box()
+    chapters = game.page.locator('[data-ch="0"]').bounding_box()
+
+    assert stars["y"] + stars["height"] <= chapters["y"]

@@ -199,9 +199,8 @@ function mapModel() {
   };
 }
 function chapterTabHTML(chapter, k, shownIndex) {
-  const isOpen = chUnlocked(save, k),
-    hint = isOpen ? '' : `<small>Beat ${k ? CHAPTERS[k - 1].n : ''} first</small>`;
-  return `<button data-ch="${k}" aria-pressed="${k === shownIndex}"${isOpen ? '' : ' disabled'}><small>Chapter ${k + 1}</small><b>${chapter.n}</b>${hint}</button>`;
+  const isOpen = chUnlocked(save, k);
+  return `<button data-ch="${k}" aria-pressed="${k === shownIndex}"${isOpen ? '' : ' disabled'}><small>${isOpen ? `Chapter ${k + 1}` : `Beat chapter ${k}`}</small><b>${chapter.n}</b></button>`;
 }
 /* The road is a dark worn track with a stud every few steps, gold as far as the player has walked it. */
 function mapPathHTML(map) {
@@ -223,10 +222,10 @@ function mapHTML(map) {
   const goal = map.isCleared
     ? 'Chapter cleared. Replay stages for gold and shards.'
     : `Chapter ${map.chapterIndex + 1} · ${map.chapter.goal}`;
-  return `<div class="chtabs">${CHAPTERS.map((chapter, k) => chapterTabHTML(chapter, k, map.chapterIndex)).join('')}</div>
-<div class="chap panel"><div><h2>${map.chapter.n}</h2><p>${goal}</p></div><button class="btn alt" id="help">How to play</button></div>
+  return `<div class="chap panel"><div><h2>${map.chapter.n}</h2><p>${goal}</p></div><button class="btn alt" id="help">How to play</button></div>
 <div id="mapwrap" style="height:${map.heightPx}px">${mapPathHTML(map)}
-${map.nodes.map(mapNodeHTML).join('')}</div>`;
+${map.nodes.map(mapNodeHTML).join('')}</div>
+<div class="chtabs">${CHAPTERS.map((chapter, k) => chapterTabHTML(chapter, k, map.chapterIndex)).join('')}</div>`;
 }
 function scrollMapToNextStage() {
   const node = mainEl.querySelector('.node.next') || mainEl.querySelector('.node');
