@@ -145,6 +145,9 @@ def test_every_chapter_has_its_own_painting_behind_its_map_its_bubbles_and_its_f
 A_FIGHT_WITH_THORNLINGS = "Object.assign(G.stageCfg(0), {waves: [['thorn', 'thorn']]})"
 THEY_STRIKE_NEXT = "() => G.S.foes.forEach(foe => { foe.hp = foe.max = 1e9; foe.turnsUntilMove = 1; })"
 TEAM_CANNOT_FALL = "() => { G.S.hp = G.S.maxHp = 1e9; }"
+# For each element, the picture of its gem bound in roots.
+ROOTED_PICTURES = """import('./js/art.js').then(art => [0, 1, 2, 3, 4].map(element =>
+    [String(element), new URL(art.rootedGemURL(element), document.baseURI).href]))"""
 # For each gem on the board: its element and the picture it is shown with.
 GEMS_SHOWN = "[...document.querySelectorAll('#board .gem')].map(gem => [gem.dataset.element, gem.querySelector('img').src])"
 
@@ -152,18 +155,18 @@ GEMS_SHOWN = "[...document.querySelectorAll('#board .gem')].map(gem => [gem.data
 def test_a_gem_is_shown_bound_for_as_long_as_it_is_rooted_and_no_longer(new_game):
     game = new_game(played(hero_level=5))
     game.start_battle(A_FIGHT_WITH_THORNLINGS)
-    plain = set(map(tuple, game.js(GEMS_SHOWN)))
+    rooted_picture_of = dict(game.js(ROOTED_PICTURES))
+    # A vine that fits the stone it is around.
+    assert len(set(rooted_picture_of.values())) == len(rooted_picture_of)
+    _assert_all_decode(game, list(rooted_picture_of.values()))
     counts = []
 
     for _ in range(4):
         game.js(THEY_STRIKE_NEXT)
         game.js(TEAM_CANNOT_FALL)
         game.play_best_move()
-        bound = [gem for gem in map(tuple, game.js(GEMS_SHOWN)) if gem not in plain]
+        bound = [element for element, picture in game.js(GEMS_SHOWN) if picture == rooted_picture_of[element]]
         assert len(bound) == game.js("G.S.vine.filter(Boolean).length")
-        # One picture to an element: a vine that fits the stone it is around.
-        assert len({picture for _, picture in bound}) == len({element for element, _ in bound})
-        _assert_all_decode(game, [picture for _, picture in bound])
         counts.append(len(bound))
 
     assert max(counts) > 0
