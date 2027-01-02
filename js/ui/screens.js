@@ -509,7 +509,7 @@ function autoClimbToggleHTML(isOn) {
   const explanation = isOn
     ? `The next floor starts ${TUNING.towerAutoClimbSeconds} seconds after each win`
     : 'Stop after each floor and choose to climb or leave';
-  return `<button class="tgl" data-auto type="button" aria-pressed="${isOn ? 'true' : 'false'}"><span><b>Auto-climb</b><br><small>${explanation}</small></span><i class="tag${isOn ? '' : ' iron'}">${isOn ? 'On' : 'Off'}</i></button>`;
+  return `<button class="tgl" data-auto type="button" aria-pressed="${isOn ? 'true' : 'false'}"><span><b>Auto-climb</b><br><small>${explanation}</small></span><i class="switch"></i></button>`;
 }
 function openTowerHTML() {
   const tower = save.tower,
