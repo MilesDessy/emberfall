@@ -32,7 +32,8 @@
 .gem[data-element="4"]{--light:#b06bff;--tint:#c792ff;--cut:#fbf0ff;--shade:#16032e;--wide:60%;--tall:.37}
 /* A power gem is lit from inside. The overlay is a second copy of the gem's picture, cut to its shape, with the
    light blended onto that copy alone: nothing behind the gem takes part. */
-.gem .held{position:absolute;left:2px;top:2px;right:2px;bottom:2px;z-index:1;pointer-events:none;background:center/100% 100% no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.gem .held{position:absolute;left:2px;top:2px;right:2px;bottom:2px;z-index:1;pointer-events:none;background:var(--stone) center/100% 100% no-repeat;-webkit-mask:var(--stone) center/100% 100% no-repeat;mask:var(--stone) center/100% 100% no-repeat}
+.gem.vine .held{--room:calc(2px - (var(--cell,50px) - 4px)*.1);left:var(--room);top:var(--room);right:var(--room);bottom:var(--room)}
 .gem .held::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(circle at 50% var(--wide),var(--light),transparent 50%);mix-blend-mode:screen;opacity:.85;animation:held 1.1s ease-in-out 3}
 /* Its tier is cut into it: no outline, a dark upper edge where the cut falls into shade, a lit lower one, and the
    stone's own light spilling out. `soon` is the numeral of a gem a group will leave when the run ends. */

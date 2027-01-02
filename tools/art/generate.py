@@ -48,12 +48,17 @@ def prompt_for(manifest, picture):
     return kind["prompt"].format(name=picture["name"], subject=picture["subject"], style=manifest["style"])
 
 
+def painting_path(picture, seed):
+    return CANDIDATES_DIR / f"{picture['id'].replace('/', '-')}_{seed}.png"
+
+
 def paint(manifest, picture, seed):
     """Run the image model once and return the full-size painting."""
     kind = manifest["kinds"][picture["kind"]]
     model = manifest["model"]
     CANDIDATES_DIR.mkdir(exist_ok=True)
-    painted_path = CANDIDATES_DIR / f"{picture['id'].replace('/', '-')}_{seed}.png"
+    painted_path = painting_path(picture, seed)
+    sketch = ["--image", str(sketch_over(manifest, picture)), str(kind["sketchStrength"])] if "paintedOver" in picture else []
     subprocess.run(
         [
             str(Path(sys.executable).with_name(model["command"])),
@@ -65,31 +70,73 @@ def paint(manifest, picture, seed):
             "--seed", str(seed),
             "--prompt", prompt_for(manifest, picture),
             "--output", str(painted_path),
+            *sketch,
         ],
         check=True,
     )
     return painted_path
 
 
-def cut_out(image, matting_model, figure_scale, aspect_ratio):
-    """Remove the studio background and stand the figure on the bottom of a transparent canvas.
+def lift_off(image, matting_model):
+    """The figure without the studio background, where it stood."""
+    # Imported here because it loads a neural network that portraits and backgrounds never need.
+    from rembg import new_session, remove
+
+    return remove(image, session=new_session(matting_model))
+
+
+def canvas_around(figure, figure_scale, aspect_ratio):
+    """The box, in the painting, that stands the figure on the bottom of a canvas.
 
     The canvas has the picture's final aspect ratio (width / height), so sizing it afterwards crops nothing.
     figure_scale is the share of the canvas the figure takes along its tighter side: it is what makes a goblin
     smaller than an ogre when the game draws every foe in the same box.
     """
-    # Imported here because it loads a neural network that portraits and backgrounds never need.
-    from rembg import new_session, remove
-
-    figure = remove(image, session=new_session(matting_model))
-    figure = figure.crop(figure.getchannel("A").getbbox())
-    tight_height_px = max(figure.width / aspect_ratio, figure.height)
+    left, top, right, bottom = figure.getchannel("A").getbbox()
+    tight_height_px = max((right - left) / aspect_ratio, bottom - top)
     height_px = round(tight_height_px / figure_scale * (1 + 2 * CUT_OUT_MARGIN_RATIO))
     width_px = round(height_px * aspect_ratio)
-    margin_px = round(height_px * CUT_OUT_MARGIN_RATIO)
-    canvas = Image.new("RGBA", (width_px, height_px), (0, 0, 0, 0))
-    canvas.paste(figure, ((width_px - figure.width) // 2, height_px - margin_px - figure.height))
-    return canvas
+    box_left = left - (width_px - (right - left)) // 2
+    box_bottom = bottom + round(height_px * CUT_OUT_MARGIN_RATIO)
+    return box_left, box_bottom - height_px, box_left + width_px, box_bottom
+
+
+def grown(box, scale):
+    left, top, right, bottom = box
+    extra_x, extra_y = round((right - left) * (scale - 1) / 2), round((bottom - top) * (scale - 1) / 2)
+    return left - extra_x, top - extra_y, right + extra_x, bottom + extra_y
+
+
+def painting_under(manifest, picture):
+    """The full-size painting of the picture this one is painted over, painted again if it is not at hand."""
+    [under] = find_pictures(manifest, [picture["paintedOver"]])
+    path = painting_path(under, under["seed"])
+    return Image.open(path if path.exists() else paint(manifest, under, under["seed"])).convert("RGBA"), under
+
+
+def sketch_over(manifest, picture):
+    """What the model is given to paint over: the picture under this one, with a rough vine wound around it."""
+    import numpy as np
+
+    from vine_sketch import sketch_vine
+
+    image, _ = painting_under(manifest, picture)
+    outline = np.asarray(lift_off(image, manifest["mattingModel"]).getchannel("A")) > 128
+    path = painting_path(picture, "sketch")
+    sketch_vine(image, outline, picture["loops"], picture["id"]).save(path)
+    return path
+
+
+def cut_out(manifest, picture, image):
+    kind, matting_model = manifest["kinds"][picture["kind"]], manifest["mattingModel"]
+    aspect_ratio = kind["widthPx"] / kind["heightPx"]
+    figure = lift_off(image, matting_model)
+    if "paintedOver" not in picture:
+        return figure.crop(canvas_around(figure, picture["figureScale"], aspect_ratio))
+    # Framed as the picture under it, with room around: one can take the other's place and the stone stays put.
+    below, under = painting_under(manifest, picture)
+    box = canvas_around(lift_off(below, matting_model), under["figureScale"], aspect_ratio)
+    return figure.crop(grown(box, kind["roomAround"]))
 
 
 def finish(manifest, picture, painted_path):
@@ -97,7 +144,7 @@ def finish(manifest, picture, painted_path):
     kind = manifest["kinds"][picture["kind"]]
     image = Image.open(painted_path).convert("RGBA")
     if kind["isCutOut"]:
-        image = cut_out(image, manifest["mattingModel"], picture["figureScale"], kind["widthPx"] / kind["heightPx"])
+        image = cut_out(manifest, picture, image)
     image = ImageOps.fit(image, (kind["widthPx"], kind["heightPx"]), Image.Resampling.LANCZOS)
     game_path = REPO_ROOT / "art" / f"{picture['id']}.{kind['format']}"
     game_path.parent.mkdir(parents=True, exist_ok=True)

@@ -468,10 +468,11 @@ h3{color:var(--gold)}
    than the cell, so that no more than a thin rim of its bevelled edge is seen and the gem keeps its colour. */
 .gem.ice{border-radius:8px;background:radial-gradient(circle,rgba(70,130,175,.5),rgba(20,52,84,.95) 78%) content-box}
 .gem.ice img{filter:saturate(1.5) brightness(1.1)}
-.gem.ice::after,.gem.vine::after{content:"";position:absolute;z-index:1;left:1px;top:1px;right:1px;bottom:1px;pointer-events:none}
-.gem.ice::after{border-radius:8px;background:url(../art/ui/ice.webp) 50% 50%/144% 144% no-repeat;mix-blend-mode:screen}
-/* A rooted gem is held in a wreath of thorny vines, a little wider than its cell. */
-.gem.vine::after{left:-1px;top:-1px;right:-1px;bottom:-1px;background:url(../art/ui/vines.webp) 50% 50%/100% 100% no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
+.gem.ice::after{content:"";position:absolute;z-index:1;left:1px;top:1px;right:1px;bottom:1px;pointer-events:none;border-radius:8px;background:url(../art/ui/ice.webp) 50% 50%/144% 144% no-repeat;mix-blend-mode:screen}
+/* A rooted gem is a picture of its own, framed a fifth wider than the plain one: the stone keeps its place and its
+   size, and the thorns reach past the cell, over the gems beside it. */
+.gem.vine{z-index:1}
+.gem.vine img{width:120%;height:120%;margin:-10%}
 .gem.nope img{animation:np .25s}
 @keyframes np{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .gem{position:absolute;left:4px;top:4px;width:var(--cell,50px);height:var(--cell,50px);padding:2px;transition:transform .2s ease-in;will-change:transform}
