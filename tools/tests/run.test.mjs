@@ -207,6 +207,7 @@ test('a power gem caught in a match sends its colour at every foe, and adds its 
   assert.ok(S.foes.every((foe, index) => foe.hp < health[index]));
   assert.deepEqual(told('heroAttacks').map((hit) => hit.element), [DARK]);
   assert.deepEqual(lastTold('powerGemsSpent').spent, [{ cell: cellAt(5, 0), tier, colour: FIRE }]);
+  assert.equal(lastTold('powerGemsSpent').pair, null);
   assert.equal(lastTold('cascadeOver').combo, 2 + tier);
   assert.equal(S.pw[cellAt(5, 0)], 0);
 });
@@ -237,6 +238,7 @@ test('two power gems that touch may be swapped as the first move: both colours l
   assert.deepEqual(inOrder(S.run.matched), cellsOfColours(S, WATER, NATURE));
   assert.deepEqual(inOrder(lastTold('groupsGrew').cells), cellsOfColours(S, WATER, NATURE));
   assert.equal(lastTold('groupsGrew').combo, 1 + 1 + 3);
+  assert.deepEqual(inOrder(lastTold('groupsGrew').pair), inOrder(PAIR_SWAP));
   assert.equal(told('gemsCleared').length, 0);
 });
 
@@ -246,6 +248,7 @@ test('what is matched after two power gems were swapped plays out together with 
 
   battle.trySwap(...PAIR_SWAP);
   battle.trySwap(...FIRE_SWAP);
+  assert.equal(lastTold('groupsGrew').pair, null);
   const lit = inOrder(S.run.matched);
   assert.ok(lit.length > cellsOfColours(S, WATER, NATURE).length);
   await endQuietly(S);
@@ -308,24 +311,30 @@ test('a group whose colour two power gems blast is cleared whole: it leaves no p
   assert.equal(S.pw.some(Boolean), false);
 });
 
-test('two pairs of power gems may be swapped in one run', async () => {
+test('two pairs of power gems may be swapped in one run, and every colour of both is cleared whole', async () => {
   const LIGHT = 3;
   const second = [cellAt(2, 0), cellAt(3, 0)];
   const S = await quietFight((battleState) => {
-    layAPowerPairAndTwoMatches(battleState);
-    second.forEach((cell, k) => {
-      battleState.board[cell] = [LIGHT, DARK][k];
+    layAGroupOfFiveToMake(battleState);
+    const colours = [FIRE, WATER, LIGHT, NATURE];
+    [...PAIR_SWAP, ...second].forEach((cell, k) => {
+      battleState.board[cell] = colours[k];
       battleState.pw[cell] = 2;
     });
   });
   disarm(S);
+  battle.trySwap(...FIRE_SWAP);
+  battle.trySwap(...FIFTH_GEM_SWAP);
+  const comboBefore = lastTold('groupsGrew').combo;
 
   battle.trySwap(...PAIR_SWAP);
   battle.trySwap(...second);
-  assert.equal(lastTold('groupsGrew').combo, 1 + 1 + 3 + (1 + 2 + 2));
+  assert.equal(lastTold('groupsGrew').combo, comboBefore + 2 * (1 + 2 + 2));
+  assert.deepEqual(lastTold('groupsGrew').powerGems, []);
   await endQuietly(S);
 
-  assert.deepEqual(told('heroSweeps').map((sweep) => sweep.element).sort(), [WATER, NATURE, LIGHT, DARK]);
+  assert.equal(told('powerGemsMade').length, 0);
+  assert.deepEqual(told('heroSweeps').map((sweep) => sweep.element).sort(), [FIRE, WATER, NATURE, LIGHT]);
 });
 
 // Four water gems on the bottom row leave its fourth cell free; a fifth waits three cells above it, over two
