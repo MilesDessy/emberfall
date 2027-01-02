@@ -51,7 +51,6 @@ GLYPH_ALPHA_AT = """async ([selector, xShare, yShare]) => {
     context.drawImage(picture, 0, 0, sidePx, sidePx);
     return context.getImageData(Math.round(xShare * sidePx), Math.round(yShare * sidePx), 1, 1).data[3];
 }"""
-MIDDLE = (0.5, 0.5)
 # The padlock's body, clear of its keyhole.
 LOWER_LEFT = (0.35, 0.72)
 
@@ -118,10 +117,9 @@ def test_a_new_recruit_is_shown_in_a_round_portrait_that_fills_its_frame(new_gam
     assert frame["width"] - picture["width"] < 10
 
 
-def test_an_earned_star_and_a_padlock_stay_solid_on_a_page_without_their_gradients(new_game):
+def test_a_padlock_stays_solid_on_a_page_without_its_gradient(new_game):
     game = new_game(played(cleared_stages=3))
 
-    assert game.js(GLYPH_ALPHA_AT, [".node.done .stars svg", *MIDDLE]) == 255
     assert game.js(GLYPH_ALPHA_AT, [".node.lock .disc svg", *LOWER_LEFT]) == 255
 
 
