@@ -11,11 +11,11 @@ import {
   heroAtk,
   heroHp,
   matchesGrownBy,
+  matchesWithPowerPair,
   newBoard,
   newGroupCount,
   planClearing,
   planGroups,
-  planPowerPair,
   swapCells,
 } from './rules.js';
 import { save } from './save.js';
@@ -558,7 +558,8 @@ async function nextWaveOrTurn() {
 }
 /* ---------- a run: from the first swap that matches to the swap that does not, or to the end of its time ---------- */
 /* The matched gems stay where they are, lit, until the run ends; `addedOrder` remembers which gem each swap
-   brought into a group, for the power gem that group may leave. */
+   brought into a group, for the power gem that group may leave, and `pairCells` the power gems swapped with each
+   other, whose colours are cleared whole. */
 function whyStuck(a, b) {
   const isLit = (cell) => S.run && S.run.matched.has(cell),
     stuck = [a, b].find((cell) => S.ice[cell] || S.vine[cell] || isLit(cell));
@@ -569,12 +570,17 @@ function whyStuck(a, b) {
 function startRun() {
   S.phase = 'run';
   S.turns++;
-  S.run = { matched: new Set(), addedOrder: [], swapCount: 0, groupsMade: 0 };
+  S.run = { matched: new Set(), addedOrder: [], swapCount: 0, groupsMade: 0, pairCells: [] };
   startClock(TUNING.comboSeconds, () => endRun('timeIsOut'));
+}
+function planOfRun(run) {
+  const blastedColours = new Set(run.pairCells.map((cell) => S.board[cell])),
+    plan = planGroups(S, run.matched, run.addedOrder, run.groupsMade, blastedColours);
+  return { ...plan, pair: run.pairCells.length ? run.pairCells : null };
 }
 /* A swap that matches more: it is played at once and the next may follow before it has finished sliding. Every
    one after the first buys a little time, never more than a full clock. */
-function growRun(a, b, matched) {
+function growRun(a, b, matched, isPowerPair) {
   if (S.phase === 'player') startRun();
   else addToClock(TUNING.comboSecondsPerSwap * 1000);
   const run = S.run,
@@ -582,14 +588,16 @@ function growRun(a, b, matched) {
   swapCells(S, a, b);
   run.swapCount++;
   for (const cell of [a, b]) if (added.includes(cell)) run.addedOrder[cell] = run.swapCount;
-  run.groupsMade += newGroupCount(S.board, run.matched, matched);
+  if (isPowerPair) run.pairCells.push(a, b);
+  run.groupsMade += isPowerPair ? 1 : newGroupCount(S.board, run.matched, matched);
   run.matched = matched;
-  const plan = planGroups(S, matched, run.addedOrder, run.groupsMade);
+  const plan = planOfRun(run);
   view.gemsSwapped({ a, b, isUndone: false });
   view.groupsGrew({
     cells: added,
     combo: plan.combo,
     powerGems: [...plan.made].map(([cell, tier]) => ({ cell, tier })),
+    pair: isPowerPair ? [a, b] : null,
   });
 }
 async function showSwapThatFails(a, b) {
@@ -612,29 +620,21 @@ async function playRunOut(reason, plan) {
 /* The run ends when its time is up, or when asked to: the bot and the tests end it that way. */
 function endRun(reason = 'asked') {
   if (S.phase !== 'run') return undefined;
-  const { matched, addedOrder, groupsMade } = closeRun();
-  return playRunOut(reason, planGroups(S, matched, addedOrder, groupsMade));
+  return playRunOut(reason, planOfRun(closeRun()));
 }
 async function endRunOnSwapThatFails(a, b) {
-  const { matched, addedOrder, groupsMade } = closeRun();
+  const run = closeRun();
   await showSwapThatFails(a, b);
-  return playRunOut('swapMatchedNothing', planGroups(S, matched, addedOrder, groupsMade));
-}
-/* Two power gems that touch may change places at any time in the player's turn, and that ends it. */
-async function swapPowerPair(a, b) {
-  if (S.phase === 'player') startRun();
-  const { matched, addedOrder, groupsMade } = closeRun();
-  swapCells(S, a, b);
-  await view.gemsSwapped({ a, b, isUndone: false });
-  return playRunOut('powerPair', planPowerPair(S, matched, addedOrder, a, b, groupsMade));
+  return playRunOut('swapMatchedNothing', planOfRun(run));
 }
 async function trySwap(a, b) {
   if (S.phase !== 'player' && S.phase !== 'run') return undefined;
   const stuck = whyStuck(a, b);
   if (stuck) return view.swapRefused(stuck);
-  if (S.pw[a] && S.pw[b]) return swapPowerPair(a, b);
-  const matched = matchesGrownBy(S.board, S.run ? S.run.matched : new Set(), a, b);
-  if (matched) return growRun(a, b, matched);
+  const isPowerPair = S.pw[a] > 0 && S.pw[b] > 0,
+    matchedWith = isPowerPair ? matchesWithPowerPair : matchesGrownBy,
+    matched = matchedWith(S.board, S.run ? S.run.matched : new Set(), a, b);
+  if (matched) return growRun(a, b, matched, isPowerPair);
   if (S.phase === 'run') return endRunOnSwapThatFails(a, b);
   S.phase = 'swap';
   await showSwapThatFails(a, b);

@@ -473,7 +473,8 @@ function showMatched(cells, colour) {
   });
 }
 const REWARD_NAMES = { surge: 'Surge', shockwave: 'Shockwave', bonusMove: 'Bonus move' };
-/* How a run ended, said while it plays out. A run the bot or a test ends says nothing. */
+/* How a run ended, said while it plays out. A run the bot or a test ends says nothing. `powerPair` waits under
+   "Held for a later deploy" in CLAUDE.md. */
 const RUN_ENDINGS = {
   timeIsOut: "Time's up!",
   swapMatchedNothing: 'No match: your turn is over.',
@@ -530,12 +531,13 @@ const battleView = {
     place(gemEl[b], b);
     return wait(200);
   },
-  groupsGrew({ cells, combo, powerGems }) {
+  groupsGrew({ cells, combo, powerGems, pair }) {
     offerTopBar(false);
     for (const i of cells) gemEl[i].classList.add('matched');
     swell(cells);
     showTiersToCome(powerGems);
-    say(emphasised(`Combo ×${combo}.`, ` ${RUN_INFO}`), STICKY);
+    if (pair) playEffect('powerMade', { target: cellBoxes(pair) });
+    say(emphasised(`${pair ? 'Power gems collide! ' : ''}Combo ×${combo}.`, ` ${RUN_INFO}`), STICKY);
   },
   runEnds({ reason }) {
     offerTopBar(true);

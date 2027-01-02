@@ -36,13 +36,12 @@ window.BOT = {
     if (S.pw[i] && S.pw[j]) return 1000;
     const swapped = S.board.slice();
     [swapped[i], swapped[j]] = [swapped[j], swapped[i]];
-    const matched = G.findMatches(swapped).cells;
     const already = S.run ? S.run.matched : new Set();
-    if (matched.size <= already.size) return -1;
+    const added = [...G.findMatches(swapped).cells].filter(cell => !already.has(cell));
+    if (!added.length) return -1;
     const LIGHT = 3;
     let score = 0;
-    for (const cell of matched) {
-      if (already.has(cell)) continue;
+    for (const cell of added) {
       const colour = swapped[cell];
       score += heroesPerColour[colour] * G.adv(colour, foeColour) + (colour === LIGHT ? 0.3 : 0) + 0.55;
     }

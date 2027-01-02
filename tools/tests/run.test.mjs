@@ -211,48 +211,121 @@ test('a power gem caught in a match sends its colour at every foe, and adds its 
   assert.equal(S.pw[cellAt(5, 0)], 0);
 });
 
-test('two power gems that touch may be swapped as the first move: both colours are cleared and hit every foe', async () => {
-  const S = await quietFight((battleState) => {
-    battleState.board = deadBoard();
-    for (const cell of [cellAt(5, 0), cellAt(0, 3), cellAt(2, 6)]) battleState.board[cell] = FIRE;
-    for (const cell of [cellAt(5, 1), cellAt(3, 3)]) battleState.board[cell] = DARK;
-    battleState.pw[cellAt(5, 0)] = 1;
-    battleState.pw[cellAt(5, 1)] = 2;
-  }, ['goblin', 'goblin']);
-  disarm(S);
-  const blasted = S.board.flatMap((colour, cell) => (colour === FIRE || colour === DARK ? [cell] : []));
-  queueQuietRefill(S, blasted);
+// Two power gems that touch in the middle of the board, of colours nothing else in the layout matches, beside the
+// two matches there are to make.
+const WATER = 1,
+  NATURE = 2;
+const PAIR_SWAP = [cellAt(3, 3), cellAt(3, 4)];
+function layAPowerPairAndTwoMatches(S) {
+  layTwoMatchesToMake(S);
+  PAIR_SWAP.forEach((cell, k) => {
+    S.board[cell] = [WATER, NATURE][k];
+    S.pw[cell] = [1, 3][k];
+  });
+}
+const cellsOfColours = (S, ...colours) => S.board.flatMap((colour, cell) => (colours.includes(colour) ? [cell] : []));
+const inOrder = (cells) => [...cells].sort((a, b) => a - b);
 
-  await battle.trySwap(cellAt(5, 0), cellAt(5, 1));
+test('two power gems that touch may be swapped as the first move: both colours light up and the run goes on', async () => {
+  const S = await quietFight(layAPowerPairAndTwoMatches);
 
-  assert.equal(lastTold('runEnds').reason, 'powerPair');
-  assert.deepEqual(told('gemsCleared')[0].cells.map((gem) => gem.cell).sort((a, b) => a - b), blasted);
-  assert.deepEqual(told('heroSweeps').map((sweep) => sweep.element).sort(), [FIRE, DARK]);
-  assert.ok(told('heroSweeps').every((sweep) => sweep.hits.length === 2));
-  assert.equal(lastTold('cascadeOver').combo, 1 + 1 + 2);
+  battle.trySwap(...PAIR_SWAP);
+
+  assert.equal(S.phase, 'run');
   assert.equal(S.turns, 1);
-  assert.equal(S.phase, 'player');
-  assert.equal(S.pw.filter((held) => held).length, 0);
+  assert.equal(lastTold('turnTimeLeft').leftMs, COMBO_MS);
+  assert.deepEqual(inOrder(S.run.matched), cellsOfColours(S, WATER, NATURE));
+  assert.deepEqual(inOrder(lastTold('groupsGrew').cells), cellsOfColours(S, WATER, NATURE));
+  assert.equal(lastTold('groupsGrew').combo, 1 + 1 + 3);
+  assert.equal(told('gemsCleared').length, 0);
 });
 
-test('two power gems may also be swapped in the middle of a run, which ends it with what it had matched', async () => {
+test('what is matched after two power gems were swapped plays out together with their blast', async () => {
+  const S = await quietFight(layAPowerPairAndTwoMatches, ['goblin', 'goblin']);
+  disarm(S);
+
+  battle.trySwap(...PAIR_SWAP);
+  battle.trySwap(...FIRE_SWAP);
+  const lit = inOrder(S.run.matched);
+  assert.ok(lit.length > cellsOfColours(S, WATER, NATURE).length);
+  await endQuietly(S);
+
+  assert.deepEqual(inOrder(told('gemsCleared')[0].cells.map((gem) => gem.cell)), lit);
+  assert.deepEqual(told('heroSweeps').map((sweep) => sweep.element).sort(), [WATER, NATURE]);
+  assert.ok(told('heroSweeps').every((sweep) => sweep.hits.length === 2));
+  assert.deepEqual(told('heroAttacks').map((hit) => hit.element), [FIRE]);
+  assert.equal(told('cascadeOver')[0].combo, 1 + 1 + 3 + 1);
+  assert.deepEqual(inOrder(lastTold('powerGemsSpent').pair), inOrder(PAIR_SWAP));
+  assert.equal(S.turns, 1);
+  assert.equal(S.phase, 'player');
+});
+
+test('two power gems swapped in the middle of a run buy a little time, like any other good swap', async () => {
+  await quietFight(layAPowerPairAndTwoMatches);
+  battle.trySwap(...FIRE_SWAP);
+  clock.advance(COMBO_MS - EXTRA_MS);
+  const leftBefore = lastTold('turnTimeLeft').leftMs;
+
+  battle.trySwap(...PAIR_SWAP);
+  clock.advance(0);
+
+  assert.equal(lastTold('turnTimeLeft').leftMs, leftBefore + EXTRA_MS);
+  assert.equal(lastTold('groupsGrew').combo, 1 + 1 + 1 + 3);
+});
+
+test('after two power gems were swapped, a swap that matches nothing still ends the run with all it had', async () => {
+  const S = await quietFight(layAPowerPairAndTwoMatches);
+  disarm(S);
+  battle.trySwap(...PAIR_SWAP);
+  // Two dark gems that touch change places with nothing to gain.
+  const idle = [cellAt(0, 0), cellAt(0, 1)];
+  queueQuietRefill(S, [...S.run.matched]);
+
+  await battle.trySwap(...idle);
+
+  assert.equal(lastTold('runEnds').reason, 'swapMatchedNothing');
+  assert.deepEqual(told('heroSweeps').map((sweep) => sweep.element).sort(), [WATER, NATURE]);
+});
+
+test('a group whose colour two power gems blast is cleared whole: it leaves no power gem', async () => {
   const S = await quietFight((battleState) => {
-    layTwoMatchesToMake(battleState);
-    battleState.board[cellAt(3, 3)] = 1;
-    battleState.board[cellAt(3, 4)] = 2;
-    battleState.pw[cellAt(3, 3)] = 1;
-    battleState.pw[cellAt(3, 4)] = 3;
+    layAGroupOfFiveToMake(battleState);
+    PAIR_SWAP.forEach((cell) => {
+      battleState.board[cell] = FIRE;
+      battleState.pw[cell] = 1;
+    });
+  });
+  disarm(S);
+  battle.trySwap(...FIRE_SWAP);
+  battle.trySwap(...FIFTH_GEM_SWAP);
+  assert.equal(lastTold('groupsGrew').powerGems.length, 1);
+
+  battle.trySwap(...PAIR_SWAP);
+  assert.deepEqual(lastTold('groupsGrew').powerGems, []);
+  await endQuietly(S);
+
+  assert.equal(told('powerGemsMade').length, 0);
+  assert.equal(S.pw.some(Boolean), false);
+});
+
+test('two pairs of power gems may be swapped in one run', async () => {
+  const LIGHT = 3;
+  const second = [cellAt(2, 0), cellAt(3, 0)];
+  const S = await quietFight((battleState) => {
+    layAPowerPairAndTwoMatches(battleState);
+    second.forEach((cell, k) => {
+      battleState.board[cell] = [LIGHT, DARK][k];
+      battleState.pw[cell] = 2;
+    });
   });
   disarm(S);
 
-  battle.trySwap(...FIRE_SWAP);
-  queueQuietRefill(S, [...S.run.matched, cellAt(3, 3), cellAt(3, 4)]);
-  await battle.trySwap(cellAt(3, 3), cellAt(3, 4));
+  battle.trySwap(...PAIR_SWAP);
+  battle.trySwap(...second);
+  assert.equal(lastTold('groupsGrew').combo, 1 + 1 + 3 + (1 + 2 + 2));
+  await endQuietly(S);
 
-  assert.equal(lastTold('runEnds').reason, 'powerPair');
-  assert.equal(told('cascadeOver')[0].combo, 1 + 1 + 1 + 3);
-  assert.deepEqual(told('heroSweeps').map((sweep) => sweep.element).sort(), [1, 2]);
-  assert.equal(S.turns, 1);
+  assert.deepEqual(told('heroSweeps').map((sweep) => sweep.element).sort(), [WATER, NATURE, LIGHT, DARK]);
 });
 
 // Four water gems on the bottom row leave its fourth cell free; a fifth waits three cells above it, over two
