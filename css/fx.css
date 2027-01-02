@@ -30,13 +30,15 @@
 .gem[data-element="2"]{--light:#4dff8a;--tint:#7df09a;--cut:#f1ffe9;--shade:#03240f;--tall:.37}
 .gem[data-element="3"]{--light:#fff2a0;--tint:#ffe27a;--cut:#fffdf0;--shade:#4a2600}
 .gem[data-element="4"]{--light:#b06bff;--tint:#c792ff;--cut:#fbf0ff;--shade:#16032e;--wide:60%;--tall:.37}
-/* A power gem is lit from inside. The overlay is a second copy of the gem's picture, cut to its shape, with the
-   light blended onto that copy alone: nothing behind the gem takes part. */
+/* A power gem is a picture of its own, its numeral set into the stone in metal, and is lit from inside. The overlay
+   is a second copy of that picture, cut to its shape, with the light blended onto that copy alone: nothing behind
+   the gem takes part. The light stays low, or it would wash the metal out. */
 .gem .held{position:absolute;left:2px;top:2px;right:2px;bottom:2px;z-index:1;pointer-events:none;background:var(--stone) center/100% 100% no-repeat;-webkit-mask:var(--stone) center/100% 100% no-repeat;mask:var(--stone) center/100% 100% no-repeat}
 .gem.vine .held{--room:calc(2px - (var(--cell,50px) - 4px)*.1);left:var(--room);top:var(--room);right:var(--room);bottom:var(--room)}
-.gem .held::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(circle at 50% var(--wide),var(--light),transparent 50%);mix-blend-mode:screen;opacity:.85;animation:held 1.1s ease-in-out 3}
-/* Its tier is cut into it: no outline, a dark upper edge where the cut falls into shade, a lit lower one, and the
-   stone's own light spilling out. `soon` is the numeral of a gem a group will leave when the run ends. */
+.gem .held::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(circle at 50% var(--wide),var(--light),transparent 50%);mix-blend-mode:screen;opacity:.4;animation:held 1.1s ease-in-out 3}
+/* The tier in letters, cut into the stone: for a power gem whose numeral is behind roots. `soon` is read only
+   by a battle view from before power gems had pictures of their own: CLAUDE.md, "Held for a later deploy". */
+.gem.holds:not(.vine) .tier:not(.soon){display:none}
 .gem .tier{position:absolute;left:0;right:0;top:var(--wide);z-index:2;transform:translateY(-50%);text-align:center;font:700 calc(var(--cell,50px)*var(--tall))/1 Cinzel,Georgia,serif;letter-spacing:-.02em;color:transparent;background:linear-gradient(180deg,var(--tint) 12%,var(--cut) 62%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 -1px 0 var(--shade)) drop-shadow(0 0 1px var(--shade)) drop-shadow(0 1px 0 rgba(255,255,255,.3)) drop-shadow(0 0 3px var(--light));pointer-events:none}
 .gem .tier.soon{background:none;color:var(--cut);filter:drop-shadow(0 0 1px var(--shade)) drop-shadow(0 0 1px var(--shade)) drop-shadow(0 0 3px var(--shade))}
 /* A matched gem is lit and stays where it is until the run ends. It is washed towards white, not only made
@@ -45,7 +47,7 @@
 .gem.matched{z-index:2}
 .gem.matched img{transform:scale(1.12);filter:contrast(.6) brightness(2) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px rgba(255,236,180,.95))}
 .gem.pop .held{opacity:0}
-@keyframes held{50%{opacity:.35}}
+@keyframes held{50%{opacity:.9}}
 
 #combo b{display:block;font-size:34px;line-height:1.05;letter-spacing:.04em}
 #combo span{display:block;font-size:17px;letter-spacing:.08em}

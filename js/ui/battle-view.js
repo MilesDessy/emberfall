@@ -1,7 +1,17 @@
 import { COL, COLS, ELEMENTS, FOES, HEROES, MOVES, NAME, ROWS, TIER, TIER_NUMERALS, TUNING, asPct } from '../data.js';
 import { adv, beatBy, foeMoveKey, spDesc } from '../rules.js';
 import { persist, save } from '../save.js';
-import { foeFigureTopPct, foeURL, cssPicture, gemImg, gemURL, heroPortrait, rootedGemURL, stageLook } from '../art.js';
+import {
+  foeFigureTopPct,
+  foeURL,
+  cssPicture,
+  gemImg,
+  gemURL,
+  heroPortrait,
+  powerGemURL,
+  rootedGemURL,
+  stageLook,
+} from '../art.js';
 import { S, aimAt, pauseTurnTimer, resumeTurnTimer, special, trySwap } from '../battle.js';
 import { $ } from './dom.js';
 import { playEffect, playMotion, showNumber } from './fx.js';
@@ -89,23 +99,29 @@ function placeRC(gem, row, col) {
 function place(gem, i) {
   if (gem) placeRC(gem, rowOf(i), colOf(i));
 }
-/* The stylesheet reads the element off the gem: the light inside a power gem is its own, and its numeral is placed
-   to fit its shape. */
+/* The stylesheet reads the element off the gem: the light inside a power gem is its own. */
 function cutStone(gem, colour) {
   gem.dataset.element = colour;
   gem.innerHTML = gemImg(colour);
-  showStone(gem, gemURL(colour));
+  showStone(gem);
+}
+/* A rooted gem and a power gem are other pictures of the same gem, so that they light up, tremble and shatter like
+   any other. Roots hide the numeral in the stone; a lettered one then stands in front of them (.tier). */
+function stoneURL(gem) {
+  const { element, tier, tierToCome } = gem.dataset;
+  if (tierToCome) return powerGemURL(element, tierToCome);
+  if (gem.classList.contains('vine')) return rootedGemURL(element);
+  return tier ? powerGemURL(element, tier) : gemURL(element);
 }
 /* The picture of a gem is also the shape its inner light is cut to (.held). */
-function showStone(gem, url) {
+function showStone(gem) {
+  const url = stoneURL(gem);
   gem.firstElementChild.src = url;
   gem.style.setProperty('--stone', cssPicture(url));
 }
-/* A rooted gem is another picture of the same gem, so that it lights up, trembles and shatters like any other. */
 function setRooted(gem, isRooted) {
-  const element = gem.dataset.element;
   gem.classList.toggle('vine', isRooted);
-  showStone(gem, isRooted ? rootedGemURL(element) : gemURL(element));
+  showStone(gem);
 }
 function mkGem(colour, row, col) {
   const gem = document.createElement('div');
@@ -152,10 +168,13 @@ function buildGems() {
   boardEl.offsetHeight;
   boardEl.classList.remove('nt');
 }
-/* A power gem holds its energy inside the stone: the overlay is cut to the shape of the gem's own picture. */
+const layersOver = (gem) => gem.querySelectorAll('.held, .tier');
 function setPw(gem, tier) {
-  for (const old of gem.querySelectorAll('.held, .tier')) old.remove();
+  for (const layer of layersOver(gem)) layer.remove();
   gem.classList.remove('pw1', 'pw2', 'pw3', 'pw4', 'holds');
+  gem.dataset.tier = tier || '';
+  gem.dataset.tierToCome = '';
+  showStone(gem);
   if (!tier) return;
   gem.classList.add('pw' + tier, 'holds');
   gem.insertAdjacentHTML('beforeend', `<i class="held"></i><b class="tier">${TIER_NUMERALS[tier]}</b>`);
@@ -163,12 +182,15 @@ function setPw(gem, tier) {
 /* The effects that came with the tiers. A phone can hold, for a few minutes after a deploy, a table of recipes
    from before them: such an effect is then not played, and the battle goes on. */
 const playIfKnown = (name, places) => (RECIPES[name] ? playEffect(name, places) : undefined);
-/* While a run is on, a group large enough shows the numeral of the power gem it will leave, on the gem it
-   will leave it on. */
+/* While a run is on, a group large enough shows the power gem it will leave, where it will leave it. */
 function showTiersToCome(powerGems) {
-  for (const old of boardEl.querySelectorAll('.tier.soon')) old.remove();
-  for (const { cell: i, tier } of powerGems)
-    gemEl[i].insertAdjacentHTML('beforeend', `<b class="tier soon">${TIER_NUMERALS[tier]}</b>`);
+  const tierAt = new Map(powerGems.map(({ cell: i, tier }) => [gemEl[i], tier]));
+  for (const gem of gemEl) {
+    const tier = String(tierAt.get(gem) || '');
+    if (tier === (gem.dataset.tierToCome || '')) continue;
+    gem.dataset.tierToCome = tier;
+    showStone(gem);
+  }
 }
 /* While the clock of a run counts, neither the chart of elements nor leaving the battle is offered: a card over
    the board would stop the clock with the gems still in view. */
@@ -478,7 +500,7 @@ function showMatched(cells, colour) {
     slots = S.team.flatMap((heroIndex, slot) => (HEROES[heroIndex].e === colour ? [slot] : []));
   for (const i of cells) {
     gemEl[i].classList.add('lit');
-    setPw(gemEl[i], 0);
+    for (const layer of layersOver(gemEl[i])) layer.remove();
     playMotion(gemEl[i].firstElementChild, 'shatter');
   }
   playEffect('match', { target: boxes, element: colour });

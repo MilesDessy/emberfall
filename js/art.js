@@ -1,4 +1,4 @@
-import { CHAPTERS, FOES, HEROES, NAME } from './data.js';
+import { CHAPTERS, FOES, HEROES, NAME, TIER_NUMERALS } from './data.js';
 import { $ } from './ui/dom.js';
 
 /* Every picture is a file under art/, found by the name of what it shows. tools/art/ paints them. */
@@ -6,6 +6,8 @@ const GEM_FILES = NAME.map((element) => element.toLowerCase());
 const gemURL = (element) => `art/gems/${GEM_FILES[element]}.webp`;
 /* The same stone, in the same place, with a thorny vine wound around it. */
 const rootedGemURL = (element) => `art/gems/${GEM_FILES[element]}-rooted.webp`;
+/* The same stone again, with the numeral of its tier set into it in metal. */
+const powerGemURL = (element, tier) => `art/gems/${GEM_FILES[element]}-power-${tier}.webp`;
 const gemImg = (element) => `<img src="${gemURL(element)}" alt="" draggable="false">`;
 const foeURL = (foeKey) => `art/foes/${foeKey}.webp`;
 /* The share of its square that each foe's figure takes along its larger side, as tools/art/art.json records it
@@ -68,8 +70,13 @@ function preloadBattle(bgKey) {
   for (const url of [...GEM_FILES.keys()].map(gemURL).concat(stageURL(bgKey))) new Image().src = url;
 }
 
-/* What a foe can do to a gem: the ice the stylesheet lays over it (.gem.ice), and every gem rooted. */
-const HELD_GEM_PICTURES = ['art/ui/ice.webp', ...GEM_FILES.map((_, element) => rootedGemURL(element))];
+/* What can become of a gem in a battle: it freezes, under the ice the stylesheet lays over it (.gem.ice), it is
+   rooted, or it is left as a power gem. */
+const TIERS = TIER_NUMERALS.map((_, tier) => tier).slice(1);
+const CHANGED_GEM_PICTURES = [
+  'art/ui/ice.webp',
+  ...GEM_FILES.flatMap((_, element) => [rootedGemURL(element), ...TIERS.map((tier) => powerGemURL(element, tier))]),
+];
 
 /* What a battle draws from its first wave to its last, beside its effects (js/ui/fx.js). */
 const battlePictures = ({ foes, heroes, bgKey }) => [
@@ -77,7 +84,7 @@ const battlePictures = ({ foes, heroes, bgKey }) => [
   ...foes.map(foeURL),
   ...heroes.map(heroURL),
   ...GEM_FILES.map((_, element) => gemURL(element)),
-  ...HELD_GEM_PICTURES,
+  ...CHANGED_GEM_PICTURES,
 ];
 /* Fetches a picture and holds on to it for the length of the visit: a browser may forget one that nothing on
    the page shows, and a foe of the next wave would then be fetched again in front of the player. */
@@ -122,7 +129,7 @@ const everyPicture = () => [
   ...STAGE_LOOKS.map((_, bgKey) => stageURL(bgKey)),
   ...CHAPTERS.map((chapter) => mapURL(chapter.bg)),
   ...Object.values(PIECE_URL),
-  ...HELD_GEM_PICTURES,
+  ...CHANGED_GEM_PICTURES,
 ];
 
 /* ---------- a glyph drawn in the page. The metal gradient it fills with is in index.html; it names a plain
@@ -148,6 +155,7 @@ export {
   heroPortrait,
   holdPicture,
   mapURL,
+  powerGemURL,
   preloadBattle,
   rootedGemURL,
   stageLook,

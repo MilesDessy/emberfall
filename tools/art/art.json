@@ -167,6 +167,18 @@
       "heightPx": 308,
       "webpQuality": 86,
       "format": "webp"
+    },
+    "powerGem": {
+      "prompt": "Game icon of a large cut gemstone, {subject}, bevelled edges and sharp serifs, sunk into a recess carved in the crystal, the facets around it catching its reflection, a fine dark line of shadow where the metal meets the stone, warm light glowing in the gem behind it. Four small claws of the same metal grip the gem, two at its upper corners and two at its lower corners, like a jeweller's setting. Seen straight from the front, centred, isolated on a plain flat dark charcoal studio background. Crisp polished facets, silversmith's craftsmanship, richly hand-painted digital oil painting, dramatic rim lighting, masterpiece quality, sharp focus",
+      "paintWidthPx": 1024,
+      "paintHeightPx": 1024,
+      "isCutOut": true,
+      "sketchStrength": 0.4,
+      "roomAround": 1.0,
+      "widthPx": 256,
+      "heightPx": 256,
+      "webpQuality": 86,
+      "format": "webp"
     }
   },
   "pictures": [
@@ -477,6 +489,186 @@
       "subject": "a deep violet triangle-shaped amethyst, one point at the top",
       "paintedOver": "gems/dark",
       "loops": [0.36, 0.62, 0.87]
+    },
+    {
+      "id": "gems/fire-power-1",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a fire gem of tier I",
+      "subject": "a deep red ruby with an ember glowing at its heart, with a Roman numeral inlaid in its face: one single upright bar, the numeral I, in solid polished silver",
+      "paintedOver": "gems/fire",
+      "numeral": {"text": "I", "widest": 0.5, "tall": 0.42, "grips": [0.13, 0.87]}
+    },
+    {
+      "id": "gems/fire-power-2",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a fire gem of tier II",
+      "subject": "a deep red ruby with an ember glowing at its heart, with a Roman numeral inlaid in its face: two upright bars, the numeral II, in solid polished silver",
+      "paintedOver": "gems/fire",
+      "numeral": {"text": "II", "widest": 0.5, "tall": 0.42, "grips": [0.13, 0.87]}
+    },
+    {
+      "id": "gems/fire-power-3",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a fire gem of tier III",
+      "subject": "a deep red ruby with an ember glowing at its heart, with a Roman numeral inlaid in its face: three upright bars, the numeral III, in solid polished silver",
+      "paintedOver": "gems/fire",
+      "numeral": {"text": "III", "widest": 0.5, "tall": 0.42, "grips": [0.13, 0.87]}
+    },
+    {
+      "id": "gems/fire-power-4",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a fire gem of tier IV",
+      "subject": "a deep red ruby with an ember glowing at its heart, with a Roman numeral inlaid in its face: one upright bar and a V, the numeral IV, in solid polished silver",
+      "paintedOver": "gems/fire",
+      "numeral": {"text": "IV", "widest": 0.5, "tall": 0.42, "grips": [0.13, 0.87]}
+    },
+    {
+      "id": "gems/water-power-1",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a water gem of tier I",
+      "subject": "a bright blue teardrop-shaped sapphire, the point at the top, with a Roman numeral inlaid in its face: one single upright bar, the numeral I, in solid polished silver",
+      "paintedOver": "gems/water",
+      "numeral": {"text": "I", "widest": 0.62, "tall": 0.34, "grips": [0.3, 0.9]}
+    },
+    {
+      "id": "gems/water-power-2",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a water gem of tier II",
+      "subject": "a bright blue teardrop-shaped sapphire, the point at the top, with a Roman numeral inlaid in its face: two upright bars, the numeral II, in solid polished silver",
+      "paintedOver": "gems/water",
+      "numeral": {"text": "II", "widest": 0.62, "tall": 0.34, "grips": [0.3, 0.9]}
+    },
+    {
+      "id": "gems/water-power-3",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a water gem of tier III",
+      "subject": "a bright blue teardrop-shaped sapphire, the point at the top, with a Roman numeral inlaid in its face: three upright bars, the numeral III, in solid polished silver",
+      "paintedOver": "gems/water",
+      "numeral": {"text": "III", "widest": 0.62, "tall": 0.34, "grips": [0.3, 0.9]}
+    },
+    {
+      "id": "gems/water-power-4",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a water gem of tier IV",
+      "subject": "a bright blue teardrop-shaped sapphire, the point at the top, with a Roman numeral inlaid in its face: one upright bar and a V, the numeral IV, in solid polished silver",
+      "paintedOver": "gems/water",
+      "numeral": {"text": "IV", "widest": 0.62, "tall": 0.34, "grips": [0.3, 0.9]}
+    },
+    {
+      "id": "gems/nature-power-1",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a nature gem of tier I",
+      "subject": "a vivid green tall rectangular emerald with cut corners, with a Roman numeral inlaid in its face: one single upright bar, the numeral I, in solid polished silver",
+      "paintedOver": "gems/nature",
+      "numeral": {"text": "I", "widest": 0.5, "tall": 0.34, "grips": [0.06, 0.94]}
+    },
+    {
+      "id": "gems/nature-power-2",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a nature gem of tier II",
+      "subject": "a vivid green tall rectangular emerald with cut corners, with a Roman numeral inlaid in its face: two upright bars, the numeral II, in solid polished silver",
+      "paintedOver": "gems/nature",
+      "numeral": {"text": "II", "widest": 0.5, "tall": 0.34, "grips": [0.06, 0.94]}
+    },
+    {
+      "id": "gems/nature-power-3",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a nature gem of tier III",
+      "subject": "a vivid green tall rectangular emerald with cut corners, with a Roman numeral inlaid in its face: three upright bars, the numeral III, in solid polished silver",
+      "paintedOver": "gems/nature",
+      "numeral": {"text": "III", "widest": 0.5, "tall": 0.34, "grips": [0.06, 0.94]}
+    },
+    {
+      "id": "gems/nature-power-4",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a nature gem of tier IV",
+      "subject": "a vivid green tall rectangular emerald with cut corners, with a Roman numeral inlaid in its face: one upright bar and a V, the numeral IV, in solid polished silver",
+      "paintedOver": "gems/nature",
+      "numeral": {"text": "IV", "widest": 0.5, "tall": 0.34, "grips": [0.06, 0.94]}
+    },
+    {
+      "id": "gems/light-power-1",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a light gem of tier I",
+      "subject": "a radiant golden yellow round topaz, with a Roman numeral inlaid in its face: one single upright bar, the numeral I, in solid polished silver",
+      "paintedOver": "gems/light",
+      "numeral": {"text": "I", "widest": 0.5, "tall": 0.42, "grips": [0.14, 0.86]}
+    },
+    {
+      "id": "gems/light-power-2",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a light gem of tier II",
+      "subject": "a radiant golden yellow round topaz, with a Roman numeral inlaid in its face: two upright bars, the numeral II, in solid polished silver",
+      "paintedOver": "gems/light",
+      "numeral": {"text": "II", "widest": 0.5, "tall": 0.42, "grips": [0.14, 0.86]}
+    },
+    {
+      "id": "gems/light-power-3",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a light gem of tier III",
+      "subject": "a radiant golden yellow round topaz, with a Roman numeral inlaid in its face: three upright bars, the numeral III, in solid polished silver",
+      "paintedOver": "gems/light",
+      "numeral": {"text": "III", "widest": 0.5, "tall": 0.42, "grips": [0.14, 0.86]}
+    },
+    {
+      "id": "gems/light-power-4",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a light gem of tier IV",
+      "subject": "a radiant golden yellow round topaz, with a Roman numeral inlaid in its face: one upright bar and a V, the numeral IV, in solid polished silver",
+      "paintedOver": "gems/light",
+      "numeral": {"text": "IV", "widest": 0.5, "tall": 0.42, "grips": [0.14, 0.86]}
+    },
+    {
+      "id": "gems/dark-power-1",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a dark gem of tier I",
+      "subject": "a deep violet triangle-shaped amethyst, one point at the top, with a Roman numeral inlaid in its face: one single upright bar, the numeral I, in solid polished silver",
+      "paintedOver": "gems/dark",
+      "numeral": {"text": "I", "widest": 0.63, "tall": 0.36, "grips": [0.31, 0.93]}
+    },
+    {
+      "id": "gems/dark-power-2",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a dark gem of tier II",
+      "subject": "a deep violet triangle-shaped amethyst, one point at the top, with a Roman numeral inlaid in its face: two upright bars, the numeral II, in solid polished silver",
+      "paintedOver": "gems/dark",
+      "numeral": {"text": "II", "widest": 0.63, "tall": 0.36, "grips": [0.31, 0.93]}
+    },
+    {
+      "id": "gems/dark-power-3",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a dark gem of tier III",
+      "subject": "a deep violet triangle-shaped amethyst, one point at the top, with a Roman numeral inlaid in its face: three upright bars, the numeral III, in solid polished silver",
+      "paintedOver": "gems/dark",
+      "numeral": {"text": "III", "widest": 0.63, "tall": 0.36, "grips": [0.31, 0.93]}
+    },
+    {
+      "id": "gems/dark-power-4",
+      "kind": "powerGem",
+      "seed": 32,
+      "name": "a dark gem of tier IV",
+      "subject": "a deep violet triangle-shaped amethyst, one point at the top, with a Roman numeral inlaid in its face: one upright bar and a V, the numeral IV, in solid polished silver",
+      "paintedOver": "gems/dark",
+      "numeral": {"text": "IV", "widest": 0.63, "tall": 0.36, "grips": [0.31, 0.93]}
     },
     {
       "id": "backgrounds/ashen-vale",

@@ -59,6 +59,8 @@ def paint(manifest, picture, seed):
     CANDIDATES_DIR.mkdir(exist_ok=True)
     painted_path = painting_path(picture, seed)
     sketch = ["--image", str(sketch_over(manifest, picture)), str(kind["sketchStrength"])] if "paintedOver" in picture else []
+    # The model never overwrites: it would save this painting under another name and leave the old one to be used.
+    painted_path.unlink(missing_ok=True)
     subprocess.run(
         [
             str(Path(sys.executable).with_name(model["command"])),
@@ -115,15 +117,21 @@ def painting_under(manifest, picture):
 
 
 def sketch_over(manifest, picture):
-    """What the model is given to paint over: the picture under this one, with a rough vine wound around it."""
+    """What the model is given to paint over: the picture under this one, with a rough vine wound around it or a
+    rough numeral laid on it."""
     import numpy as np
 
+    from numeral_sketch import sketch_numeral
     from vine_sketch import sketch_vine
 
     image, _ = painting_under(manifest, picture)
     outline = np.asarray(lift_off(image, manifest["mattingModel"]).getchannel("A")) > 128
     path = painting_path(picture, "sketch")
-    sketch_vine(image, outline, picture["loops"], picture["id"]).save(path)
+    if "numeral" in picture:
+        sketch = sketch_numeral(image, outline, **picture["numeral"])
+    else:
+        sketch = sketch_vine(image, outline, picture["loops"], picture["id"])
+    sketch.save(path)
     return path
 
 
