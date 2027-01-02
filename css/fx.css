@@ -21,13 +21,23 @@
    phone may hold for a few minutes after a deploy. A gem that holds its energy the new way does without it.
    Delete this rule with those: CLAUDE.md lists both under "Held for a later deploy". */
 .gem.holds::before{content:none}
-/* A power gem holds its energy inside the stone. The overlay is a second copy of the gem's picture, cut to
-   its shape, with the texture blended onto that copy alone: nothing behind the gem takes part. */
+/* The light inside each stone (--light), the numeral cut into it, which fades from the stone's tint (--tint) to
+   bright (--cut), and the shade in the cut (--shade), then where the stone is widest (--wide) and how tall a numeral fits there, as a share of the cell (--tall): a teardrop
+   and a triangle hold less, and lower down, than a round stone. */
+.gem{--light:#fff2a0;--tint:#ffe27a;--cut:#fffbe8;--shade:#2a1405;--wide:50%;--tall:.42}
+.gem[data-element="0"]{--light:#ff6a3c;--tint:#ff8f6b;--cut:#fff1e6;--shade:#3a0206}
+.gem[data-element="1"]{--light:#4fb4ff;--tint:#7cc8ff;--cut:#f2fbff;--shade:#04163c;--wide:61%;--tall:.33}
+.gem[data-element="2"]{--light:#4dff8a;--tint:#7df09a;--cut:#f1ffe9;--shade:#03240f;--tall:.37}
+.gem[data-element="3"]{--light:#fff2a0;--tint:#ffe27a;--cut:#fffdf0;--shade:#4a2600}
+.gem[data-element="4"]{--light:#b06bff;--tint:#c792ff;--cut:#fbf0ff;--shade:#16032e;--wide:60%;--tall:.37}
+/* A power gem is lit from inside. The overlay is a second copy of the gem's picture, cut to its shape, with the
+   light blended onto that copy alone: nothing behind the gem takes part. */
 .gem .held{position:absolute;left:2px;top:2px;right:2px;bottom:2px;z-index:1;pointer-events:none;background:center/100% 100% no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-.gem .held::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:url(../art/effects/star-burst.webp) center/100% 100% no-repeat;mix-blend-mode:screen;animation:held 1.1s ease-in-out 3}
-/* Its tier is lettered on it. `soon` is the numeral of a gem a group will leave when the run ends. */
-.gem .tier{position:absolute;left:0;right:0;top:50%;z-index:2;transform:translateY(-50%);text-align:center;font:700 calc(var(--cell,50px)*.44)/1 Cinzel,Georgia,serif;color:#ffe9a8;-webkit-text-stroke:3px #2a1405;paint-order:stroke fill;pointer-events:none}
-.gem .tier.soon{color:#fff;opacity:.85}
+.gem .held::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(circle at 50% var(--wide),var(--light),transparent 50%);mix-blend-mode:screen;opacity:.85;animation:held 1.1s ease-in-out 3}
+/* Its tier is cut into it: no outline, a dark upper edge where the cut falls into shade, a lit lower one, and the
+   stone's own light spilling out. `soon` is the numeral of a gem a group will leave when the run ends. */
+.gem .tier{position:absolute;left:0;right:0;top:var(--wide);z-index:2;transform:translateY(-50%);text-align:center;font:700 calc(var(--cell,50px)*var(--tall))/1 Cinzel,Georgia,serif;letter-spacing:-.02em;color:transparent;background:linear-gradient(180deg,var(--tint) 12%,var(--cut) 62%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 -1px 0 var(--shade)) drop-shadow(0 0 1px var(--shade)) drop-shadow(0 1px 0 rgba(255,255,255,.3)) drop-shadow(0 0 3px var(--light));pointer-events:none}
+.gem .tier.soon{background:none;color:var(--cut);filter:drop-shadow(0 0 1px var(--shade)) drop-shadow(0 0 1px var(--shade)) drop-shadow(0 0 3px var(--shade))}
 /* A matched gem is lit and stays where it is until the run ends. It is washed towards white, not only made
    brighter: a saturated red made brighter is still the red of the gem beside it, and the player must tell the
    two apart at a glance while the clock runs. Lower contrast lifts the dark facets, brightness then pales it. */

@@ -89,10 +89,16 @@ function placeRC(gem, row, col) {
 function place(gem, i) {
   if (gem) placeRC(gem, rowOf(i), colOf(i));
 }
+/* The stylesheet reads the element off the gem: the light inside a power gem is its own, and its numeral is placed
+   to fit its shape. */
+function cutStone(gem, colour) {
+  gem.dataset.element = colour;
+  gem.innerHTML = gemImg(colour);
+}
 function mkGem(colour, row, col) {
   const gem = document.createElement('div');
   gem.className = 'gem';
-  gem.innerHTML = gemImg(colour);
+  cutStone(gem, colour);
   placeRC(gem, row, col);
   boardEl.appendChild(gem);
   return gem;
@@ -412,7 +418,7 @@ const SPECIAL_SHOWS = {
   },
   recoloured({ cells, colour }) {
     for (const i of cells) {
-      gemEl[i].innerHTML = gemImg(colour);
+      cutStone(gemEl[i], colour);
       setPw(gemEl[i], S.pw[i], colour);
     }
     swell(cells);
