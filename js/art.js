@@ -67,7 +67,7 @@ function preloadBattle(bgKey) {
 }
 
 /* What holds a gem in place, laid over it by the stylesheet (.gem.ice, .gem.vine). */
-const GEM_BONDS = ['art/ui/ice.webp', 'art/ui/roots.webp'];
+const GEM_BONDS = ['art/ui/ice.webp', 'art/ui/vines.webp'];
 
 /* What a battle draws from its first wave to its last, beside its effects (js/ui/fx.js). */
 const battlePictures = ({ foes, heroes, bgKey }) => [

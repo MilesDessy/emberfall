@@ -28,7 +28,7 @@ Each **kind** adds the framing that its place in the game needs:
 | `background` | wide landscape, empty dark ground across the bottom third | 1200×660 WebP | behind the foes in a battle |
 | `map` | tall landscape with a road winding up to the chapter's landmark | 720×1260 WebP | behind the path on the map screen |
 | `effect` | a glowing effect on pure black | 320×320 WebP, opaque | blended onto the stage with `mix-blend-mode: screen`, which makes the black vanish |
-| `overlay192` | what closes in on a gem from the edges, on pure black, its middle left empty | 192×192 WebP, opaque | over a frozen gem, blended with `screen` like an effect |
+| `overlay192` | what covers a whole gem, edge to edge, on pure black | 192×192 WebP, opaque | over a frozen gem, blended with `screen` like an effect |
 | `texture`, `ornament…`, `wordmark` | interface surfaces, metal pieces at three times the size they are drawn, the logo | WebP | panels, buttons, frames, the title |
 | `icon512`, `icon192` | the app icon, full-bleed | PNG | the home screen of a phone |
 
@@ -121,7 +121,9 @@ A picture is not done when it is painted. It is done when it has passed these ch
 - An ornament looks like a made object lit from one side, with thickness. If it reads as a CSS border, it is wrong.
 - One frame per thing. A portrait in a ring in a tile in a riveted band is three frames too many.
 
-**What holds a gem (ice, roots)**
+**What holds a gem (ice, vines)**
+- It covers the gem, and its rim stays thin. A thick rim round an untouched gem reads as a picture frame, not as ice.
+- The gem's colour comes first: feathery frost over the whole stone looked frozen too, and hid the colour the player has to match.
 - On a board with all five gems, at 30 px and at 66 px, each gem under it is still named at a glance: the player has to match it.
 - A matched gem still glows through it, and is told apart from one that is only held.
 

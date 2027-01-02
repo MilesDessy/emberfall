@@ -147,7 +147,7 @@
       "format": "webp"
     },
     "overlay192": {
-      "prompt": "{name}: {subject}. Seen straight from the front, isolated on a pure solid black background, no scenery, no text. Richly hand-painted digital painting for a fantasy game, crisp translucent crystal, bright rim light, high contrast against the black, sharp focus",
+      "prompt": "{name}: {subject}. Seen straight from the front, flat, filling the whole picture to every edge, no frame, no border, no scenery, no text. Richly hand-painted digital painting for a fantasy game, crisp translucent crystal, high contrast against the black, sharp focus",
       "paintWidthPx": 1024,
       "paintHeightPx": 1024,
       "isCutOut": false,
@@ -662,17 +662,17 @@
     {
       "id": "ui/ice",
       "kind": "overlay192",
-      "seed": 63,
-      "name": "A square window of ice",
-      "subject": "thick jagged pale blue ice crystals and white frost growing inward from all four edges and filling the four corners of the picture, sharp uneven points of ice reaching toward the middle, a few fine cracks of frost, the large middle of the picture left open and completely black"
+      "seed": 91,
+      "name": "A block of ice",
+      "subject": "the front face of a solid translucent block of ice, pale blue facets and broad glassy reflections running diagonally across the whole picture over deep black, a few white cracks through the middle, frost dusted lightly everywhere"
     },
     {
-      "id": "ui/roots",
+      "id": "ui/vines",
       "kind": "ornament192",
-      "seed": 61,
+      "seed": 71,
       "figureScale": 1.0,
-      "name": "a tangle of thorny roots",
-      "subject": "three thick gnarled dark brown roots with mossy green bark and sharp pale thorns, crossing each other diagonally from corner to corner like a net, twisted together where they meet, wide open gaps between them so the background shows through, no leaves, no flowers"
+      "name": "a wreath of curling thorny vines",
+      "subject": "slender living green vines growing in from the four corners, curling into spiral tendrils with small sharp thorns and a few small bright green leaves, one thin vine winding loosely across the middle in an S curve, wide open gaps everywhere so the background shows through, no flowers, no sticks, no straight lines"
     },
     {
       "id": "icons/app-512",
