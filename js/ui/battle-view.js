@@ -478,9 +478,15 @@ const REWARD_NAMES = { surge: 'Surge', shockwave: 'Shockwave', bonusMove: 'Bonus
 const RUN_ENDINGS = {
   timeIsOut: "Time's up!",
   swapMatchedNothing: 'No match: your turn is over.',
+  noMovesLeft: 'No more moves!',
   powerPair: 'Two power gems collide!',
   asked: '',
 };
+/* The gems that were not matched go dark and the board shakes its head. */
+function showNothingLeft() {
+  boardEl.classList.add('dim');
+  return playMotion(boardEl, 'shake');
+}
 const REFUSALS = {
   matched: 'Matched gems stay where they are until your turn ends.',
   rooted: "Rooted gems can't move. Make a match next to them to break the roots.",
@@ -544,6 +550,7 @@ const battleView = {
     clearSel();
     emptyTimer();
     say(RUN_ENDINGS[reason], STICKY);
+    return reason === 'noMovesLeft' ? showNothingLeft() : undefined;
   },
   async powerGemsSpent({ spent, pair }) {
     playMotion($('app'), 'quake');

@@ -59,17 +59,11 @@ function laterNeighbours(cell) {
   if (hasLeft) out.push(cell + COLS - 1);
   return out;
 }
-function swapMatches(board, a, b) {
-  [board[a], board[b]] = [board[b], board[a]];
-  const isMatch = findMatches(board).cells.size > 0;
-  [board[a], board[b]] = [board[b], board[a]];
-  return isMatch;
-}
-/* A move is a swap that makes a match, or the swap of two power gems that touch. */
-function hasMove(board, isStuck = [], powerGems = []) {
-  const trial = board.slice(),
-    isMove = (cell, other) => (powerGems[cell] > 0 && powerGems[other] > 0) || swapMatches(trial, cell, other);
-  return trial.some(
+/* A move is a swap that matches more than `matchedCells`, or the swap of two power gems that touch. */
+function hasMove(board, isStuck = [], powerGems = [], matchedCells = new Set()) {
+  const isMove = (cell, other) =>
+    (powerGems[cell] > 0 && powerGems[other] > 0) || matchesGrownBy(board, matchedCells, cell, other) !== null;
+  return board.some(
     (_, cell) => !isStuck[cell] && laterNeighbours(cell).some((other) => !isStuck[other] && isMove(cell, other)),
   );
 }
