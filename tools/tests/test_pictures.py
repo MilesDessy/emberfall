@@ -167,3 +167,36 @@ def test_a_gem_is_shown_bound_for_as_long_as_it_is_rooted_and_no_longer(new_game
         counts.append(len(bound))
 
     assert max(counts) > 0
+
+
+# A board on which one swap brings five gems of one colour together, on its bottom row, and nothing matches before.
+# It is handed to the battle as a floor of the tower hands its board to the next.
+FIVE_TO_MAKE = """(() => {
+    const COLS = 7, at = (row, col) => row * COLS + col;
+    const board = Array.from({length: 6 * COLS}, (_, cell) => 1 + (Math.floor(cell / COLS) * 2 + cell % COLS) % 4);
+    for (const cell of [at(5, 0), at(5, 1), at(5, 3), at(5, 4), at(4, 2)]) board[cell] = 0;
+    window.swapThatMakesFive = [at(4, 2), at(5, 2)];
+    const carry = {board, pw: board.map(() => 0), fever: {meterPct: 0, movesLeft: 0}};
+    return Object.assign(G.stageCfg(0), {waves: [['goblin', 'goblin']], carry});
+})()"""
+
+
+def test_a_power_gem_is_a_picture_of_its_own_from_the_moment_a_group_will_leave_it(new_game):
+    game = new_game(played(hero_level=1))
+    game.start_battle(FIVE_TO_MAKE)
+    game.js("G.S.foes.forEach(foe => { foe.hp = foe.max = 1e9; foe.turnsUntilMove = 9; })")
+    plain = set(map(tuple, game.js(GEMS_SHOWN)))
+
+    def power_gems_shown():
+        return [gem for gem in map(tuple, game.js(GEMS_SHOWN)) if gem not in plain]
+
+    game.js("() => { G.trySwap(...window.swapThatMakesFive); }")
+    to_come = power_gems_shown()
+    assert len(to_come) == 1
+
+    game.js("async () => { await G.endRun(); }")
+    game.wait_player_turn()
+    left = power_gems_shown()
+    assert to_come[0] in left
+    assert len(left) == game.js("G.S.pw.filter(Boolean).length")
+    _assert_all_decode(game, [picture for _, picture in left])
