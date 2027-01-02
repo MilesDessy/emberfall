@@ -217,10 +217,12 @@ function drawCells(candidates, count, random) {
   }
   return pool.slice(0, count);
 }
-function brokenRoots(clearedCells, vine) {
+/* A match breaks the roots on its gems and on the gems beside them. The gems it clears go with their roots, so
+   the ones told of are the others: the neighbours, and a gem the match keeps as its power gem. */
+function brokenRoots(matchedCells, vine, clearedCells = matchedCells) {
   const broken = new Set();
-  for (const cell of clearedCells)
-    for (const beside of sideNeighbours(cell)) if (vine[beside] && !clearedCells.has(beside)) broken.add(beside);
+  for (const cell of matchedCells)
+    for (const near of [cell, ...sideNeighbours(cell)]) if (vine[near] && !clearedCells.has(near)) broken.add(near);
   return [...broken];
 }
 /* Gems fall into the gaps and `nextColour()` fills each column from the top. Returns every fall, lowest gem
