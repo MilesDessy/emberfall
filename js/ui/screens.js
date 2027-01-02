@@ -82,7 +82,8 @@ import { effectPictures } from './fx.js';
 import { wait } from './pace.js';
 
 const mainEl = $('main');
-let screen = '';
+let screen = '',
+  battleAhead = null;
 
 /* ---------- pieces the screens and the cards share ---------- */
 const names = (list) =>
@@ -140,6 +141,7 @@ function fillMain(screenClass, html, pictures = '') {
 }
 function show(name) {
   const previous = screen;
+  battleAhead = null;
   screen = name;
   $('home').hidden = name === 'battle';
   $('app').hidden = name !== 'battle';
@@ -380,14 +382,19 @@ function holdPicturesOf(battleCfg, heroes) {
 }
 /* A battle opens once its pictures are there, so that no foe or hero appears in the middle of a fight. They are
    asked for while the player picks a team, so there is most often nothing to wait for. A connection that gives
-   nothing must not keep the player out: past the longest wait the battle starts with what has come. */
+   nothing must not keep the player out: past the longest wait the battle starts with what has come.
+   `battleAhead` is the battle being prepared. Going to any screen, or into another battle, replaces it, and a
+   wait that ends for a battle no longer ahead starts nothing. */
 const LONGEST_PICTURE_WAIT_MS = 8000;
 async function enterBattle(battleCfg) {
   const pictures = holdPicturesOf(battleCfg, save.team);
+  battleAhead = battleCfg;
   if (!pictures.every((picture) => picture.complete)) {
-    card(`<h2>${battleCfg.name}</h2><p role="status">Preparing the battle…</p>`);
+    card(`<h2>${battleCfg.name}</h2><p>Preparing the battle…</p><button class="btn alt" id="back">Back</button>`);
+    $('back').onclick = () => leaveTo(battleCfg.mode === 'tower' ? 'tower' : 'map');
     const allHere = Promise.allSettled(pictures.map((picture) => picture.decode()));
     await Promise.race([allHere, wait(LONGEST_PICTURE_WAIT_MS)]);
+    if (battleAhead !== battleCfg) return;
     hideOv();
   }
   startBattle(battleCfg);
