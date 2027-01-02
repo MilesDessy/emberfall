@@ -642,6 +642,14 @@
       "subject": "a single chunky glowing teal crystal shaped like a kite or a rhombus, nearly as wide as it is tall, with a broad flat face and a point at the top and the bottom, light inside"
     },
     {
+      "id": "ui/star",
+      "kind": "ornament192",
+      "seed": 61,
+      "figureScale": 1.0,
+      "name": "a golden star medal",
+      "subject": "one single five-pointed star of thick polished gold seen straight from the front, upright with one point at the top, plump broad points, each point split by a crisp ridge into a bright facet and a shaded facet, a worn bevelled edge, plain smooth metal, no engraving, no ring, no circle around it, no lettering"
+    },
+    {
       "id": "icons/app-512",
       "kind": "icon512",
       "seed": 84,

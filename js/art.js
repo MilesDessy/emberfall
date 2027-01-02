@@ -90,11 +90,17 @@ function holdPicture(url) {
 /* ---------- the painted pieces of the interface, under art/ui/ ---------- */
 /* The pieces a script draws. The oak, the iron, the brass, the bracket and the ring are drawn by the stylesheet,
    on every screen. */
-const PIECE_URL = Object.fromEntries(['coin', 'shard', 'chest', 'logo'].map((name) => [name, `art/ui/${name}.webp`]));
+const PIECE_URL = Object.fromEntries(
+  ['coin', 'shard', 'star', 'chest', 'logo'].map((name) => [name, `art/ui/${name}.webp`]),
+);
 const piece = (name, className) => `<img class="${className}" src="${PIECE_URL[name]}" alt="" draggable="false">`;
 const COIN = piece('coin', 'ico'),
   SHARD = piece('shard', 'ico shard'),
   CHEST = piece('chest', 'loot');
+/* The size is on the picture too, for a stylesheet from before the star was painted, which can stand beside this
+   script for a few minutes and says nothing of it. */
+const star = (isEarned) =>
+  piece('star', `star${isEarned ? '' : ' off'}`).replace('<img', '<img width="16" height="16"');
 const LOGO = `<img src="${PIECE_URL.logo}" alt="Emberfall" draggable="false">`;
 /* The four brackets that cap a panel's corners: put them first inside a .panel. */
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((corner) => `<i class="cnr ${corner}"></i>`).join('');
@@ -112,11 +118,9 @@ const everyPicture = () => [
   ...Object.values(PIECE_URL),
 ];
 
-/* ---------- glyphs drawn in the page. The gold and metal gradients they fill with are in index.html; each
-   names a plain colour after its gradient, for a page from before the gradients moved there, which a phone
-   can hold for a few minutes beside these scripts: without it an earned star is drawn hollow. ---------- */
-const star = (on) =>
-  `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="${on ? 'url(#gold) #e6ae42' : '#1d1511'}" stroke="${on ? '#6a3e0a' : '#6b5a48'}" stroke-width=".8"/></svg>`;
+/* ---------- a glyph drawn in the page. The metal gradient it fills with is in index.html; it names a plain
+   colour after its gradient, for a page from before the gradients moved there, which a phone can hold for a
+   few minutes beside these scripts: without it the padlock is drawn hollow. ---------- */
 const LOCK =
   '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="18" width="18" height="14" rx="3" fill="url(#metal) #a6b0c0"/><path d="M14.5 18v-4a5.5 5.5 0 0 1 11 0v4" stroke="#a6b0c0" stroke-width="2.6" fill="none"/><circle cx="20" cy="24.5" r="1.8" fill="#2e3542"/></svg>';
 export {

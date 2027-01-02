@@ -41,7 +41,7 @@ LET_OVERLAY_SCROLL = "document.getElementById('ov').style.cssText = ''"
 
 # Resolves once every face the page asks for has arrived, or been refused: a shot taken before that shows
 # the fallback serif even when the web fonts are let through.
-FONTS_SETTLED = "Promise.all(['700 16px Cinzel', '400 16px Inter', '600 16px Inter', '700 16px Inter', '800 16px Inter'].map(face => document.fonts.load(face).catch(() => null)))"
+FONTS_SETTLED = "Promise.all(['700 16px Cinzel', '400 16px Alegreya', '600 16px Alegreya', '700 16px Alegreya', '800 16px Alegreya'].map(face => document.fonts.load(face).catch(() => null)))"
 
 
 class Shooter:
