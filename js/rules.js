@@ -217,10 +217,10 @@ function drawCells(candidates, count, random) {
   }
   return pool.slice(0, count);
 }
-function brokenRoots(clearedCells, vine) {
+function brokenRoots(matchedCells, vine) {
   const broken = new Set();
-  for (const cell of clearedCells)
-    for (const beside of sideNeighbours(cell)) if (vine[beside] && !clearedCells.has(beside)) broken.add(beside);
+  for (const cell of matchedCells)
+    for (const beside of sideNeighbours(cell)) if (vine[beside] && !matchedCells.has(beside)) broken.add(beside);
   return [...broken];
 }
 /* Gems fall into the gaps and `nextColour()` fills each column from the top. Returns every fall, lowest gem

@@ -322,7 +322,8 @@ async function clearAndRefill(plan, combo) {
   }
   if (made.length) await view.powerGemsMade({ made });
   await view.gemsCleared({ cells: cleared.map((cell) => ({ cell, colour: S.board[cell] })) });
-  const freed = brokenRoots(plan.cleared, S.vine);
+  // A gem the match leaves as a power gem was matched like the ones cleared: the roots beside it break too.
+  const freed = brokenRoots(new Set([...plan.cleared, ...plan.made.keys()]), S.vine);
   for (const cell of freed) S.vine[cell] = 0;
   if (freed.length) await view.rootsBroken({ cells: freed });
   for (const cell of cleared) clearCell(S, cell);

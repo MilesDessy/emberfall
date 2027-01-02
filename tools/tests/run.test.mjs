@@ -144,6 +144,20 @@ test('a group brought to five leaves a power gem of the first tier on the last g
   assert.equal(told('gemsCleared')[0].cells.some((gem) => gem.cell === cellAt(5, 3)), false);
 });
 
+test('a match frees the rooted gem beside it even where the gem it touches stays as a power gem', async () => {
+  const S = await quietFight(layAGroupOfFiveToMake);
+  battle.trySwap(...FIRE_SWAP);
+  battle.trySwap(...FIFTH_GEM_SWAP);
+  // The gem above the last one swapped in: of the five matched, it touches only the one that stays.
+  const rooted = cellAt(4, 3);
+  S.vine[rooted] = 1;
+
+  await endQuietly(S);
+
+  assert.deepEqual(told('rootsBroken').map((broken) => broken.cells), [[rooted]]);
+  assert.equal(S.vine.some(Boolean), false);
+});
+
 test('the combo of a run never goes down: joining two groups keeps both, and adds nothing', async () => {
   const S = await quietFight((battleState) => {
     battleState.board = deadBoard();
