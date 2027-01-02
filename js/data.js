@@ -11,7 +11,7 @@ const TIER_NUMERALS=['','I','II','III','IV'];
 const TUNING={
   turnSeconds:10,
   turnWarningSeconds:3,
-  comboSeconds:5,
+  comboSeconds:4,
   comboSecondsPerSwap:.5,
   strongHitMultiplier:1.5,
   weakHitMultiplier:.75,
